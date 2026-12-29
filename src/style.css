@@ -732,6 +732,26 @@ a {
   box-shadow: var(--shadow-lg);
 }
 
+.drawer.open.overlay-mode {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(500px, 100vw);
+  z-index: 50;
+}
+
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
 .drawer-head {
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);

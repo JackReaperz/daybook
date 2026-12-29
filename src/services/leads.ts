@@ -1,8 +1,24 @@
 import Fuse from 'fuse.js';
 import { db, type LeadMachineDB } from '../db';
-import type { CategoryKey, Lead, LeadSource, LeadStage } from '../types';
+import type { CallOutcome, CategoryKey, Lead, LeadSource, LeadStage } from '../types';
 import { buildDedupeKey, normalizeMyPhone } from './phone';
 import { deduplicateBatch, findDuplicate, type DuplicateMatch } from './dedupe';
+
+export interface OutcomePreset {
+  outcome: CallOutcome;
+  label: string;
+  nextStage: LeadStage;
+  followUpDays: number | null;
+}
+
+export const CALL_OUTCOME_PRESETS: OutcomePreset[] = [
+  { outcome: 'no_answer', label: 'No Answer (+2d)', nextStage: 'cold', followUpDays: 2 },
+  { outcome: 'gatekeeper', label: 'Gatekeeper (+1d)', nextStage: 'gate', followUpDays: 1 },
+  { outcome: 'pic_spoke', label: 'PIC Spoke (+2d)', nextStage: 'pic', followUpDays: 2 },
+  { outcome: 'wa_sent', label: 'WA Sent (+2d)', nextStage: 'info', followUpDays: 2 },
+  { outcome: 'booked', label: 'Booked Appt', nextStage: 'appt', followUpDays: null },
+  { outcome: 'not_interested', label: 'Not Interested', nextStage: 'dead', followUpDays: null },
+];
 
 export interface NewLeadInput {
   businessName: string;
@@ -49,6 +65,10 @@ export function createLeadRecord(input: NewLeadInput): Lead {
     website: (input.website ?? '').trim(),
     source: input.source ?? 'manual',
     lastContact: input.lastContact ?? null,
+    nextFollowUpAt: null,
+    callCount: 0,
+    callLog: [],
+    usedPrepQuestions: [],
     createdAt: new Date().toISOString(),
     dedupeKey: buildDedupeKey(businessName, area),
   };
@@ -138,6 +158,81 @@ export async function updateLeadStage(
 
 export async function deleteLead(id: string, database: LeadMachineDB = db): Promise<void> {
   await database.leads.delete(id);
+}
+
+export async function bulkDeleteLeads(
+  ids: string[],
+  database: LeadMachineDB = db,
+): Promise<void> {
+  if (ids.length === 0) return;
+  await database.leads.bulkDelete(ids);
+}
+
+export async function bulkUpdateLeadStage(
+  ids: string[],
+  stage: LeadStage,
+  database: LeadMachineDB = db,
+): Promise<void> {
+  if (ids.length === 0) return;
+  const now = new Date().toISOString();
+  const existing = await database.leads.bulkGet(ids);
+  const updates = existing
+    .filter((l): l is Lead => Boolean(l))
+    .map((lead) => ({
+      ...lead,
+      stage,
+      lastContact: stage === 'cold' ? lead.lastContact : now,
+      nextFollowUpAt: stage === 'dead' || stage === 'appt' ? null : lead.nextFollowUpAt,
+    }));
+  if (updates.length > 0) {
+    await database.leads.bulkPut(updates);
+  }
+}
+
+export async function logCallOutcome(
+  id: string,
+  outcome: CallOutcome,
+  options: { followUpDays?: number | null; note?: string; database?: LeadMachineDB } = {},
+): Promise<Lead | null> {
+  const database = options.database ?? db;
+  const existing = await database.leads.get(id);
+  if (!existing) return null;
+
+  const preset = CALL_OUTCOME_PRESETS.find((p) => p.outcome === outcome);
+  const now = new Date();
+  const days = options.followUpDays !== undefined ? options.followUpDays : (preset?.followUpDays ?? null);
+  const nextFollowUpAt =
+    days !== null ? new Date(now.getTime() + days * 86_400_000).toISOString() : null;
+
+  const nextLog = [
+    { at: now.toISOString(), outcome, ...(options.note ? { note: options.note } : {}) },
+    ...(existing.callLog ?? []),
+  ].slice(0, 30);
+
+  return updateLead(
+    id,
+    {
+      stage: preset?.nextStage ?? existing.stage,
+      lastContact: now.toISOString(),
+      nextFollowUpAt,
+      callCount: (existing.callCount ?? 0) + 1,
+      callLog: nextLog,
+    },
+    database,
+  );
+}
+
+export async function togglePrepQuestion(
+  id: string,
+  rank: number,
+  database: LeadMachineDB = db,
+): Promise<Lead | null> {
+  const existing = await database.leads.get(id);
+  if (!existing) return null;
+  const current = new Set(existing.usedPrepQuestions ?? []);
+  if (current.has(rank)) current.delete(rank);
+  else current.add(rank);
+  return updateLead(id, { usedPrepQuestions: Array.from(current).sort((a, b) => a - b) }, database);
 }
 
 export function searchLeads(leads: Lead[], query: string): Lead[] {

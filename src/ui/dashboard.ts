@@ -23,51 +23,73 @@ interface FocusTask {
 function buildFocusQueue(leads: Lead[]): FocusTask[] {
   const now = Date.now();
   const queue: FocusTask[] = [];
+  const seen = new Set<string>();
 
-  // 1. Overdue follow-ups / Info sent > 2 days
+  // 1. Scheduled follow-ups due now or overdue
   for (const lead of leads) {
+    if (lead.stage === 'dead' || lead.stage === 'appt') continue;
+    if (lead.nextFollowUpAt && Date.parse(lead.nextFollowUpAt) <= now) {
+      queue.push({
+        lead,
+        priorityLabel: 'Priority 1 · Scheduled Follow-Up Due',
+        instruction: STAGE_MAP[lead.stage].nextAction,
+      });
+      seen.add(lead.id);
+    }
+  }
+
+  // 2. Follow-up / Info sent > 2 days without explicit schedule
+  for (const lead of leads) {
+    if (seen.has(lead.id)) continue;
     if (lead.stage === 'follow' || lead.stage === 'info') {
       const overdue = !lead.lastContact || now - Date.parse(lead.lastContact) > TWO_DAYS_MS;
       if (overdue) {
         queue.push({
           lead,
-          priorityLabel: 'Priority 1 · Follow Up Due',
+          priorityLabel: 'Priority 2 · Follow Up Due',
           instruction: STAGE_MAP[lead.stage].nextAction,
         });
+        seen.add(lead.id);
       }
     }
   }
 
-  // 2. PIC reached or Gatekeeper callback
+  // 3. PIC reached or Gatekeeper callback
   for (const lead of leads) {
+    if (seen.has(lead.id)) continue;
     if (lead.stage === 'pic' || lead.stage === 'gate') {
       queue.push({
         lead,
-        priorityLabel: `Priority 2 · ${STAGE_MAP[lead.stage].label}`,
+        priorityLabel: `Priority 3 · ${STAGE_MAP[lead.stage].label}`,
         instruction: STAGE_MAP[lead.stage].nextAction,
       });
+      seen.add(lead.id);
     }
   }
 
-  // 3. Cold leads with phone ready to dial
+  // 4. Cold leads with phone ready to dial
   for (const lead of leads) {
+    if (seen.has(lead.id)) continue;
     if (lead.stage === 'cold' && lead.phone.trim()) {
       queue.push({
         lead,
-        priorityLabel: 'Priority 3 · Ready to Cold Call',
-        instruction: 'Open drawer, read Gatekeeper script, and dial now.',
+        priorityLabel: 'Priority 4 · Ready to Cold Call',
+        instruction: 'Open cockpit, read Gatekeeper script, and dial now.',
       });
+      seen.add(lead.id);
     }
   }
 
-  // 4. Cold leads needing phone enrichment via Google Maps
+  // 5. Cold leads needing phone enrichment via Google Maps
   for (const lead of leads) {
+    if (seen.has(lead.id)) continue;
     if (lead.stage === 'cold' && !lead.phone.trim()) {
       queue.push({
         lead,
-        priorityLabel: 'Priority 4 · Quick Enrich (10 sec)',
+        priorityLabel: 'Priority 5 · Quick Enrich (10 sec)',
         instruction: 'Click Google Maps to grab phone/WhatsApp, paste into drawer, then call.',
       });
+      seen.add(lead.id);
     }
   }
 

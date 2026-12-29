@@ -1,0 +1,385 @@
+import type * as LeafletNS from 'leaflet';
+import { BUSINESS_CATEGORIES, CATEGORY_MAP } from '../data';
+import { esc, escAttr, safeUrl } from '../html-utils';
+import { findDuplicate } from '../services/dedupe';
+import { lookupMalaysiaTown, searchOverpassLeads } from '../services/overpass';
+import { normalizeMyPhone } from '../services/phone';
+import type { CategoryKey, Lead } from '../types';
+import type { FindHandlers, FindState } from './find';
+import { iconSvg } from './icons';
+import { showToast } from './toast';
+
+let leafletLib: typeof LeafletNS | null = null;
+let activeMap: LeafletNS.Map | null = null;
+let overlayLayer: LeafletNS.LayerGroup | null = null;
+let mountedContainer: HTMLElement | null = null;
+const activeMarkers = new Map<string, LeafletNS.CircleMarker>();
+
+async function ensureLeaflet(): Promise<typeof LeafletNS> {
+  if (!leafletLib) {
+    await import('leaflet/dist/leaflet.css');
+    const mod = await import('leaflet');
+    leafletLib = (mod.default ?? mod) as unknown as typeof LeafletNS;
+  }
+  return leafletLib;
+}
+
+export function destroyFindMap(): void {
+  activeMarkers.clear();
+  overlayLayer = null;
+  mountedContainer = null;
+  if (activeMap) {
+    activeMap.remove();
+    activeMap = null;
+  }
+}
+
+export function invalidateFindMapSize(): void {
+  if (!activeMap) return;
+  setTimeout(() => {
+    activeMap?.invalidateSize({ animate: false });
+  }, 220);
+}
+
+export async function runOsmSearch(
+  state: FindState,
+  onRefresh: () => void,
+): Promise<void> {
+  if (state.selectedCategories.length === 0) {
+    showToast('Select at least one category first');
+    return;
+  }
+  state.isSearching = true;
+  state.statusMessage = 'Querying Overpass API...';
+  onRefresh();
+
+  try {
+    const res = await searchOverpassLeads(
+      state.lat,
+      state.lng,
+      state.radiusMeters,
+      state.selectedCategories,
+      state.areaLabel || 'Malaysia',
+    );
+    state.results = res.leads;
+    state.statusMessage = `Found ${res.leads.length} places.`;
+    showToast(state.statusMessage);
+  } catch (err) {
+    state.statusMessage = `Overpass error: ${err instanceof Error ? err.message : 'timeout'}. Try 3 km.`;
+    showToast(state.statusMessage);
+  } finally {
+    state.isSearching = false;
+    onRefresh();
+  }
+}
+
+export function renderOsmTab(
+  body: HTMLElement,
+  existingLeads: Lead[],
+  state: FindState,
+  handlers: FindHandlers,
+): void {
+  const needsMount = !activeMap || mountedContainer !== body;
+
+  if (needsMount) {
+    destroyFindMap();
+    body.innerHTML = `
+      <div class="find-split">
+        <div class="find-left">
+          <div class="find-controls" id="osm-controls-slot"></div>
+          <div class="find-results-scroll" id="osm-results-slot"></div>
+        </div>
+        <div class="find-map-col">
+          <div class="map-box" id="osm-leaflet-map"></div>
+          <div class="muted" id="osm-map-caption" style="margin-top:6px; font-size:11.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+      </div>
+    `;
+    mountedContainer = body;
+  }
+
+  updateControlsAndResults(body, existingLeads, state, handlers);
+  void syncLeafletLayers(body, state, handlers, needsMount);
+}
+
+function updateControlsAndResults(
+  body: HTMLElement,
+  existingLeads: Lead[],
+  state: FindState,
+  handlers: FindHandlers,
+): void {
+  const controlsSlot = body.querySelector<HTMLElement>('#osm-controls-slot');
+  const resultsSlot = body.querySelector<HTMLElement>('#osm-results-slot');
+  const captionSlot = body.querySelector<HTMLElement>('#osm-map-caption');
+  if (!controlsSlot || !resultsSlot) return;
+
+  const osmCategories = BUSINESS_CATEGORIES.filter((c) => c.osmTags.length > 0);
+  const visibleResults = state.hasPhoneOnly
+    ? state.results.filter((r) => r.hasPhone)
+    : state.results;
+
+  controlsSlot.innerHTML = `
+    <form class="find-toolbar" id="osm-town-form">
+      <input
+        class="input"
+        id="osm-town-input"
+        placeholder="Town in Malaysia (e.g. Wangsa Maju, Subang)..."
+        value="${escAttr(state.areaLabel)}"
+        style="flex:1; min-width:150px;"
+      />
+      <button type="submit" class="btn btn-secondary btn-sm">
+        ${iconSvg('search', 14)} Go
+      </button>
+    </form>
+
+    <div class="find-toolbar">
+      <select class="select" id="osm-radius" style="width:96px;">
+        <option value="3000" ${state.radiusMeters === 3000 ? 'selected' : ''}>3 km</option>
+        <option value="5000" ${state.radiusMeters === 5000 ? 'selected' : ''}>5 km</option>
+        <option value="10000" ${state.radiusMeters === 10000 ? 'selected' : ''}>10 km</option>
+      </select>
+      <label class="toggle-chip">
+        <input type="checkbox" id="osm-phone-only" ${state.hasPhoneOnly ? 'checked' : ''} />
+        <span>Phone only</span>
+      </label>
+      <button class="btn btn-primary btn-sm" id="osm-search-btn" ${state.isSearching ? 'disabled' : ''} style="margin-left:auto;">
+        ${iconSvg('search', 14)} ${state.isSearching ? 'Searching...' : 'Search Area'}
+      </button>
+    </div>
+
+    <div class="pill-group">
+      ${osmCategories
+        .map(
+          (c) => `
+          <button
+            type="button"
+            class="pill ${state.selectedCategories.includes(c.key) ? 'active' : ''}"
+            data-osm-cat="${escAttr(c.key)}"
+          >
+            ${esc(c.name)} · ${esc(c.score)}
+          </button>
+        `,
+        )
+        .join('')}
+    </div>
+
+    <div class="row-actions" style="align-items:center; justify-content:space-between;">
+      <span class="muted">${esc(state.statusMessage || 'Click map to move pin, then press Search Area.')}</span>
+      ${
+        visibleResults.length > 0
+          ? `<button class="btn btn-secondary btn-xs" id="osm-add-all-btn">
+              ${iconSvg('plus', 12)} Add All (${esc(visibleResults.length)})
+            </button>`
+          : ''
+      }
+    </div>
+  `;
+
+  if (captionSlot) {
+    captionSlot.innerHTML = `
+      <span>Pin: ${esc(state.lat.toFixed(4))}, ${esc(state.lng.toFixed(4))} · Green = has phone · Teal = needs enrichment</span>
+      <span>Data © OpenStreetMap contributors</span>
+    `;
+  }
+
+  resultsSlot.innerHTML =
+    visibleResults.length === 0
+      ? `<div class="empty-state" style="padding:28px 12px;"><p class="muted">No results yet. Pick categories and click Search Area.</p></div>`
+      : visibleResults
+          .map((item) => {
+            const cat = CATEGORY_MAP[item.category ?? 'other'];
+            const norm = normalizeMyPhone(item.phone ?? '');
+            const dup = findDuplicate(
+              {
+                businessName: item.businessName,
+                area: item.area ?? '',
+                phone: item.phone ?? '',
+                phoneNormalized: norm.e164,
+                dedupeKey: '',
+              },
+              existingLeads,
+            );
+            const googlePhone = `https://www.google.com/search?q=${encodeURIComponent(`"${item.businessName}" ${item.area || 'Malaysia'} phone`)}`;
+            const mapsHref = safeUrl(item.mapsUrl);
+
+            return `
+              <article class="osm-card" data-osm-card="${escAttr(item.osmId)}">
+                <div class="osm-card-head">
+                  <div style="min-width:0;">
+                    <div style="font-weight:700; font-size:13.5px;">${esc(item.businessName)}</div>
+                    <div class="muted" style="font-size:12px;">${esc(cat.name)} · ${esc(item.address || item.area || 'Malaysia')}</div>
+                  </div>
+                  <button class="btn btn-primary btn-xs" data-add-osm="${escAttr(item.osmId)}" ${dup ? 'disabled' : ''}>
+                    ${dup ? 'Saved' : '+ Add'}
+                  </button>
+                </div>
+                <div class="row-actions" style="margin-top:8px; align-items:center;">
+                  ${
+                    item.phone
+                      ? `<a class="badge" href="${escAttr(safeUrl(norm.telHref))}" style="text-decoration:none; color:var(--success);">${iconSvg('phone', 11)} ${esc(item.phone)}</a>`
+                      : `<a class="btn btn-secondary btn-xs" href="${escAttr(googlePhone)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 11)} Find Phone</a>`
+                  }
+                  ${
+                    mapsHref
+                      ? `<a class="btn btn-secondary btn-xs" href="${escAttr(mapsHref)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 11)} Google Maps</a>`
+                      : ''
+                  }
+                  ${dup ? `<span class="badge" style="color:var(--warm);">In pipeline</span>` : ''}
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+  const rerenderSoft = () => {
+    updateControlsAndResults(body, existingLeads, state, handlers);
+    void syncLeafletLayers(body, state, handlers, false);
+  };
+
+  controlsSlot.querySelector<HTMLFormElement>('#osm-town-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const town = controlsSlot.querySelector<HTMLInputElement>('#osm-town-input')?.value.trim() ?? '';
+    if (!town) return;
+    try {
+      state.statusMessage = `Locating ${town}...`;
+      rerenderSoft();
+      const loc = await lookupMalaysiaTown(town);
+      if (!loc) {
+        state.statusMessage = `No Malaysian location matched "${town}".`;
+        showToast(state.statusMessage);
+      } else {
+        state.lat = loc.lat;
+        state.lng = loc.lng;
+        state.areaLabel = town;
+        state.statusMessage = `Centered on ${loc.displayName.split(',').slice(0, 2).join(',')}`;
+        activeMap?.setView([state.lat, state.lng], state.radiusMeters >= 10000 ? 11 : 13);
+      }
+      rerenderSoft();
+    } catch (err) {
+      state.statusMessage = `Town lookup failed: ${err instanceof Error ? err.message : 'network error'}`;
+      showToast(state.statusMessage);
+      rerenderSoft();
+    }
+  });
+
+  controlsSlot.querySelector<HTMLSelectElement>('#osm-radius')?.addEventListener('change', (e) => {
+    state.radiusMeters = Number((e.target as HTMLSelectElement).value) || 3000;
+    rerenderSoft();
+  });
+
+  controlsSlot.querySelector<HTMLInputElement>('#osm-phone-only')?.addEventListener('change', (e) => {
+    state.hasPhoneOnly = (e.target as HTMLInputElement).checked;
+    rerenderSoft();
+  });
+
+  controlsSlot.querySelectorAll<HTMLButtonElement>('[data-osm-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.osmCat as CategoryKey | undefined;
+      if (!cat) return;
+      state.selectedCategories = state.selectedCategories.includes(cat)
+        ? state.selectedCategories.filter((c) => c !== cat)
+        : [...state.selectedCategories, cat];
+      rerenderSoft();
+    });
+  });
+
+  controlsSlot.querySelector('#osm-search-btn')?.addEventListener('click', () => {
+    void runOsmSearch(state, rerenderSoft);
+  });
+
+  controlsSlot.querySelector('#osm-add-all-btn')?.addEventListener('click', async () => {
+    const res = await handlers.onBulkAddLeads(visibleResults);
+    showToast(`Added ${res.added} new leads (${res.skipped} duplicates skipped)`);
+  });
+
+  resultsSlot.querySelectorAll<HTMLElement>('[data-osm-card]').forEach((card) => {
+    card.addEventListener('click', (evt) => {
+      if ((evt.target as HTMLElement).closest('a, button')) return;
+      const osmId = card.dataset.osmCard;
+      const item = visibleResults.find((r) => r.osmId === osmId);
+      if (item && item.lat !== null && item.lng !== null && activeMap) {
+        activeMap.flyTo([item.lat, item.lng], 16, { duration: 0.45 });
+        activeMarkers.get(item.osmId)?.openPopup();
+      }
+    });
+  });
+
+  resultsSlot.querySelectorAll<HTMLButtonElement>('[data-add-osm]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const osmId = btn.dataset.addOsm;
+      const item = visibleResults.find((r) => r.osmId === osmId);
+      if (!item) return;
+      await handlers.onAddSingleLead(item);
+    });
+  });
+}
+
+async function syncLeafletLayers(
+  body: HTMLElement,
+  state: FindState,
+  handlers: FindHandlers,
+  shouldInit: boolean,
+): Promise<void> {
+  const mapEl = body.querySelector<HTMLElement>('#osm-leaflet-map');
+  if (!mapEl) return;
+
+  const L = await ensureLeaflet();
+
+  if (shouldInit || !activeMap) {
+    const zoom = state.radiusMeters >= 10000 ? 11 : state.radiusMeters >= 5000 ? 12 : 13;
+    activeMap = L.map(mapEl, { zoomControl: true }).setView([state.lat, state.lng], zoom);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(activeMap);
+    overlayLayer = L.layerGroup().addTo(activeMap);
+
+    activeMap.on('click', (evt: LeafletNS.LeafletMouseEvent) => {
+      state.lat = evt.latlng.lat;
+      state.lng = evt.latlng.lng;
+      handlers.onStateChange();
+    });
+  }
+
+  if (!overlayLayer) return;
+  overlayLayer.clearLayers();
+  activeMarkers.clear();
+
+  L.circle([state.lat, state.lng], {
+    radius: state.radiusMeters,
+    color: '#0f4c5c',
+    fillColor: '#0f4c5c',
+    fillOpacity: 0.08,
+    weight: 2,
+  }).addTo(overlayLayer);
+
+  L.circleMarker([state.lat, state.lng], {
+    radius: 7,
+    color: '#ffffff',
+    fillColor: '#d97706',
+    fillOpacity: 1,
+    weight: 2,
+  })
+    .bindPopup('Search center pin')
+    .addTo(overlayLayer);
+
+  const visibleResults = state.hasPhoneOnly
+    ? state.results.filter((r) => r.hasPhone)
+    : state.results;
+
+  for (const item of visibleResults.slice(0, 150)) {
+    if (item.lat === null || item.lng === null) continue;
+    const marker = L.circleMarker([item.lat, item.lng], {
+      radius: 6,
+      color: '#ffffff',
+      fillColor: item.hasPhone ? '#059669' : '#0f4c5c',
+      fillOpacity: 0.92,
+      weight: 1.5,
+    })
+      .bindPopup(
+        `<strong>${esc(item.businessName)}</strong><br/>${esc(item.phone || 'No phone in OSM')}`,
+      )
+      .addTo(overlayLayer);
+    activeMarkers.set(item.osmId, marker);
+  }
+}

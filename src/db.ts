@@ -23,6 +23,24 @@ export class LeadMachineDB extends Dexie {
       templates: 'key, name',
       settings: 'id',
     });
+
+    this.version(2)
+      .stores({
+        leads: 'id, businessName, phoneNormalized, dedupeKey, category, stage, area, source, lastContact, nextFollowUpAt, createdAt',
+        templates: 'key, name',
+        settings: 'id',
+      })
+      .upgrade((tx) =>
+        tx
+          .table('leads')
+          .toCollection()
+          .modify((lead: Partial<Lead>) => {
+            if (lead.nextFollowUpAt === undefined) lead.nextFollowUpAt = null;
+            if (lead.callCount === undefined) lead.callCount = 0;
+            if (!Array.isArray(lead.callLog)) lead.callLog = [];
+            if (!Array.isArray(lead.usedPrepQuestions)) lead.usedPrepQuestions = [];
+          }),
+      );
   }
 }
 

@@ -6,19 +6,29 @@ import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import type { Lead, LeadStage } from '../types';
 import { iconSvg } from './icons';
 
+export type PhoneFilter = 'all' | 'has_phone' | 'no_phone';
+
 export interface PipelineState {
   searchQuery: string;
   stageFilter: LeadStage | 'all';
+  phoneFilter: PhoneFilter;
   viewMode: 'table' | 'board';
   selectedLeadId: string | null;
+  checkedIds: Set<string>;
 }
 
 export interface PipelineHandlers {
   onSelectLead: (leadId: string) => void;
   onSearchChange: (query: string) => void;
   onStageFilterChange: (stage: LeadStage | 'all') => void;
+  onPhoneFilterChange: (filter: PhoneFilter) => void;
   onViewModeChange: (mode: 'table' | 'board') => void;
   onStageDrop: (leadId: string, newStage: LeadStage) => Promise<void>;
+  onToggleCheck: (leadId: string) => void;
+  onToggleCheckAll: (ids: string[], checked: boolean) => void;
+  onBulkMarkDead: (ids: string[]) => Promise<void>;
+  onBulkDelete: (ids: string[]) => Promise<void>;
+  onClearChecks: () => void;
   onExportCsv: () => void;
   onOpenCsvImport: () => void;
   onOpenAddLead: () => void;
@@ -31,10 +41,20 @@ export function renderPipeline(
   handlers: PipelineHandlers,
 ): void {
   const searched = searchLeads(leads, state.searchQuery);
+  const byPhone =
+    state.phoneFilter === 'all'
+      ? searched
+      : state.phoneFilter === 'has_phone'
+        ? searched.filter((l) => Boolean(l.phone.trim()))
+        : searched.filter((l) => !l.phone.trim());
   const filtered =
     state.stageFilter === 'all'
-      ? searched
-      : searched.filter((l) => l.stage === state.stageFilter);
+      ? byPhone
+      : byPhone.filter((l) => l.stage === state.stageFilter);
+
+  const visibleIds = filtered.map((l) => l.id);
+  const checkedVisible = visibleIds.filter((id) => state.checkedIds.has(id));
+  const allVisibleChecked = visibleIds.length > 0 && checkedVisible.length === visibleIds.length;
 
   container.innerHTML = `
     <div class="panel">
@@ -46,12 +66,17 @@ export function renderPipeline(
           placeholder="Search business, PIC, phone, area..."
           value="${escAttr(state.searchQuery)}"
         />
+        <select class="select" id="pipe-phone-filter" style="width:142px;">
+          <option value="all" ${state.phoneFilter === 'all' ? 'selected' : ''}>All Phones</option>
+          <option value="has_phone" ${state.phoneFilter === 'has_phone' ? 'selected' : ''}>Phone Ready</option>
+          <option value="no_phone" ${state.phoneFilter === 'no_phone' ? 'selected' : ''}>Needs Phone</option>
+        </select>
         <div class="pill-group">
           <button class="pill ${state.stageFilter === 'all' ? 'active' : ''}" data-stage-filter="all">
-            All (${esc(searched.length)})
+            All (${esc(byPhone.length)})
           </button>
           ${PIPELINE_STAGES.map((stage) => {
-            const count = searched.filter((l) => l.stage === stage.key).length;
+            const count = byPhone.filter((l) => l.stage === stage.key).length;
             return `
               <button class="pill ${state.stageFilter === stage.key ? 'active' : ''}" data-stage-filter="${escAttr(stage.key)}">
                 ${esc(stage.shortLabel)} (${esc(count)})
@@ -76,9 +101,22 @@ export function renderPipeline(
       </div>
 
       ${
+        state.checkedIds.size > 0
+          ? `<div class="bulk-bar">
+              <strong>${esc(state.checkedIds.size)} selected</strong>
+              <div class="row-actions">
+                <button class="btn btn-secondary btn-xs" id="bulk-mark-dead">Mark Dead</button>
+                <button class="btn btn-danger btn-xs" id="bulk-delete">${iconSvg('trash', 12)} Delete Selected</button>
+                <button class="btn btn-secondary btn-xs" id="bulk-clear">Clear</button>
+              </div>
+            </div>`
+          : ''
+      }
+
+      ${
         state.viewMode === 'board'
           ? renderBoardView(filtered)
-          : `${renderDesktopTable(filtered, state.selectedLeadId)}${renderMobileCards(filtered)}`
+          : `${renderDesktopTable(filtered, state.selectedLeadId, state.checkedIds, allVisibleChecked)}${renderMobileCards(filtered)}`
       }
     </div>
   `;
@@ -86,6 +124,10 @@ export function renderPipeline(
   const searchInput = container.querySelector<HTMLInputElement>('#pipe-search-input');
   searchInput?.addEventListener('input', () => {
     handlers.onSearchChange(searchInput.value);
+  });
+
+  container.querySelector<HTMLSelectElement>('#pipe-phone-filter')?.addEventListener('change', (e) => {
+    handlers.onPhoneFilterChange((e.target as HTMLSelectElement).value as PhoneFilter);
   });
 
   container.querySelectorAll<HTMLButtonElement>('[data-stage-filter]').forEach((btn) => {
@@ -102,9 +144,31 @@ export function renderPipeline(
   container.querySelector('#pipe-csv-import')?.addEventListener('click', handlers.onOpenCsvImport);
   container.querySelector('#pipe-add-lead')?.addEventListener('click', handlers.onOpenAddLead);
 
+  container.querySelector<HTMLInputElement>('#pipe-check-all')?.addEventListener('change', (e) => {
+    handlers.onToggleCheckAll(visibleIds, (e.target as HTMLInputElement).checked);
+  });
+
+  container.querySelectorAll<HTMLInputElement>('[data-check-lead]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const id = cb.dataset.checkLead;
+      if (id) handlers.onToggleCheck(id);
+    });
+  });
+
+  container.querySelector('#bulk-mark-dead')?.addEventListener('click', () => {
+    void handlers.onBulkMarkDead(Array.from(state.checkedIds));
+  });
+  container.querySelector('#bulk-delete')?.addEventListener('click', () => {
+    const ids = Array.from(state.checkedIds);
+    if (window.confirm(`Delete ${ids.length} selected lead(s) permanently?`)) {
+      void handlers.onBulkDelete(ids);
+    }
+  });
+  container.querySelector('#bulk-clear')?.addEventListener('click', handlers.onClearChecks);
+
   container.querySelectorAll<HTMLElement>('[data-lead-id]').forEach((el) => {
     el.addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).closest('a, button')) return;
+      if ((event.target as HTMLElement).closest('a, button, input, label')) return;
       const id = el.dataset.leadId;
       if (id) handlers.onSelectLead(id);
     });
@@ -127,7 +191,12 @@ export function renderPipeline(
   }
 }
 
-function renderDesktopTable(leads: Lead[], selectedLeadId: string | null): string {
+function renderDesktopTable(
+  leads: Lead[],
+  selectedLeadId: string | null,
+  checkedIds: Set<string>,
+  allVisibleChecked: boolean,
+): string {
   if (leads.length === 0) {
     return `
       <div class="desktop-table-only empty-state">
@@ -142,11 +211,12 @@ function renderDesktopTable(leads: Lead[], selectedLeadId: string | null): strin
       <table class="data-table">
         <thead>
           <tr>
+            <th style="width:36px;"><input type="checkbox" id="pipe-check-all" ${allVisibleChecked ? 'checked' : ''} aria-label="Select all" /></th>
             <th>Business</th>
             <th>Category</th>
             <th>Phone</th>
             <th>Stage</th>
-            <th>Last Contact</th>
+            <th>Next Follow-Up</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -157,11 +227,15 @@ function renderDesktopTable(leads: Lead[], selectedLeadId: string | null): strin
               const cat = CATEGORY_MAP[lead.category];
               const norm = normalizeMyPhone(lead.phone);
               const waUrl = buildWhatsAppUrl(lead.phone);
-              const lastContact = lead.lastContact
-                ? new Date(lead.lastContact).toLocaleDateString('en-MY')
-                : '-';
+              const nextDate = lead.nextFollowUpAt
+                ? new Date(lead.nextFollowUpAt).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
+                : lead.lastContact
+                  ? `Last: ${new Date(lead.lastContact).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}`
+                  : '-';
+              const isChecked = checkedIds.has(lead.id);
               return `
                 <tr data-lead-id="${escAttr(lead.id)}" class="${lead.id === selectedLeadId ? 'selected' : ''}">
+                  <td><input type="checkbox" data-check-lead="${escAttr(lead.id)}" ${isChecked ? 'checked' : ''} aria-label="Select ${escAttr(lead.businessName)}" /></td>
                   <td>
                     <div style="font-weight:600;">${esc(lead.businessName)}</div>
                     <div class="muted">${esc([lead.picName, lead.area].filter(Boolean).join(' · ') || 'Malaysia')}</div>
@@ -171,7 +245,7 @@ function renderDesktopTable(leads: Lead[], selectedLeadId: string | null): strin
                     ${
                       norm.telHref
                         ? `<a href="${escAttr(safeUrl(norm.telHref))}" style="text-decoration:none; font-weight:500;">${esc(lead.phone)}</a>`
-                        : '<span class="muted">No phone</span>'
+                        : '<span class="muted">Needs phone</span>'
                     }
                   </td>
                   <td>
@@ -180,7 +254,7 @@ function renderDesktopTable(leads: Lead[], selectedLeadId: string | null): strin
                       ${esc(stage.label)}
                     </span>
                   </td>
-                  <td class="muted">${esc(lastContact)}</td>
+                  <td class="muted">${esc(nextDate)}</td>
                   <td>
                     <div class="row-actions">
                       ${

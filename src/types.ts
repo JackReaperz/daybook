@@ -19,6 +19,20 @@ export type CategoryKey =
 
 export type LeadSource = 'osm' | 'csv' | 'smart-paste' | 'manual' | 'import';
 
+export type CallOutcome =
+  | 'no_answer'
+  | 'gatekeeper'
+  | 'pic_spoke'
+  | 'wa_sent'
+  | 'booked'
+  | 'not_interested';
+
+export interface CallLogEntry {
+  at: string;
+  outcome: CallOutcome;
+  note?: string;
+}
+
 export interface Lead {
   id: string;
   businessName: string;
@@ -37,6 +51,10 @@ export interface Lead {
   website: string;
   source: LeadSource;
   lastContact: string | null;
+  nextFollowUpAt: string | null;
+  callCount: number;
+  callLog: CallLogEntry[];
+  usedPrepQuestions: number[];
   createdAt: string;
   dedupeKey: string;
 }

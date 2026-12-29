@@ -146,5 +146,8 @@ describe('vCard (.vcf), Calendar (.ics), Search, and JSON Backup', () => {
     });
     const reparsed = v.parse(BackupBundleSchema, JSON.parse(json));
     expect(reparsed.leads).toHaveLength(2);
+    expect(reparsed.leads[0]?.callCount).toBe(0);
+    expect(reparsed.leads[0]?.callLog).toEqual([]);
+    expect(reparsed.leads[0]?.usedPrepQuestions).toEqual([]);
   });
 });

@@ -1,6 +1,5 @@
-import { DEFAULT_TEMPLATES } from './data';
+import { BUSINESS_CATEGORIES, DEFAULT_TEMPLATES } from './data';
 import { db, ensureSeedData, getAdvisorSettings } from './db';
-import { esc } from './html-utils';
 import {
   buildBackupBundle,
   importAndMergeBackup,
@@ -10,37 +9,33 @@ import { exportLeadsToCsv } from './services/csv';
 import { triggerFileDownload } from './services/exports';
 import {
   addLeadWithDedupe,
+  bulkDeleteLeads,
   bulkImportLeads,
+  bulkUpdateLeadStage,
   deleteLead,
   listLeads,
+  logCallOutcome,
+  togglePrepQuestion,
   updateLead,
   updateLeadStage,
 } from './services/leads';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
 import { renderDashboard } from './ui/dashboard';
-import { renderLeadDrawer } from './ui/drawer';
+import { renderLeadDrawer, type DrawerTab } from './ui/drawer';
 import {
   createInitialFindState,
   destroyFindMap,
+  invalidateFindMapSize,
   renderFindLeads,
+  runOsmSearch,
   type FindState,
 } from './ui/find';
-import { iconSvg } from './ui/icons';
 import { openAddLeadModal, openCsvImportModal } from './ui/modals';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { renderSettings } from './ui/settings';
+import { renderAppShellHtml, type PageKey } from './ui/shell';
 import { renderTemplates, type TemplateTab } from './ui/templates';
 import { showToast } from './ui/toast';
-
-type PageKey = 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings';
-
-const PAGE_TITLES: Record<PageKey, string> = {
-  dashboard: 'Dashboard',
-  find: 'Find & Import Leads',
-  pipeline: 'Pipeline',
-  templates: 'Templates',
-  settings: 'Settings',
-};
 
 export class LeadMachineApp {
   private root: HTMLElement;
@@ -50,17 +45,21 @@ export class LeadMachineApp {
   private page: PageKey = 'dashboard';
   private sidebarCollapsed = false;
   private selectedLeadId: string | null = null;
+  private drawerTab: DrawerTab = 'call';
   private pipelineState: PipelineState = {
     searchQuery: '',
     stageFilter: 'all',
+    phoneFilter: 'all',
     viewMode: 'table',
     selectedLeadId: null,
+    checkedIds: new Set<string>(),
   };
   private templateKey = 'clinic';
   private templateTab: TemplateTab = 'gatekeeper';
   private previewLeadId: string | null = null;
   private focusIndex = 0;
   private findState: FindState = createInitialFindState();
+  private escBound = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -70,9 +69,29 @@ export class LeadMachineApp {
     await ensureSeedData(db);
     await this.refreshData();
     this.applyTheme();
+    this.bindGlobalKeys();
     this.renderShell();
     this.renderCurrentPage();
     this.renderDrawer();
+  }
+
+  private bindGlobalKeys(): void {
+    if (this.escBound) return;
+    this.escBound = true;
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
+      if (backdrop?.classList.contains('open')) {
+        backdrop.classList.remove('open');
+        backdrop.innerHTML = '';
+        return;
+      }
+      if (this.selectedLeadId) {
+        this.selectedLeadId = null;
+        this.renderDrawer();
+        if (this.page === 'pipeline') this.renderCurrentPage();
+      }
+    });
   }
 
   private async refreshData(): Promise<void> {
@@ -91,105 +110,13 @@ export class LeadMachineApp {
   }
 
   private renderShell(): void {
-    const apptCount = this.leads.filter((l) => l.stage === 'appt').length;
-    const goalPct = Math.min(100, Math.round((apptCount / Math.max(1, this.settings.weeklyGoal)) * 100));
-
-    this.root.innerHTML = `
-      <div class="app-shell">
-        <aside class="sidebar ${this.sidebarCollapsed ? 'collapsed' : ''}" id="lm-sidebar">
-          <div class="sidebar-head">
-            <div class="brand">
-              <div class="brand-mark">LM</div>
-              <div class="sb-hide">
-                <div class="brand-title">Lead Machine</div>
-                <div class="brand-sub">v3 · Offline PWA</div>
-              </div>
-            </div>
-            <button class="btn btn-secondary btn-icon" id="btn-collapse" title="Toggle sidebar">
-              ${iconSvg(this.sidebarCollapsed ? 'expand' : 'collapse', 15)}
-            </button>
-          </div>
-
-          <nav class="sidebar-nav">
-            ${this.renderNavBtn('dashboard', 'Dashboard', 'dashboard')}
-            ${this.renderNavBtn('find', 'Find Leads', 'find')}
-            ${this.renderNavBtn('pipeline', 'Pipeline', 'pipeline')}
-            ${this.renderNavBtn('templates', 'Templates', 'templates')}
-            ${this.renderNavBtn('settings', 'Settings', 'settings')}
-          </nav>
-
-          <div class="sidebar-footer sb-hide">
-            <div class="goal-row">
-              <span>Weekly Goal</span>
-              <strong>${esc(apptCount)} / ${esc(this.settings.weeklyGoal)}</strong>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width:${goalPct}%"></div>
-            </div>
-          </div>
-        </aside>
-
-        <div class="main-col">
-          <header class="topbar">
-            <div class="topbar-left">
-              <h1 class="topbar-title" id="topbar-title">${esc(PAGE_TITLES[this.page])}</h1>
-            </div>
-            <div class="topbar-actions">
-              <button class="btn btn-secondary btn-sm hide-mobile" id="top-export-json" title="Export JSON backup">
-                ${iconSvg('download', 14)} Export JSON
-              </button>
-              <button class="btn btn-secondary btn-sm hide-mobile" id="top-import-json" title="Import or merge JSON backup">
-                ${iconSvg('upload', 14)} Import JSON
-              </button>
-              <button class="btn btn-primary btn-sm" id="top-add-lead">
-                ${iconSvg('plus', 14)} <span class="hide-mobile">Add Lead</span>
-              </button>
-              <button class="btn btn-secondary btn-icon" id="top-theme" title="Toggle light or dark mode">
-                ${iconSvg(this.settings.theme === 'dark' ? 'sun' : 'moon', 15)}
-              </button>
-              <button class="btn btn-secondary btn-icon" id="top-settings-mobile" title="Settings">
-                ${iconSvg('settings', 15)}
-              </button>
-            </div>
-          </header>
-
-          <div class="workspace-wrap">
-            <main class="content-scroll" id="page-content"></main>
-            <aside class="drawer" id="lead-drawer" aria-label="Lead details"></aside>
-          </div>
-        </div>
-
-        <nav class="mobile-nav" aria-label="Mobile navigation">
-          ${this.renderMobileNavBtn('dashboard', 'Dashboard', 'dashboard')}
-          ${this.renderMobileNavBtn('find', 'Find', 'find')}
-          ${this.renderMobileNavBtn('pipeline', 'Pipeline', 'pipeline')}
-          ${this.renderMobileNavBtn('templates', 'Templates', 'templates')}
-        </nav>
-
-        <div class="modal-backdrop" id="modal-backdrop"></div>
-        <input type="file" id="json-import-input" accept=".json,application/json" style="display:none;" />
-      </div>
-    `;
-
+    this.root.innerHTML = renderAppShellHtml({
+      page: this.page,
+      sidebarCollapsed: this.sidebarCollapsed,
+      leads: this.leads,
+      settings: this.settings,
+    });
     this.bindShellEvents();
-  }
-
-  private renderNavBtn(key: PageKey, label: string, icon: 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings'): string {
-    return `
-      <button class="nav-item ${this.page === key ? 'active' : ''}" data-nav="${key}" title="${esc(label)}">
-        ${iconSvg(icon, 16)}
-        <span class="sb-hide">${esc(label)}</span>
-      </button>
-    `;
-  }
-
-  private renderMobileNavBtn(key: PageKey, label: string, icon: 'dashboard' | 'find' | 'pipeline' | 'templates'): string {
-    return `
-      <button class="mobile-nav-btn ${this.page === key ? 'active' : ''}" data-nav="${key}">
-        ${iconSvg(icon, 18)}
-        <span>${esc(label)}</span>
-      </button>
-    `;
   }
 
   private bindShellEvents(): void {
@@ -205,6 +132,7 @@ export class LeadMachineApp {
       this.renderShell();
       this.renderCurrentPage();
       this.renderDrawer();
+      invalidateFindMapSize();
     });
 
     this.root.querySelector('#top-theme')?.addEventListener('click', async () => {
@@ -281,8 +209,19 @@ export class LeadMachineApp {
         onSelectLead: (id) => this.selectLead(id),
         onNavigate: (target) => this.navigate(target),
         onAutoFind: () => {
+          const osmCats = BUSINESS_CATEGORIES.filter((c) => c.osmTags.length > 0);
+          const counts = new Map<string, number>();
+          for (const lead of this.leads) {
+            counts.set(lead.category, (counts.get(lead.category) ?? 0) + 1);
+          }
+          const bestCat =
+            osmCats.find((c) => (counts.get(c.key) ?? 0) === 0) ?? osmCats[0];
+          if (bestCat) {
+            this.findState.selectedCategories = [bestCat.key];
+          }
           this.findState.activeTab = 'osm';
           this.navigate('find');
+          void runOsmSearch(this.findState, () => this.renderCurrentPage());
         },
       });
       return;
@@ -305,6 +244,10 @@ export class LeadMachineApp {
           this.pipelineState.stageFilter = stage;
           this.renderCurrentPage();
         },
+        onPhoneFilterChange: (phoneFilter) => {
+          this.pipelineState.phoneFilter = phoneFilter;
+          this.renderCurrentPage();
+        },
         onViewModeChange: (mode) => {
           this.pipelineState.viewMode = mode;
           this.renderCurrentPage();
@@ -315,6 +258,47 @@ export class LeadMachineApp {
           this.renderCurrentPage();
           this.renderDrawer();
           showToast('Stage updated');
+        },
+        onToggleCheck: (leadId) => {
+          if (this.pipelineState.checkedIds.has(leadId)) {
+            this.pipelineState.checkedIds.delete(leadId);
+          } else {
+            this.pipelineState.checkedIds.add(leadId);
+          }
+          this.renderCurrentPage();
+        },
+        onToggleCheckAll: (ids, checked) => {
+          if (checked) {
+            ids.forEach((id) => this.pipelineState.checkedIds.add(id));
+          } else {
+            ids.forEach((id) => this.pipelineState.checkedIds.delete(id));
+          }
+          this.renderCurrentPage();
+        },
+        onBulkMarkDead: async (ids) => {
+          await bulkUpdateLeadStage(ids, 'dead', db);
+          this.pipelineState.checkedIds.clear();
+          await this.refreshData();
+          this.renderShell();
+          this.renderCurrentPage();
+          this.renderDrawer();
+          showToast(`Marked ${ids.length} lead(s) as Dead`);
+        },
+        onBulkDelete: async (ids) => {
+          await bulkDeleteLeads(ids, db);
+          if (this.selectedLeadId && ids.includes(this.selectedLeadId)) {
+            this.selectedLeadId = null;
+          }
+          this.pipelineState.checkedIds.clear();
+          await this.refreshData();
+          this.renderShell();
+          this.renderCurrentPage();
+          this.renderDrawer();
+          showToast(`Deleted ${ids.length} lead(s)`);
+        },
+        onClearChecks: () => {
+          this.pipelineState.checkedIds.clear();
+          this.renderCurrentPage();
         },
         onExportCsv: () => this.handleExportCsv(),
         onOpenCsvImport: () => this.openCsvImport(),
@@ -423,12 +407,37 @@ export class LeadMachineApp {
   private renderDrawer(): void {
     const drawerEl = this.root.querySelector<HTMLElement>('#lead-drawer');
     if (!drawerEl) return;
-    const lead = this.leads.find((l) => l.id === this.selectedLeadId) ?? null;
+    const idx = this.leads.findIndex((l) => l.id === this.selectedLeadId);
+    const lead = idx >= 0 ? (this.leads[idx] ?? null) : null;
+    const isOverlayMode = this.page === 'find' || window.innerWidth <= 1280;
 
     renderLeadDrawer(drawerEl, lead, this.templates, this.settings, {
+      activeTab: this.drawerTab,
+      hasPrev: idx > 0,
+      hasNext: idx >= 0 && idx < this.leads.length - 1,
+      isOverlayMode,
+      onTabChange: (tab) => {
+        this.drawerTab = tab;
+        this.renderDrawer();
+      },
+      onPrevLead: () => {
+        if (idx > 0) {
+          this.selectedLeadId = this.leads[idx - 1]?.id ?? null;
+          this.renderDrawer();
+          if (this.page === 'pipeline') this.renderCurrentPage();
+        }
+      },
+      onNextLead: () => {
+        if (idx >= 0 && idx < this.leads.length - 1) {
+          this.selectedLeadId = this.leads[idx + 1]?.id ?? null;
+          this.renderDrawer();
+          if (this.page === 'pipeline') this.renderCurrentPage();
+        }
+      },
       onClose: () => {
         this.selectedLeadId = null;
         this.renderDrawer();
+        invalidateFindMapSize();
         if (this.page === 'pipeline') this.renderCurrentPage();
       },
       onSave: async (id, patch) => {
@@ -446,6 +455,19 @@ export class LeadMachineApp {
         this.renderDrawer();
         showToast('Stage updated');
       },
+      onLogOutcome: async (id, outcome) => {
+        await logCallOutcome(id, outcome, { database: db });
+        await this.refreshData();
+        this.renderShell();
+        this.renderCurrentPage();
+        this.renderDrawer();
+        showToast('Call outcome logged');
+      },
+      onTogglePrepQuestion: async (id, rank) => {
+        await togglePrepQuestion(id, rank, db);
+        await this.refreshData();
+        this.renderDrawer();
+      },
       onDelete: async (id) => {
         await deleteLead(id, db);
         this.selectedLeadId = null;
@@ -456,10 +478,16 @@ export class LeadMachineApp {
         showToast('Lead deleted');
       },
     });
+    invalidateFindMapSize();
   }
 
   private selectLead(id: string): void {
     this.selectedLeadId = id;
+    if (window.innerWidth <= 1440 && !this.sidebarCollapsed) {
+      this.sidebarCollapsed = true;
+      this.renderShell();
+      this.renderCurrentPage();
+    }
     this.renderDrawer();
     if (this.page === 'pipeline') this.renderCurrentPage();
   }

@@ -1,0 +1,133 @@
+import { esc } from '../html-utils';
+import type { AdvisorSettings, Lead } from '../types';
+import { iconSvg } from './icons';
+
+export type PageKey = 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings';
+
+export const PAGE_TITLES: Record<PageKey, string> = {
+  dashboard: 'Dashboard',
+  find: 'Find & Import Leads',
+  pipeline: 'Pipeline',
+  templates: 'Templates',
+  settings: 'Settings',
+};
+
+export interface ShellRenderOptions {
+  page: PageKey;
+  sidebarCollapsed: boolean;
+  leads: Lead[];
+  settings: AdvisorSettings;
+}
+
+export function renderAppShellHtml(opts: ShellRenderOptions): string {
+  const apptCount = opts.leads.filter((l) => l.stage === 'appt').length;
+  const goalPct = Math.min(
+    100,
+    Math.round((apptCount / Math.max(1, opts.settings.weeklyGoal)) * 100),
+  );
+
+  return `
+    <div class="app-shell">
+      <aside class="sidebar ${opts.sidebarCollapsed ? 'collapsed' : ''}" id="lm-sidebar">
+        <div class="sidebar-head">
+          <div class="brand">
+            <div class="brand-mark">LM</div>
+            <div class="sb-hide">
+              <div class="brand-title">Lead Machine</div>
+              <div class="brand-sub">v3 · Offline PWA</div>
+            </div>
+          </div>
+          <button class="btn btn-secondary btn-icon" id="btn-collapse" title="Toggle sidebar">
+            ${iconSvg(opts.sidebarCollapsed ? 'expand' : 'collapse', 15)}
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          ${renderNavBtn(opts.page, 'dashboard', 'Dashboard', 'dashboard')}
+          ${renderNavBtn(opts.page, 'find', 'Find Leads', 'find')}
+          ${renderNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
+          ${renderNavBtn(opts.page, 'templates', 'Templates', 'templates')}
+          ${renderNavBtn(opts.page, 'settings', 'Settings', 'settings')}
+        </nav>
+
+        <div class="sidebar-footer sb-hide">
+          <div class="goal-row">
+            <span>Weekly Goal</span>
+            <strong>${esc(apptCount)} / ${esc(opts.settings.weeklyGoal)}</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${goalPct}%"></div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <div class="topbar-left">
+            <h1 class="topbar-title" id="topbar-title">${esc(PAGE_TITLES[opts.page])}</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn btn-secondary btn-sm" id="top-export-json" title="Export JSON backup">
+              ${iconSvg('download', 14)} <span class="hide-mobile">Export JSON</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" id="top-import-json" title="Import or merge JSON backup">
+              ${iconSvg('upload', 14)} <span class="hide-mobile">Import JSON</span>
+            </button>
+            <button class="btn btn-primary btn-sm" id="top-add-lead">
+              ${iconSvg('plus', 14)} <span class="hide-mobile">Add Lead</span>
+            </button>
+            <button class="btn btn-secondary btn-icon" id="top-theme" title="Toggle light or dark mode">
+              ${iconSvg(opts.settings.theme === 'dark' ? 'sun' : 'moon', 15)}
+            </button>
+            <button class="btn btn-secondary btn-icon" id="top-settings-mobile" title="Settings">
+              ${iconSvg('settings', 15)}
+            </button>
+          </div>
+        </header>
+
+        <div class="workspace-wrap">
+          <main class="content-scroll" id="page-content"></main>
+          <aside class="drawer" id="lead-drawer" aria-label="Lead details"></aside>
+        </div>
+      </div>
+
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        ${renderMobileNavBtn(opts.page, 'dashboard', 'Dashboard', 'dashboard')}
+        ${renderMobileNavBtn(opts.page, 'find', 'Find', 'find')}
+        ${renderMobileNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
+        ${renderMobileNavBtn(opts.page, 'templates', 'Templates', 'templates')}
+      </nav>
+
+      <div class="modal-backdrop" id="modal-backdrop"></div>
+      <input type="file" id="json-import-input" accept=".json,application/json" style="display:none;" />
+    </div>
+  `;
+}
+
+function renderNavBtn(
+  activePage: PageKey,
+  key: PageKey,
+  label: string,
+  icon: 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings',
+): string {
+  return `
+    <button class="nav-item ${activePage === key ? 'active' : ''}" data-nav="${key}" title="${esc(label)}">
+      ${iconSvg(icon, 16)}
+      <span class="sb-hide">${esc(label)}</span>
+    </button>
+  `;
+}
+
+function renderMobileNavBtn(
+  activePage: PageKey,
+  key: PageKey,
+  label: string,
+  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
+): string {
+  return `
+    <button class="mobile-nav-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">
+      ${iconSvg(icon, 18)}
+      <span>${esc(label)}</span>
+    </button>
+  `;
+}

@@ -36,6 +36,21 @@ export const LeadSourceSchema = v.picklist([
   'import',
 ]);
 
+export const CallOutcomeSchema = v.picklist([
+  'no_answer',
+  'gatekeeper',
+  'pic_spoke',
+  'wa_sent',
+  'booked',
+  'not_interested',
+]);
+
+export const CallLogEntrySchema = v.object({
+  at: v.pipe(v.string(), v.minLength(1)),
+  outcome: CallOutcomeSchema,
+  note: v.optional(v.string()),
+});
+
 export const LeadSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   businessName: v.pipe(v.string(), v.trim(), v.minLength(1)),
@@ -54,6 +69,10 @@ export const LeadSchema = v.object({
   website: v.optional(v.string(), ''),
   source: v.optional(LeadSourceSchema, 'manual'),
   lastContact: v.optional(v.nullable(v.string()), null),
+  nextFollowUpAt: v.optional(v.nullable(v.string()), null),
+  callCount: v.optional(v.number(), 0),
+  callLog: v.optional(v.array(CallLogEntrySchema), []),
+  usedPrepQuestions: v.optional(v.array(v.number()), []),
   createdAt: v.pipe(v.string(), v.minLength(1)),
   dedupeKey: v.optional(v.string(), ''),
 });
