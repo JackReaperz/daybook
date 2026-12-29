@@ -129,6 +129,31 @@ export function renderDashboard(
     ${renderFocusHero(currentFocus, focusQueue.length, handlers.focusIndex)}
 
     ${
+      leads.length === 0
+        ? `<section class="panel" style="margin-bottom:14px;">
+            <div class="panel-head"><h2 class="panel-title">First Win in 2 Minutes</h2></div>
+            <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+              <div style="padding:10px; border:1px solid var(--border); border-radius:8px;">
+                <div style="font-weight:700; font-size:13px;">1. Set Your Profile</div>
+                <div class="muted" style="font-size:12px; margin:4px 0 8px;">Auto-fills your name &amp; number in every script.</div>
+                <button class="btn btn-secondary btn-xs" data-dash-nav="settings">${advisorMissing ? 'Set Up Now' : 'Done'}</button>
+              </div>
+              <div style="padding:10px; border:1px solid var(--border); border-radius:8px;">
+                <div style="font-weight:700; font-size:13px;">2. Pull 15 Local Leads</div>
+                <div class="muted" style="font-size:12px; margin:4px 0 8px;">1 click pulls clinics or SMEs around KL.</div>
+                <button class="btn btn-primary btn-xs" id="dash-onboard-find">Auto-Find Leads</button>
+              </div>
+              <div style="padding:10px; border:1px solid var(--border); border-radius:8px;">
+                <div style="font-weight:700; font-size:13px;">3. Grab Phones &amp; Dial</div>
+                <div class="muted" style="font-size:12px; margin:4px 0 8px;">Use Find Missing Phones, then start 10-Call Sprint.</div>
+                <button class="btn btn-secondary btn-xs" id="dash-onboard-phones">Find Missing Phones</button>
+              </div>
+            </div>
+          </section>`
+        : ''
+    }
+
+    ${
       advisorMissing
         ? `<div class="panel" style="margin-bottom:14px; border-color: var(--warm);">
             <div class="panel-body" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
@@ -217,7 +242,7 @@ export function renderDashboard(
           <h2 class="panel-title">Up Next Queue</h2>
           <div class="row-actions">
             <button class="btn btn-secondary btn-xs" id="dash-open-route">${iconSvg('find', 12)} Today's Route</button>
-            <button class="btn btn-secondary btn-xs" id="dash-open-triage">${iconSvg('copy', 12)} Rapid Enrich</button>
+            <button class="btn btn-secondary btn-xs" id="dash-open-triage">${iconSvg('copy', 12)} Find Missing Phones</button>
             <button class="btn btn-primary btn-xs" id="dash-start-sprint">${iconSvg('phone', 12)} 10-Call Sprint</button>
           </div>
         </div>
@@ -267,9 +292,12 @@ export function renderDashboard(
   container.querySelector('#focus-skip-btn')?.addEventListener('click', handlers.onSkipFocus);
   container.querySelector('#dash-auto-find')?.addEventListener('click', handlers.onAutoFind);
   container.querySelector('#dash-auto-find-empty')?.addEventListener('click', handlers.onAutoFind);
+  container.querySelector('#dash-onboard-find')?.addEventListener('click', handlers.onAutoFind);
+  container.querySelector('#dash-onboard-phones')?.addEventListener('click', handlers.onOpenTriage);
   container.querySelector('#dash-start-sprint')?.addEventListener('click', handlers.onStartSprint);
   container.querySelector('#hero-start-sprint')?.addEventListener('click', handlers.onStartSprint);
   container.querySelector('#dash-open-route')?.addEventListener('click', handlers.onOpenRoute);
+  container.querySelector('#hero-open-route')?.addEventListener('click', handlers.onOpenRoute);
   container.querySelector('#dash-open-triage')?.addEventListener('click', handlers.onOpenTriage);
   container.querySelector('#dash-backup-now')?.addEventListener('click', () => {
     void handlers.onExportBackup();
@@ -328,10 +356,11 @@ function renderFocusHero(
               : ''
           }
           ${
-            waUrl
+            norm.isMobile && waUrl
               ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
               : ''
           }
+          <button class="btn btn-secondary btn-sm" id="hero-open-route">${iconSvg('find', 14)} Route</button>
           <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Maps</a>
           ${
             totalInQueue > 1

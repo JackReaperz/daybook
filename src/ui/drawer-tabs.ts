@@ -93,7 +93,7 @@ export function renderCallTab(
     </div>
 
     <div class="drawer-section">
-      <div class="section-label">OSINT Quick Lookup & Field Walk-Ins</div>
+      <div class="section-label">Research This Business &amp; Nearby Walk-Ins</div>
       <div class="row-actions">
         <a class="btn btn-secondary btn-xs" href="${escAttr(googleEmailUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 12)} Email</a>
         <a class="btn btn-secondary btn-xs" href="${escAttr(facebookUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 12)} Facebook</a>

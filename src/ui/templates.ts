@@ -120,7 +120,12 @@ function renderBattlecardsView(
   activeTone: ScriptTone,
   state: TemplatesState,
 ): string {
-  const scripts = getPlaybookScripts(activeTone, current, state.tone === null);
+  const scripts = getPlaybookScripts(
+    activeTone,
+    current,
+    state.tone === null,
+    current.key as CategoryKey,
+  );
   const walkIn = renderScriptTemplate(scripts.walkIn, previewTarget, settings);
   const gate = renderScriptTemplate(scripts.gatekeeper, previewTarget, settings);
   const pic = renderScriptTemplate(scripts.pic, previewTarget, settings);

@@ -10,6 +10,29 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '3.4.0',
+    date: '2026-12-30',
+    title: 'Zero-Doubt Field Polish',
+    added: [
+      'Smart Landline vs. Mobile Detection: Distinguishes Malaysian 01X mobile numbers (WhatsApp ready) from 03/04/05/07/08/09 landlines (shows Call (Landline) + "Ask for WA" instead of broken WhatsApp links).',
+      'First Win in 2 Minutes Onboarding Strip: New agents with 0 leads see a 3-step launchpad right on Dashboard (Set Profile -> Auto-Find 15 Leads -> Find Missing Phones).',
+      'Zero Dead-End Sprint Chaining: Opening 10-Call Sprint with no phone-ready leads now jumps directly into Find Missing Phones or Auto-Find instead of hitting a dead end.',
+      'Pre-Call Mindset Cue & Quick Call Note in Sprint: Adds a calming focus cue before dialing plus a 1-line note box saved automatically alongside every outcome.',
+      'Mobile Direct-Paste Fallback in Find Missing Phones: Adds a tap-and-paste textarea inside Find Missing Phones so iPhone/Android Safari users never get blocked by clipboard permissions.',
+      'Mark Stop Visited in Today\'s Route: Cross off completed field walk-ins stop-by-stop directly inside the Route modal.',
+      'Pipeline Sort & Leader Conversion Ratios: Sort Pipeline by Newest, Next Follow-Up Due, or Fewest Calls, and get Call -> PIC % and PIC -> Appt % inside the 1-tap WhatsApp Scorecard.',
+    ],
+    fixed: [
+      'Fixed "Dr. Tuan/Puan" Script Bug: English scripts now fall back cleanly to "Doctor" or "there" when PIC Name is blank, and never duplicate "Dr. Dr.".',
+      'Preserved Industry Challenger Hooks Across All 3 Tones: Dental hand-injury, clinic overhead, law billable-hours, pharmacy dispensing, and F&B payroll hooks now stay sharp in BM, English, and Manglish.',
+    ],
+    qol: [
+      'Plain-English De-Jargon Pass: Renamed OSINT -> Research This Business, Rapid Enrich Triage -> Find Missing Phones, Export/Import JSON -> Backup / Restore, and OSM -> Area Map Search.',
+    ],
+    underTheHood:
+      'Added Wave 4 unit tests covering landline/mobile detection, English/BM placeholder rendering, industry hooks, and scorecard conversion ratios (32/32 tests passing).',
+  },
+  {
     version: '3.3.0',
     date: '2026-12-30',
     title: 'Battlecard Playbooks, Field Route, Rapid Enrich & Command Bar',

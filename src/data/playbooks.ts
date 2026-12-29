@@ -67,6 +67,34 @@ const TONE_LIBRARY: Record<ScriptTone, PlaybookScripts> = {
   },
 };
 
+const INDUSTRY_HOOKS: Partial<Record<CategoryKey, Record<ScriptTone, string>>> = {
+  clinic: {
+    bm: 'kad perubatan bayar bil hospital, tapi tak bayar sewa klinik, gaji staf, dan pendapatan doktor bila terpaksa cuti 3 bulan',
+    en: 'a medical card pays the hospital, not your clinic rent, staff payroll, or lost consultations during a 3-month recovery',
+    manglish: 'medical card bayar bil hospital je, tapi sewa klinik dengan gaji staff tetap jalan kalau doktor kena rest 3 bulan',
+  },
+  dental: {
+    bm: 'kalau tangan atau pergelangan cedera 3 bulan dan tak dapat rawat pesakit, ansuran kerusi dental dan kos klinik tetap jalan',
+    en: 'if a hand or wrist injury keeps you out of the chair for 3 months, equipment loans and clinic overhead never pause',
+    manglish: 'kalau tangan cedera 3 bulan tak boleh buat patient, loan equipment dental dengan sewa klinik still kena bayar tiap bulan',
+  },
+  lawfirm: {
+    bm: 'pendapatan firma bergantung terus pada jam kerja partner utama - kalau bercuti panjang kerana sakit kritikal, aliran tunai terjejas terus',
+    en: 'firm revenue tracks the managing partner\'s billable hours - a 6-month medical absence hits both cashflow and client retention',
+    manglish: 'revenue firm bergantung pada billable hours partner - kalau kena rest 6 bulan, cashflow terus drop teruk',
+  },
+  pharmacy: {
+    bm: 'tanpa ahli farmasi berdaftar bertugas, operasi dispensing tak boleh jalan mengikut undang-undang manakala kos tetap terus berjalan',
+    en: 'without a registered pharmacist on duty, dispensing legally stops while rent and inventory commitments keep running',
+    manglish: 'kalau pharmacist tak dapat kerja, dispensing tak boleh jalan ikut undang-undang tapi sewa dan gaji tetap jalan',
+  },
+  restaurant: {
+    bm: 'dalam bisnes F&B, bila owner masuk wad 2 minggu, margin nipis dan gaji staf boleh habiskan simpanan tunai dengan cepat',
+    en: 'in F&B, a 2-week hospital stay leaves thin margins exposed while staff payroll and rent keep draining cash',
+    manglish: 'bisnes F&B ni kalau owner warded 2 minggu je, gaji staff dengan sewa kedai tetap kena bayar macam biasa',
+  },
+};
+
 export function getDefaultTone(category: CategoryKey): ScriptTone {
   return DEFAULT_TONE_BY_CATEGORY[category] ?? 'manglish';
 }
@@ -75,10 +103,21 @@ export function getPlaybookScripts(
   tone: ScriptTone,
   customTemplate?: ScriptTemplate,
   useCustomOverrides = false,
+  category?: CategoryKey,
 ): PlaybookScripts {
-  const base = TONE_LIBRARY[tone];
+  const base = { ...TONE_LIBRARY[tone] };
+  const hook = category ? INDUSTRY_HOOKS[category]?.[tone] : undefined;
+  if (hook) {
+    base.pic =
+      tone === 'en'
+        ? `Good morning [Name]. [Advisor Name] from [Agency Name]. I'll be direct - ${hook}. Can we take 15 minutes this week to stress-test your current gap?`
+        : tone === 'bm'
+          ? `Selamat pagi [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya terus terang - ${hook}. Boleh kita ambil 15 minit minggu ni untuk semak jurang perlindungan ni?`
+          : `Hi [Nama]! Saya [Advisor Name] dari [Agency Name]. Nak tanya jujur je - ${hook}. Boleh kita sembang 15 minit minggu ni untuk check backup plan?`;
+  }
+
   if (!useCustomOverrides || !customTemplate) {
-    return { ...base };
+    return base;
   }
   return {
     walkIn: base.walkIn,

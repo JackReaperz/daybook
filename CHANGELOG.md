@@ -1,5 +1,27 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v3.4.0 (2026-12-30) - "Zero-Doubt Field Polish"
+
+### New & Improved
+- **Smart Landline vs. Mobile Detection:** Automatically separates Malaysian `01X` mobile numbers (WhatsApp ready) from `03/04/05/07/08/09` landlines so you never tap a broken WhatsApp link on a clinic landline.
+- **First Win in 2 Minutes Strip:** First-time users with 0 leads get a clear 3-step launchpad on the Dashboard (`Set Profile` -> `Auto-Find Leads` -> `Find Missing Phones`).
+- **Zero Dead-End Action Chaining:** Starting a 10-Call Sprint with 0 phone-ready leads now guides you straight into `Find Missing Phones` or `Auto-Find Local Leads` in 1 tap.
+- **Sprint Mindset Cue & Quick Call Note:** Shows a calm pre-dial reminder (*"Your only goal is a 15-minute appointment, not selling a policy on the phone"*) plus a 1-line Quick Call Note saved with every outcome.
+- **Mobile Direct-Paste Fallback in Find Missing Phones:** Includes an inline paste box so iPhone/Android Safari users never get blocked by browser clipboard permissions.
+- **Mark Stop Visited in Today's Field Route:** Cross off completed shop-lot visits directly on each route card.
+- **Pipeline Sort & Leader Conversion Ratios:** Sort Pipeline by `Newest`, `Follow-Up Due`, or `Fewest Calls`, and track `Call -> PIC %` and `PIC -> Appt %` inside the 1-tap WhatsApp Scorecard.
+
+### Fixed
+- **Fixed `"Dr. Tuan/Puan"` Script Bug:** English scripts now fall back cleanly to `"Doctor"` or `"there"` when PIC Name is empty, and never duplicate `"Dr. Dr."`.
+- **Industry Challenger Hooks Across All 3 Tones:** Clinic overhead, dental hand-injury, law billable-hours, pharmacy dispensing, and F&B payroll hooks now carry through in `BM`, `English`, and `Manglish`.
+
+### Quality of Life
+- **Plain-English De-Jargon Pass:** Replaced technical jargon (`OSINT`, `Rapid Enrich Triage`, `Export/Import JSON`, `Overpass API`) with plain everyday labels (`Research This Business`, `Find Missing Phones`, `Backup / Restore`, `Area Map Search`).
+
+*Under the Hood:* Added Wave 4 tests for landline/mobile detection, tone-safe script placeholders, industry hooks, and leader conversion ratios.
+
+---
+
 ## Patch v3.3.0 (2026-12-30) - "Battlecard Playbooks, Field Route, Rapid Enrich & Command Bar"
 
 ### New & Improved

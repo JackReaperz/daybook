@@ -7,6 +7,7 @@ export interface NormalizedPhone {
   telHref: string;
   waHref: string;
   isValid: boolean;
+  isMobile: boolean;
 }
 
 export function normalizeMyPhone(raw: string): NormalizedPhone {
@@ -19,6 +20,7 @@ export function normalizeMyPhone(raw: string): NormalizedPhone {
       telHref: '',
       waHref: '',
       isValid: false,
+      isMobile: false,
     };
   }
 
@@ -26,6 +28,7 @@ export function normalizeMyPhone(raw: string): NormalizedPhone {
   if (parsed && parsed.isValid()) {
     const e164 = parsed.format('E.164');
     const waDigits = e164.replace(/^\+/, '');
+    const isMobile = e164.startsWith('+601') || parsed.getType() === 'MOBILE';
     return {
       raw: trimmed,
       e164,
@@ -33,6 +36,7 @@ export function normalizeMyPhone(raw: string): NormalizedPhone {
       telHref: `tel:${e164}`,
       waHref: `https://wa.me/${waDigits}`,
       isValid: true,
+      isMobile,
     };
   }
 
@@ -43,13 +47,15 @@ export function normalizeMyPhone(raw: string): NormalizedPhone {
       : digits.startsWith('60')
         ? digits
         : digits;
+    const e164 = `+${normalizedDigits}`;
     return {
       raw: trimmed,
-      e164: `+${normalizedDigits}`,
+      e164,
       display: trimmed,
-      telHref: `tel:+${normalizedDigits}`,
+      telHref: `tel:${e164}`,
       waHref: `https://wa.me/${normalizedDigits}`,
       isValid: false,
+      isMobile: e164.startsWith('+601'),
     };
   }
 
@@ -60,6 +66,7 @@ export function normalizeMyPhone(raw: string): NormalizedPhone {
     telHref: '',
     waHref: '',
     isValid: false,
+    isMobile: false,
   };
 }
 

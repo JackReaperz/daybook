@@ -64,6 +64,7 @@ export class LeadMachineApp {
     searchQuery: '',
     stageFilter: 'all',
     phoneFilter: 'all',
+    sortBy: 'newest',
     viewMode: 'table',
     selectedLeadId: null,
     checkedIds: new Set<string>(),
@@ -259,21 +260,7 @@ export class LeadMachineApp {
         },
         onSelectLead: (id) => this.selectLead(id),
         onNavigate: (target) => this.navigate(target),
-        onAutoFind: () => {
-          const osmCats = BUSINESS_CATEGORIES.filter((c) => c.osmTags.length > 0);
-          const counts = new Map<string, number>();
-          for (const lead of this.leads) {
-            counts.set(lead.category, (counts.get(lead.category) ?? 0) + 1);
-          }
-          const bestCat =
-            osmCats.find((c) => (counts.get(c.key) ?? 0) === 0) ?? osmCats[0];
-          if (bestCat) {
-            this.findState.selectedCategories = [bestCat.key];
-          }
-          this.findState.activeTab = 'osm';
-          this.navigate('find');
-          void runOsmSearch(this.findState, () => this.renderCurrentPage());
-        },
+        onAutoFind: () => this.runAutoFind(),
         onStartSprint: () => this.openSprint(),
         onOpenRoute: () => this.openRoute(),
         onOpenTriage: () => this.openTriage(),
@@ -303,6 +290,10 @@ export class LeadMachineApp {
           this.pipelineState.phoneFilter = phoneFilter;
           this.renderCurrentPage();
         },
+        onSortChange: (sortBy) => {
+          this.pipelineState.sortBy = sortBy;
+          this.renderCurrentPage();
+        },
         onViewModeChange: (mode) => {
           this.pipelineState.viewMode = mode;
           this.renderCurrentPage();
@@ -315,19 +306,13 @@ export class LeadMachineApp {
           showToast('Stage updated');
         },
         onToggleCheck: (leadId) => {
-          if (this.pipelineState.checkedIds.has(leadId)) {
-            this.pipelineState.checkedIds.delete(leadId);
-          } else {
-            this.pipelineState.checkedIds.add(leadId);
-          }
+          const set = this.pipelineState.checkedIds;
+          if (set.has(leadId)) set.delete(leadId);
+          else set.add(leadId);
           this.renderCurrentPage();
         },
         onToggleCheckAll: (ids, checked) => {
-          if (checked) {
-            ids.forEach((id) => this.pipelineState.checkedIds.add(id));
-          } else {
-            ids.forEach((id) => this.pipelineState.checkedIds.delete(id));
-          }
+          ids.forEach((id) => (checked ? this.pipelineState.checkedIds.add(id) : this.pipelineState.checkedIds.delete(id)));
           this.renderCurrentPage();
         },
         onBulkMarkDead: async (ids) => {
@@ -582,7 +567,21 @@ export class LeadMachineApp {
       onRefreshAndRender: () => this.reloadAndRender(),
       onSelectLead: (id) => this.selectLead(id),
       onNavigate: (page) => this.navigate(page),
+      onAutoFind: () => this.runAutoFind(),
     };
+  }
+
+  private runAutoFind(): void {
+    const osmCats = BUSINESS_CATEGORIES.filter((c) => c.osmTags.length > 0);
+    const counts = new Map<string, number>();
+    for (const lead of this.leads) {
+      counts.set(lead.category, (counts.get(lead.category) ?? 0) + 1);
+    }
+    const bestCat = osmCats.find((c) => (counts.get(c.key) ?? 0) === 0) ?? osmCats[0];
+    if (bestCat) this.findState.selectedCategories = [bestCat.key];
+    this.findState.activeTab = 'osm';
+    this.navigate('find');
+    void runOsmSearch(this.findState, () => this.renderCurrentPage());
   }
 
   private openSprint = () => launchSprintOverlay(this.getOverlayCtx());

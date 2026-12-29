@@ -7,11 +7,13 @@ import type { Lead, LeadStage } from '../types';
 import { iconSvg } from './icons';
 
 export type PhoneFilter = 'all' | 'has_phone' | 'no_phone';
+export type PipelineSort = 'newest' | 'follow_up' | 'fewest_calls';
 
 export interface PipelineState {
   searchQuery: string;
   stageFilter: LeadStage | 'all';
   phoneFilter: PhoneFilter;
+  sortBy: PipelineSort;
   viewMode: 'table' | 'board';
   selectedLeadId: string | null;
   checkedIds: Set<string>;
@@ -22,6 +24,7 @@ export interface PipelineHandlers {
   onSearchChange: (query: string) => void;
   onStageFilterChange: (stage: LeadStage | 'all') => void;
   onPhoneFilterChange: (filter: PhoneFilter) => void;
+  onSortChange: (sort: PipelineSort) => void;
   onViewModeChange: (mode: 'table' | 'board') => void;
   onStageDrop: (leadId: string, newStage: LeadStage) => Promise<void>;
   onToggleCheck: (leadId: string) => void;
@@ -48,10 +51,22 @@ export function renderPipeline(
       : state.phoneFilter === 'has_phone'
         ? searched.filter((l) => Boolean(l.phone.trim()))
         : searched.filter((l) => !l.phone.trim());
-  const filtered =
+  const stageFiltered =
     state.stageFilter === 'all'
       ? byPhone
       : byPhone.filter((l) => l.stage === state.stageFilter);
+
+  const filtered = [...stageFiltered].sort((a, b) => {
+    if (state.sortBy === 'fewest_calls') {
+      return (a.callCount ?? 0) - (b.callCount ?? 0);
+    }
+    if (state.sortBy === 'follow_up') {
+      const aTime = a.nextFollowUpAt ? Date.parse(a.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
+      const bTime = b.nextFollowUpAt ? Date.parse(b.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
+      return aTime - bTime;
+    }
+    return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  });
 
   const visibleIds = filtered.map((l) => l.id);
   const checkedVisible = visibleIds.filter((id) => state.checkedIds.has(id));
@@ -67,10 +82,15 @@ export function renderPipeline(
           placeholder="Search business, PIC, phone, area..."
           value="${escAttr(state.searchQuery)}"
         />
-        <select class="select" id="pipe-phone-filter" style="width:142px;">
+        <select class="select" id="pipe-phone-filter" style="width:136px;">
           <option value="all" ${state.phoneFilter === 'all' ? 'selected' : ''}>All Phones</option>
           <option value="has_phone" ${state.phoneFilter === 'has_phone' ? 'selected' : ''}>Phone Ready</option>
           <option value="no_phone" ${state.phoneFilter === 'no_phone' ? 'selected' : ''}>Needs Phone</option>
+        </select>
+        <select class="select" id="pipe-sort-select" style="width:148px;">
+          <option value="newest" ${state.sortBy === 'newest' ? 'selected' : ''}>Sort: Newest</option>
+          <option value="follow_up" ${state.sortBy === 'follow_up' ? 'selected' : ''}>Sort: Follow-Up</option>
+          <option value="fewest_calls" ${state.sortBy === 'fewest_calls' ? 'selected' : ''}>Sort: Fewest Calls</option>
         </select>
         <div class="pill-group">
           <button class="pill ${state.stageFilter === 'all' ? 'active' : ''}" data-stage-filter="all">
@@ -89,8 +109,8 @@ export function renderPipeline(
           <button class="btn btn-secondary btn-sm hide-mobile" id="pipe-view-toggle" title="Toggle table or drag-and-drop board">
             ${state.viewMode === 'table' ? `${iconSvg('kanban', 14)} Board` : `${iconSvg('list', 14)} Table`}
           </button>
-          <button class="btn btn-secondary btn-sm" id="pipe-triage-btn" title="Rapid 10-second Google Maps enrichment for leads missing phones">
-            ${iconSvg('copy', 14)} Rapid Enrich
+          <button class="btn btn-secondary btn-sm" id="pipe-triage-btn" title="Quickly grab missing phone numbers from Google Maps">
+            ${iconSvg('copy', 14)} Find Missing Phones
           </button>
           <button class="btn btn-secondary btn-sm" id="pipe-csv-import">
             ${iconSvg('csv', 14)} Import CSV
@@ -132,6 +152,10 @@ export function renderPipeline(
 
   container.querySelector<HTMLSelectElement>('#pipe-phone-filter')?.addEventListener('change', (e) => {
     handlers.onPhoneFilterChange((e.target as HTMLSelectElement).value as PhoneFilter);
+  });
+
+  container.querySelector<HTMLSelectElement>('#pipe-sort-select')?.addEventListener('change', (e) => {
+    handlers.onSortChange((e.target as HTMLSelectElement).value as PipelineSort);
   });
 
   container.querySelectorAll<HTMLButtonElement>('[data-stage-filter]').forEach((btn) => {
@@ -268,7 +292,7 @@ function renderDesktopTable(
                           : ''
                       }
                       ${
-                        waUrl
+                        norm.isMobile && waUrl
                           ? `<a class="btn btn-success btn-xs" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" title="WhatsApp">${iconSvg('whatsapp', 13)}</a>`
                           : ''
                       }
@@ -324,9 +348,9 @@ function renderMobileCards(leads: Lead[]): string {
                     : `<button class="btn btn-secondary btn-sm" disabled>No Phone</button>`
                 }
                 ${
-                  waUrl
+                  norm.isMobile && waUrl
                     ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
-                    : `<button class="btn btn-secondary btn-sm" disabled>No WhatsApp</button>`
+                    : `<button class="btn btn-secondary btn-sm" disabled>${norm.telHref ? 'Landline' : 'No WhatsApp'}</button>`
                 }
               </div>
             </article>

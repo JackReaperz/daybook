@@ -98,19 +98,25 @@ export function renderScriptTemplate(
   lead: Pick<Lead, 'businessName' | 'picName' | 'area'>,
   settings: Pick<AdvisorSettings, 'advisorName' | 'advisorPhone' | 'agencyName'>,
 ): string {
-  const picDisplay = lead.picName.trim() || 'Tuan/Puan';
+  const rawPic = lead.picName.trim();
+  const picBm = rawPic || 'Tuan/Puan';
+  const picEn = rawPic || 'there';
   const bizDisplay = lead.businessName.trim() || 'bisnes anda';
   const advisorDisplay = settings.advisorName.trim() || '[Advisor Name]';
   const agencyDisplay = settings.agencyName.trim() || 'Great Eastern Takaful';
   const phoneDisplay = settings.advisorPhone.trim() || '[Your number]';
 
-  return rawTemplate
-    .replaceAll('[Nama]', picDisplay)
-    .replaceAll('[Name]', picDisplay)
+  const rendered = rawTemplate
+    .replaceAll('Dr. [Name]', rawPic ? (rawPic.toLowerCase().startsWith('dr') ? rawPic : `Dr. ${rawPic}`) : 'Doctor')
+    .replaceAll('Dr. [Nama]', rawPic ? (rawPic.toLowerCase().startsWith('dr') ? rawPic : `Dr. ${rawPic}`) : 'Doktor')
+    .replaceAll('[Nama]', picBm)
+    .replaceAll('[Name]', picEn)
     .replaceAll('[Nama Klinik]', bizDisplay)
     .replaceAll('[Business Name]', bizDisplay)
     .replaceAll('[Area]', lead.area.trim() || 'Malaysia')
     .replaceAll('[Advisor Name]', advisorDisplay)
     .replaceAll('[Agency Name]', agencyDisplay)
     .replaceAll('[Your number]', phoneDisplay);
+
+  return rendered.replace(/\bDr\.\s+Dr\.?\s+/gi, 'Dr. ');
 }

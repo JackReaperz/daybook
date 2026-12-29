@@ -8,6 +8,8 @@ export interface ActivityMetrics {
   apptsBookedWeek: number;
   totalAppts: number;
   streakDays: number;
+  callToPicPct: number;
+  picToApptPct: number;
 }
 
 function toDayKey(date: Date): string {
@@ -70,6 +72,11 @@ export function computeActivityMetrics(
     break;
   }
 
+  const callToPicPct =
+    callsThisWeek > 0 ? Math.round((picsReachedWeek / callsThisWeek) * 100) : 0;
+  const picToApptPct =
+    picsReachedWeek > 0 ? Math.round((apptsBookedWeek / picsReachedWeek) * 100) : 0;
+
   return {
     callsToday,
     callsThisWeek,
@@ -78,6 +85,8 @@ export function computeActivityMetrics(
     apptsBookedWeek,
     totalAppts: leads.filter((l) => l.stage === 'appt').length,
     streakDays,
+    callToPicPct,
+    picToApptPct,
   };
 }
 
@@ -101,10 +110,10 @@ export function formatWhatsAppScorecard(
     '',
     `Calls Today: ${m.callsToday} / ${settings.dailyCallGoal}`,
     `Calls (7d): ${m.callsThisWeek}`,
-    `PICs Reached (7d): ${m.picsReachedWeek}`,
+    `PICs Reached (7d): ${m.picsReachedWeek} (${m.callToPicPct}% of calls)`,
     `Info / WA Sent (7d): ${m.infoSentWeek}`,
-    `Appointments: ${m.totalAppts} / ${settings.weeklyGoal} weekly goal`,
+    `Appointments: ${m.totalAppts} / ${settings.weeklyGoal} weekly goal (${m.picToApptPct}% of PICs)`,
     `Active Streak: ${m.streakDays} day${m.streakDays === 1 ? '' : 's'}`,
-    `Total Pipeline: ${leads.filter((l) => l.stage !== 'dead' && !l.doNotCall).length} active leads`,
+    `Active Pipeline: ${leads.filter((l) => l.stage !== 'dead' && !l.doNotCall).length} leads`,
   ].join('\n');
 }

@@ -5,14 +5,15 @@ import { CALL_OUTCOME_PRESETS } from '../services/leads';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import type { AdvisorSettings, CallOutcome, Lead, ScriptTemplate } from '../types';
 import { iconSvg } from './icons';
-import { showToast } from './toast';
 
 export interface SprintOptions {
   leads: Lead[];
   templates: ScriptTemplate[];
   settings: AdvisorSettings;
   targetCalls?: number;
-  onLogOutcome: (leadId: string, outcome: CallOutcome) => Promise<void>;
+  onLogOutcome: (leadId: string, outcome: CallOutcome, note?: string) => Promise<void>;
+  onOpenFindPhones: () => void;
+  onOpenAutoFind: () => void;
   onComplete: () => void;
 }
 
@@ -23,9 +24,50 @@ export function openPowerHourSprint(
   const queue = opts.leads.filter(
     (l) => !l.doNotCall && l.stage !== 'dead' && l.stage !== 'appt' && Boolean(l.phone.trim()),
   );
+  const missingPhoneCount = opts.leads.filter(
+    (l) => !l.doNotCall && l.stage !== 'dead' && l.stage !== 'appt' && !l.phone.trim(),
+  ).length;
 
   if (queue.length === 0) {
-    showToast('No phone-ready leads in queue. Add phone numbers or run Auto-Find first.');
+    backdrop.classList.add('open');
+    backdrop.innerHTML = `
+      <div class="modal-card" style="max-width:520px;">
+        <div class="panel-head">
+          <h2 class="panel-title">No Phone-Ready Leads Yet</h2>
+          <button class="btn btn-secondary btn-icon" id="sp-empty-close">${iconSvg('close', 16)}</button>
+        </div>
+        <div class="panel-body">
+          <p class="muted" style="margin-bottom:14px;">
+            ${
+              missingPhoneCount > 0
+                ? `You have <strong>${esc(missingPhoneCount)}</strong> leads waiting for phone numbers. Grab their numbers in 10 seconds each, then start dialing.`
+                : 'Your pipeline has no callable leads yet. Pull your first batch of local prospects in 1 click.'
+            }
+          </p>
+          <div class="row-actions">
+            ${
+              missingPhoneCount > 0
+                ? `<button class="btn btn-primary btn-sm" id="sp-go-phones">${iconSvg('copy', 14)} Find Missing Phones (${esc(missingPhoneCount)})</button>`
+                : ''
+            }
+            <button class="btn btn-secondary btn-sm" id="sp-go-autofind">${iconSvg('find', 14)} Auto-Find Local Leads</button>
+          </div>
+        </div>
+      </div>
+    `;
+    const closeEmpty = () => {
+      backdrop.classList.remove('open');
+      backdrop.innerHTML = '';
+    };
+    backdrop.querySelector('#sp-empty-close')?.addEventListener('click', closeEmpty);
+    backdrop.querySelector('#sp-go-phones')?.addEventListener('click', () => {
+      closeEmpty();
+      opts.onOpenFindPhones();
+    });
+    backdrop.querySelector('#sp-go-autofind')?.addEventListener('click', () => {
+      closeEmpty();
+      opts.onOpenAutoFind();
+    });
     return;
   }
 
@@ -95,12 +137,16 @@ export function openPowerHourSprint(
             <div class="progress-fill" style="width:${Math.round((completed / target) * 100)}%"></div>
           </div>
 
+          <div style="padding:8px 11px; border-radius:6px; background:var(--accent-soft); font-size:12.5px;">
+            <strong>Mindset Cue:</strong> Your only goal is a 15-minute appointment, not selling a policy on the phone. "No" is completely fine.
+          </div>
+
           <div class="row-actions">
-            <a class="btn btn-primary" href="${escAttr(safeUrl(norm.telHref))}">${iconSvg('phone', 15)} Dial ${esc(lead.phone)}</a>
+            <a class="btn btn-primary" href="${escAttr(safeUrl(norm.telHref))}">${iconSvg('phone', 15)} Dial ${esc(lead.phone)} ${norm.isMobile ? '(Mobile)' : '(Landline)'}</a>
             ${
-              missedWaHref
+              norm.isMobile && missedWaHref
                 ? `<a class="btn btn-success btn-sm" id="sprint-no-ans-wa" href="${escAttr(safeUrl(missedWaHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} No Answer -> Intro WA</a>`
-                : ''
+                : `<span class="badge">Landline - ask for PIC WhatsApp</span>`
             }
             <button class="btn btn-secondary btn-sm" id="sprint-skip" style="margin-left:auto;">Skip -></button>
           </div>
@@ -134,6 +180,8 @@ export function openPowerHourSprint(
           </div>
 
           <div style="padding-top:10px; border-top:1px solid var(--border);">
+            <div class="section-label">Quick Call Note (optional, saved with outcome)</div>
+            <input class="input" id="sprint-quick-note" placeholder="e.g. Call back Thu 3pm, wife handles policies..." style="margin-bottom:10px;" />
             <div class="section-label">Log Outcome & Auto-Advance</div>
             <div class="pill-group">
               ${CALL_OUTCOME_PRESETS.map(
@@ -176,7 +224,8 @@ export function openPowerHourSprint(
       btn.addEventListener('click', async () => {
         const outcome = btn.dataset.sprintOutcome as CallOutcome | undefined;
         if (!outcome) return;
-        await opts.onLogOutcome(lead.id, outcome);
+        const note = backdrop.querySelector<HTMLInputElement>('#sprint-quick-note')?.value.trim() || undefined;
+        await opts.onLogOutcome(lead.id, outcome, note);
         completed += 1;
         index += 1;
         activeObjectionId = null;

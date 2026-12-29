@@ -11,6 +11,7 @@ export interface RouteModalOptions {
   startLng: number;
   startLabel: string;
   onSelectLead: (leadId: string) => void;
+  onMarkVisited: (leadId: string) => Promise<void>;
 }
 
 export function openFieldRouteModal(
@@ -18,6 +19,7 @@ export function openFieldRouteModal(
   opts: RouteModalOptions,
 ): void {
   let includeCold = false;
+  const visitedIds = new Set<string>();
 
   const close = () => {
     backdrop.classList.remove('open');
@@ -61,20 +63,26 @@ export function openFieldRouteModal(
                       const cat = CATEGORY_MAP[stop.lead.category];
                       const stage = STAGE_MAP[stop.lead.stage];
                       const norm = normalizeMyPhone(stop.lead.phone);
+                      const isVisited = visitedIds.has(stop.lead.id);
                       return `
-                        <article class="osm-card" style="cursor:default;">
+                        <article class="osm-card" style="cursor:default; ${isVisited ? 'opacity:0.55;' : ''}">
                           <div class="osm-card-head">
                             <div>
-                              <div style="font-weight:700; font-size:14px;">
+                              <div style="font-weight:700; font-size:14px; ${isVisited ? 'text-decoration:line-through;' : ''}">
                                 Stop ${esc(idx + 1)} · ${esc(stop.lead.businessName)}
                               </div>
                               <div class="muted" style="font-size:12px;">
                                 ${esc(cat.name)} · ${esc(stage.label)} · +${esc(stop.legKm)} km from previous · ${esc(stop.lead.area || 'Malaysia')}
                               </div>
                             </div>
-                            <button type="button" class="btn btn-secondary btn-xs" data-rt-open="${escAttr(stop.lead.id)}">
-                              Open Cockpit
-                            </button>
+                            <div class="row-actions">
+                              <button type="button" class="btn btn-secondary btn-xs" data-rt-visit="${escAttr(stop.lead.id)}" ${isVisited ? 'disabled' : ''}>
+                                ${iconSvg('check', 12)} ${isVisited ? 'Visited' : 'Mark Visited'}
+                              </button>
+                              <button type="button" class="btn btn-secondary btn-xs" data-rt-open="${escAttr(stop.lead.id)}">
+                                Open
+                              </button>
+                            </div>
                           </div>
                           <div class="row-actions" style="margin-top:8px;">
                             <a class="btn btn-primary btn-xs" href="${escAttr(stop.wazeUrl)}" target="_blank" rel="noopener noreferrer">
@@ -103,6 +111,15 @@ export function openFieldRouteModal(
     backdrop.querySelector<HTMLInputElement>('#rt-include-cold')?.addEventListener('change', (e) => {
       includeCold = (e.target as HTMLInputElement).checked;
       render();
+    });
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-rt-visit]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.rtVisit;
+        if (!id) return;
+        await opts.onMarkVisited(id);
+        visitedIds.add(id);
+        render();
+      });
     });
     backdrop.querySelectorAll<HTMLButtonElement>('[data-rt-open]').forEach((btn) => {
       btn.addEventListener('click', () => {

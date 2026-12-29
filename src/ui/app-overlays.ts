@@ -27,6 +27,7 @@ export interface OverlayContext {
   onRefreshAndRender: () => Promise<void>;
   onSelectLead: (id: string) => void;
   onNavigate: (page: PageKey) => void;
+  onAutoFind: () => void;
 }
 
 function getBackdrop(root: HTMLElement): HTMLElement | null {
@@ -41,9 +42,18 @@ export function launchSprintOverlay(ctx: OverlayContext): void {
     templates: ctx.templates,
     settings: ctx.settings,
     targetCalls: ctx.settings.dailyCallGoal,
-    onLogOutcome: async (leadId, outcome) => {
-      await logCallOutcome(leadId, outcome, { database: db });
+    onLogOutcome: async (leadId, outcome, note) => {
+      await logCallOutcome(leadId, outcome, { database: db, note });
+      if (note) {
+        const cur = await db.leads.get(leadId);
+        if (cur) {
+          const mergedNotes = cur.notes ? `${cur.notes}\n${note}` : note;
+          await updateLead(leadId, { notes: mergedNotes }, db);
+        }
+      }
     },
+    onOpenFindPhones: () => launchTriageOverlay(ctx),
+    onOpenAutoFind: () => ctx.onAutoFind(),
     onComplete: () => void ctx.onRefreshAndRender(),
   });
 }
@@ -72,6 +82,11 @@ export function launchRouteOverlay(ctx: OverlayContext): void {
     startLng: ctx.startLng,
     startLabel: ctx.startLabel,
     onSelectLead: ctx.onSelectLead,
+    onMarkVisited: async (leadId) => {
+      await logCallOutcome(leadId, 'gatekeeper', { database: db, note: 'Field walk-in visit' });
+      await ctx.onRefreshAndRender();
+      showToast('Stop marked visited');
+    },
   });
 }
 
@@ -110,7 +125,7 @@ export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
     backdrop,
     [
       { id: 'cmd-sprint', label: 'Start 10-Call Sprint', meta: 'Action', run: () => launchSprintOverlay(ctx) },
-      { id: 'cmd-triage', label: 'Rapid Enrich Triage (Missing Phones)', meta: 'Action', run: () => launchTriageOverlay(ctx) },
+      { id: 'cmd-triage', label: 'Find Missing Phones', meta: 'Action', run: () => launchTriageOverlay(ctx) },
       { id: 'cmd-route', label: "Today's Field Route (Waze / Maps)", meta: 'Action', run: () => launchRouteOverlay(ctx) },
       { id: 'cmd-add', label: 'Add New Lead Manually', meta: 'Action', run: () => launchAddLeadOverlay(ctx) },
       {

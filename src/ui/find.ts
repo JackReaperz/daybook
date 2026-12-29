@@ -73,7 +73,7 @@ export function renderFindLeads(
 
   tabBar.innerHTML = `
     <button class="tab-btn ${state.activeTab === 'osm' ? 'active' : ''}" data-find-tab="osm">
-      Live Territory Map (OSM)
+      Area Map Search
     </button>
     <button class="tab-btn ${state.activeTab === 'smart-paste' ? 'active' : ''}" data-find-tab="smart-paste">
       Smart Paste (Google Maps / Web)

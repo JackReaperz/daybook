@@ -51,7 +51,7 @@ export async function runOsmSearch(
     return;
   }
   state.isSearching = true;
-  state.statusMessage = 'Querying Overpass API...';
+  state.statusMessage = 'Searching local map directory...';
   onRefresh();
 
   try {

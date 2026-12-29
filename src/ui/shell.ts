@@ -76,11 +76,11 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <button class="btn btn-secondary btn-sm hide-mobile" id="top-cmd-k" title="Command Palette (Ctrl+K)">
               ${iconSvg('search', 14)} Ctrl+K
             </button>
-            <button class="btn btn-secondary btn-sm" id="top-export-json" title="Export JSON backup">
-              ${iconSvg('download', 14)} <span class="hide-mobile">Export JSON</span>
+            <button class="btn btn-secondary btn-sm" id="top-export-json" title="Backup all leads & scripts to a file for phone transfer">
+              ${iconSvg('download', 14)} <span class="hide-mobile">Backup</span>
             </button>
-            <button class="btn btn-secondary btn-sm" id="top-import-json" title="Import or merge JSON backup">
-              ${iconSvg('upload', 14)} <span class="hide-mobile">Import JSON</span>
+            <button class="btn btn-secondary btn-sm" id="top-import-json" title="Restore or merge a backup file from PC or phone">
+              ${iconSvg('upload', 14)} <span class="hide-mobile">Restore</span>
             </button>
             <button class="btn btn-primary btn-sm" id="top-add-lead">
               ${iconSvg('plus', 14)} <span class="hide-mobile">Add Lead</span>

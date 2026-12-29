@@ -66,7 +66,7 @@ export function renderLeadDrawer(
     templates[0];
 
   const activeTone = handlers.scriptTone ?? getDefaultTone(lead.category);
-  const scripts = getPlaybookScripts(activeTone, tmpl, handlers.scriptTone === null);
+  const scripts = getPlaybookScripts(activeTone, tmpl, handlers.scriptTone === null, lead.category);
   const walkInScript = renderScriptTemplate(scripts.walkIn, lead, settings);
   const gateScript = renderScriptTemplate(scripts.gatekeeper, lead, settings);
   const picScript = renderScriptTemplate(scripts.pic, lead, settings);
@@ -119,13 +119,15 @@ export function renderLeadDrawer(
           : `
             ${
               normPhone.telHref
-                ? `<a class="btn btn-primary btn-sm" href="${escAttr(safeUrl(normPhone.telHref))}">${iconSvg('phone', 14)} Call</a>`
+                ? `<a class="btn btn-primary btn-sm" href="${escAttr(safeUrl(normPhone.telHref))}">${iconSvg('phone', 14)} Call ${normPhone.isMobile ? '' : '(Landline)'}</a>`
                 : `<a class="btn btn-primary btn-sm" href="${escAttr(googlePhoneUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 14)} Find Phone</a>`
             }
             ${
-              waHref
+              normPhone.isMobile && waHref
                 ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
-                : `<button class="btn btn-secondary btn-sm" disabled>${iconSvg('whatsapp', 14)} WhatsApp</button>`
+                : normPhone.telHref
+                  ? `<span class="badge" title="03/landline numbers rarely have WhatsApp - call and ask for PIC mobile">Landline (Ask for WA)</span>`
+                  : `<button class="btn btn-secondary btn-sm" disabled>${iconSvg('whatsapp', 14)} WhatsApp</button>`
             }
           `
       }
@@ -172,9 +174,9 @@ export function renderLeadDrawer(
                 : `<a class="btn btn-primary btn-sm" href="${escAttr(googlePhoneUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 14)} Find</a>`
             }
             ${
-              waHref
+              normPhone.isMobile && waHref
                 ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WA</a>`
-                : `<button class="btn btn-secondary btn-sm" disabled>WA</button>`
+                : `<button class="btn btn-secondary btn-sm" disabled>${normPhone.telHref ? 'Landline' : 'No WA'}</button>`
             }
             <button type="button" class="btn btn-secondary btn-sm" id="drawer-mobile-next" ${handlers.hasNext ? '' : 'disabled'}>Next -></button>
           </div>`
