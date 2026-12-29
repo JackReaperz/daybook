@@ -1,0 +1,293 @@
+import Sortable from 'sortablejs';
+import { CATEGORY_MAP, PIPELINE_STAGES, STAGE_MAP } from '../data';
+import { esc, escAttr, safeUrl } from '../html-utils';
+import { searchLeads } from '../services/leads';
+import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
+import type { Lead, LeadStage } from '../types';
+import { iconSvg } from './icons';
+
+export interface PipelineState {
+  searchQuery: string;
+  stageFilter: LeadStage | 'all';
+  viewMode: 'table' | 'board';
+  selectedLeadId: string | null;
+}
+
+export interface PipelineHandlers {
+  onSelectLead: (leadId: string) => void;
+  onSearchChange: (query: string) => void;
+  onStageFilterChange: (stage: LeadStage | 'all') => void;
+  onViewModeChange: (mode: 'table' | 'board') => void;
+  onStageDrop: (leadId: string, newStage: LeadStage) => Promise<void>;
+  onExportCsv: () => void;
+  onOpenCsvImport: () => void;
+  onOpenAddLead: () => void;
+}
+
+export function renderPipeline(
+  container: HTMLElement,
+  leads: Lead[],
+  state: PipelineState,
+  handlers: PipelineHandlers,
+): void {
+  const searched = searchLeads(leads, state.searchQuery);
+  const filtered =
+    state.stageFilter === 'all'
+      ? searched
+      : searched.filter((l) => l.stage === state.stageFilter);
+
+  container.innerHTML = `
+    <div class="panel">
+      <div class="toolbar">
+        <input
+          type="search"
+          class="input search-input"
+          id="pipe-search-input"
+          placeholder="Search business, PIC, phone, area..."
+          value="${escAttr(state.searchQuery)}"
+        />
+        <div class="pill-group">
+          <button class="pill ${state.stageFilter === 'all' ? 'active' : ''}" data-stage-filter="all">
+            All (${esc(searched.length)})
+          </button>
+          ${PIPELINE_STAGES.map((stage) => {
+            const count = searched.filter((l) => l.stage === stage.key).length;
+            return `
+              <button class="pill ${state.stageFilter === stage.key ? 'active' : ''}" data-stage-filter="${escAttr(stage.key)}">
+                ${esc(stage.shortLabel)} (${esc(count)})
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm hide-mobile" id="pipe-view-toggle" title="Toggle table or drag-and-drop board">
+            ${state.viewMode === 'table' ? `${iconSvg('kanban', 14)} Board` : `${iconSvg('list', 14)} Table`}
+          </button>
+          <button class="btn btn-secondary btn-sm" id="pipe-csv-import">
+            ${iconSvg('csv', 14)} Import CSV
+          </button>
+          <button class="btn btn-secondary btn-sm" id="pipe-csv-export">
+            ${iconSvg('download', 14)} Export CSV
+          </button>
+          <button class="btn btn-primary btn-sm" id="pipe-add-lead">
+            ${iconSvg('plus', 14)} Add Lead
+          </button>
+        </div>
+      </div>
+
+      ${
+        state.viewMode === 'board'
+          ? renderBoardView(filtered)
+          : `${renderDesktopTable(filtered, state.selectedLeadId)}${renderMobileCards(filtered)}`
+      }
+    </div>
+  `;
+
+  const searchInput = container.querySelector<HTMLInputElement>('#pipe-search-input');
+  searchInput?.addEventListener('input', () => {
+    handlers.onSearchChange(searchInput.value);
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-stage-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const value = btn.dataset.stageFilter as LeadStage | 'all' | undefined;
+      if (value) handlers.onStageFilterChange(value);
+    });
+  });
+
+  container.querySelector('#pipe-view-toggle')?.addEventListener('click', () => {
+    handlers.onViewModeChange(state.viewMode === 'table' ? 'board' : 'table');
+  });
+  container.querySelector('#pipe-csv-export')?.addEventListener('click', handlers.onExportCsv);
+  container.querySelector('#pipe-csv-import')?.addEventListener('click', handlers.onOpenCsvImport);
+  container.querySelector('#pipe-add-lead')?.addEventListener('click', handlers.onOpenAddLead);
+
+  container.querySelectorAll<HTMLElement>('[data-lead-id]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a, button')) return;
+      const id = el.dataset.leadId;
+      if (id) handlers.onSelectLead(id);
+    });
+  });
+
+  if (state.viewMode === 'board') {
+    container.querySelectorAll<HTMLElement>('[data-board-stage]').forEach((colEl) => {
+      Sortable.create(colEl, {
+        group: 'pipeline-stages',
+        animation: 150,
+        onEnd: (evt) => {
+          const leadId = (evt.item as HTMLElement).dataset.leadId;
+          const targetStage = (evt.to as HTMLElement).dataset.boardStage as LeadStage | undefined;
+          if (leadId && targetStage && evt.to !== evt.from) {
+            void handlers.onStageDrop(leadId, targetStage);
+          }
+        },
+      });
+    });
+  }
+}
+
+function renderDesktopTable(leads: Lead[], selectedLeadId: string | null): string {
+  if (leads.length === 0) {
+    return `
+      <div class="desktop-table-only empty-state">
+        <p><strong>No matching leads.</strong></p>
+        <p class="muted">Adjust your search or filter, or add/import leads.</p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="table-wrap desktop-table-only">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Business</th>
+            <th>Category</th>
+            <th>Phone</th>
+            <th>Stage</th>
+            <th>Last Contact</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${leads
+            .map((lead) => {
+              const stage = STAGE_MAP[lead.stage];
+              const cat = CATEGORY_MAP[lead.category];
+              const norm = normalizeMyPhone(lead.phone);
+              const waUrl = buildWhatsAppUrl(lead.phone);
+              const lastContact = lead.lastContact
+                ? new Date(lead.lastContact).toLocaleDateString('en-MY')
+                : '-';
+              return `
+                <tr data-lead-id="${escAttr(lead.id)}" class="${lead.id === selectedLeadId ? 'selected' : ''}">
+                  <td>
+                    <div style="font-weight:600;">${esc(lead.businessName)}</div>
+                    <div class="muted">${esc([lead.picName, lead.area].filter(Boolean).join(' · ') || 'Malaysia')}</div>
+                  </td>
+                  <td><span class="badge">${esc(cat.name)}</span></td>
+                  <td>
+                    ${
+                      norm.telHref
+                        ? `<a href="${escAttr(safeUrl(norm.telHref))}" style="text-decoration:none; font-weight:500;">${esc(lead.phone)}</a>`
+                        : '<span class="muted">No phone</span>'
+                    }
+                  </td>
+                  <td>
+                    <span class="badge">
+                      <span class="dot" style="background:${escAttr(stage.color)}"></span>
+                      ${esc(stage.label)}
+                    </span>
+                  </td>
+                  <td class="muted">${esc(lastContact)}</td>
+                  <td>
+                    <div class="row-actions">
+                      ${
+                        norm.telHref
+                          ? `<a class="btn btn-secondary btn-xs" href="${escAttr(safeUrl(norm.telHref))}" title="Call">${iconSvg('phone', 13)}</a>`
+                          : ''
+                      }
+                      ${
+                        waUrl
+                          ? `<a class="btn btn-success btn-xs" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" title="WhatsApp">${iconSvg('whatsapp', 13)}</a>`
+                          : ''
+                      }
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderMobileCards(leads: Lead[]): string {
+  if (leads.length === 0) {
+    return `
+      <div class="mobile-cards">
+        <div class="empty-state">
+          <p><strong>No matching leads.</strong></p>
+          <p class="muted">Tap Add Lead or Import CSV to get started.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="mobile-cards">
+      ${leads
+        .map((lead) => {
+          const stage = STAGE_MAP[lead.stage];
+          const cat = CATEGORY_MAP[lead.category];
+          const norm = normalizeMyPhone(lead.phone);
+          const waUrl = buildWhatsAppUrl(lead.phone);
+          return `
+            <article class="lead-card" data-lead-id="${escAttr(lead.id)}">
+              <div class="lead-card-top">
+                <div>
+                  <div style="font-weight:700; font-size:15px;">${esc(lead.businessName)}</div>
+                  <div class="muted">${esc(cat.name)} · ${esc(lead.area || 'Malaysia')}</div>
+                  ${lead.picName ? `<div class="muted">PIC: ${esc(lead.picName)}</div>` : ''}
+                </div>
+                <span class="badge">
+                  <span class="dot" style="background:${escAttr(stage.color)}"></span>
+                  ${esc(stage.shortLabel)}
+                </span>
+              </div>
+              <div class="lead-card-actions">
+                ${
+                  norm.telHref
+                    ? `<a class="btn btn-primary btn-sm" href="${escAttr(safeUrl(norm.telHref))}">${iconSvg('phone', 14)} Call</a>`
+                    : `<button class="btn btn-secondary btn-sm" disabled>No Phone</button>`
+                }
+                ${
+                  waUrl
+                    ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
+                    : `<button class="btn btn-secondary btn-sm" disabled>No WhatsApp</button>`
+                }
+              </div>
+            </article>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+function renderBoardView(leads: Lead[]): string {
+  return `
+    <div class="board-grid">
+      ${PIPELINE_STAGES.map((stage) => {
+        const items = leads.filter((l) => l.stage === stage.key);
+        return `
+          <div class="board-col">
+            <div class="board-col-head">
+              <span style="display:flex; align-items:center; gap:6px;">
+                <span class="dot" style="background:${escAttr(stage.color)}"></span>
+                ${esc(stage.label)}
+              </span>
+              <span class="muted">${esc(items.length)}</span>
+            </div>
+            <div class="board-col-list" data-board-stage="${escAttr(stage.key)}">
+              ${items
+                .map(
+                  (lead) => `
+                  <div class="board-card" data-lead-id="${escAttr(lead.id)}">
+                    <div style="font-weight:600; font-size:13px;">${esc(lead.businessName)}</div>
+                    <div class="muted">${esc(lead.area || 'Malaysia')}</div>
+                    ${lead.phone ? `<div class="muted" style="margin-top:4px;">${esc(lead.phone)}</div>` : ''}
+                  </div>
+                `,
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
