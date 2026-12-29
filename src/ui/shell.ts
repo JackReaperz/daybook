@@ -1,5 +1,6 @@
 import { esc } from '../html-utils';
 import type { AdvisorSettings, Lead } from '../types';
+import { APP_VERSION } from '../version';
 import { iconSvg } from './icons';
 
 export type PageKey = 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings';
@@ -34,7 +35,9 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <div class="brand-mark">LM</div>
             <div class="sb-hide">
               <div class="brand-title">Lead Machine</div>
-              <div class="brand-sub">v3 · Offline PWA</div>
+              <button type="button" class="brand-sub" id="sb-version-btn" title="View patch notes" style="background:none; border:none; padding:0; cursor:pointer; text-align:left; text-decoration:underline;">
+                v${esc(APP_VERSION)} · Patch Notes
+              </button>
             </div>
           </div>
           <button class="btn btn-secondary btn-icon" id="btn-collapse" title="Toggle sidebar">
@@ -65,6 +68,9 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         <header class="topbar">
           <div class="topbar-left">
             <h1 class="topbar-title" id="topbar-title">${esc(PAGE_TITLES[opts.page])}</h1>
+            <button type="button" class="badge" id="top-version-btn" title="View patch notes" style="cursor:pointer;">
+              v${esc(APP_VERSION)}
+            </button>
           </div>
           <div class="topbar-actions">
             <button class="btn btn-secondary btn-sm" id="top-export-json" title="Export JSON backup">

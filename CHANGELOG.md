@@ -1,0 +1,52 @@
+# Lead Machine v3 - Patch Notes
+
+## Patch v3.1.0 (2026-12-30) - "Call-First Cockpit & Zero-Flicker Map"
+
+### New & Improved
+- **3-Tab Call-First Slide-Over Drawer:** Opening any lead now lands directly on **Call & Scripts** (zero scrolling past Latitude/Longitude during a live call), with dedicated **Prep Kit** and **Edit Details** tabs.
+- **1-Tap Call Outcomes & Real Follow-Up Scheduling:** Log `No Answer (+2d)`, `Gatekeeper (+1d)`, `PIC Spoke (+2d)`, `WA Sent (+2d)`, `Booked Appt`, or `Not Interested` in one click. Every tap records a timestamped call entry, updates the stage, and schedules `nextFollowUpAt`.
+- **Power-Dialer Prev/Next & `Esc` Shortcut:** Blitz through your call list directly from the Drawer header without clicking back to the Pipeline table, and press `Esc` anytime to close drawers or modals.
+- **True 1-Click Auto-Find:** Clicking **Auto-Find Leads** on the Dashboard now automatically picks your highest-scoring unworked category and executes the OpenStreetMap search immediately.
+- **Pipeline Bulk Actions & Phone Filter:** Filter by `Phone Ready` vs `Needs Phone`, tick multiple leads, and bulk-mark `Dead` or delete in one shot.
+- **In-App Patch Notes & Version Badge:** Click the `v3.1.0` pill in the sidebar or top bar anytime to confirm which build is loaded and read the full patch log.
+
+### Fixed
+- **Zero Map Flicker:** Leaflet now mounts once per visit and updates only the pin/radius layer group when toggling categories or moving your pin, preserving your zoom and pan.
+- **Drawer + Map Collision:** Opening the Lead Drawer on `Find Leads` now overlays cleanly and triggers `invalidateSize()` so map tiles never leave grey strips.
+- **Persisted Prep Kit Checkmarks:** Checking off ranked SPIN/LAER/Challenger questions now saves directly to IndexedDB instead of resetting when you save notes or switch stages.
+
+### Quality of Life
+- **Mobile JSON Sync Buttons:** Export and Import JSON icons stay visible on mobile top bars so PC-to-phone transfers take one tap.
+
+*Under the Hood:* Upgraded Dexie to schema v2 (automatic backward-compatible upgrade), dynamically code-split Leaflet (~150 kB trimmed from initial boot), and added end-to-end workflow + version-sync integration tests.
+
+---
+
+## Patch v3.0.2 (2026-12-30) - "Territory Split-Map, Focus Window & Google Maps Smart Paste"
+
+### New & Improved
+- **Full-Height Split-Pane Territory Map:** Replaced the thin landscape strip with a 2-column workspace (left controls + scrollable lead cards, right full-height Leaflet map). Clicking any card flies the map directly to its pin.
+- **Do This Next Focus Window:** Dashboard now highlights your single highest-priority next action (Scheduled Follow-Up -> PIC/Gatekeeper -> Ready-to-Call Cold -> Needs-Phone Cold -> Auto-Find) with 1-click actions and Skip.
+- **Playbook & Script Studio:** Expanded to 9 Malaysian industry playbooks (`clinic`, `dental`, `lawfirm`, `accounting`, `pharmacy`, `salon`, `restaurant`, `retail`, `other`) with a split-screen Live Preview rendered against your real leads.
+
+### Fixed
+- **Google Maps Raw Highlight Smart Paste:** Strips Maps UI chrome (`Overview`, `Directions`, `Share`, `Your Maps history`), ratings, hours, and Plus Codes while cleanly extracting `wa.me/60...` phone numbers, `Lor`/`Jalan`/`Wilayah Persekutuan` addresses, and exact neighbourhoods without false-matching `law` inside `Melawati`.
+- **Automated Name-Based Google Maps Links:** Clicking Google Maps now searches `<Business Name> <Area>` directly instead of dropping a blank lat/lng pin.
+- **Collapsed Sidebar Alignment:** Fixed the 64px collapsed icon rail so the brand mark never clips off the left edge.
+
+---
+
+## Patch v3.0.1 (2026-12-29) - "Responsive Offline CRM & Portable Backups"
+
+### New & Improved
+- **PC + Mobile CRM:** Light mode default + Dark mode toggle, collapsible sidebar, mobile bottom nav, `Fuse.js` typo-tolerant search, and `SortableJS` drag-and-drop Kanban board.
+- **PC-to-Phone Portability:** 1-tap JSON Backup Export and Valibot-validated JSON Import/Merge, plus RFC-4180 CSV Column-Mapper Import and Export.
+- **Offline Contact & Calendar Exports:** Pure client-side `.vcf` and `.ics` generators inside the Lead Drawer.
+
+---
+
+## Patch v3.0.0 (2026-12-29) - "Lead Machine v3 Foundation"
+
+### New & Improved
+- **Offline-First Vite + TypeScript PWA:** Built on Dexie IndexedDB, Valibot, `libphonenumber-js`, and an automated PDPA + code-hygiene verification gate.
+- **Migrated Takaful Knowledge Base:** 15 Malaysian business categories with closing-probability scores, 7 pipeline stages, BM/EN scripts, and 9 SPIN/LAER/Challenger Meeting Prep Kits with zero em dashes.

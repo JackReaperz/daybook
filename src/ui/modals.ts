@@ -1,5 +1,7 @@
 import { BUSINESS_CATEGORIES } from '../data';
+import { PATCH_NOTES } from '../data/patch-notes';
 import { esc, escAttr } from '../html-utils';
+import { APP_VERSION } from '../version';
 import {
   CSV_TARGET_FIELDS,
   detectCsvColumnMapping,
@@ -234,4 +236,67 @@ export function openCsvImportModal(
   };
 
   render();
+}
+
+export function openPatchNotesModal(backdrop: HTMLElement): void {
+  backdrop.classList.add('open');
+  backdrop.innerHTML = `
+    <div class="modal-card">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Lead Machine Patch Notes</h2>
+          <div class="muted">Running v${esc(APP_VERSION)}</div>
+        </div>
+        <button class="btn btn-secondary btn-icon" id="pn-close" aria-label="Close">
+          ${iconSvg('close', 16)}
+        </button>
+      </div>
+      <div class="panel-body" style="display:flex; flex-direction:column; gap:18px;">
+        ${PATCH_NOTES.map(
+          (rel) => `
+          <article style="padding-bottom:16px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <h3 style="font-size:15px;">Patch v${esc(rel.version)} - "${esc(rel.title)}"</h3>
+              <span class="badge">${esc(rel.date)}</span>
+            </div>
+            ${
+              rel.added?.length
+                ? `<div class="section-label" style="margin-top:8px;">New & Improved</div>
+                   <ul style="padding-left:18px; font-size:13px;">
+                     ${rel.added.map((item) => `<li style="margin-bottom:4px;">${esc(item)}</li>`).join('')}
+                   </ul>`
+                : ''
+            }
+            ${
+              rel.fixed?.length
+                ? `<div class="section-label" style="margin-top:10px;">Fixed</div>
+                   <ul style="padding-left:18px; font-size:13px;">
+                     ${rel.fixed.map((item) => `<li style="margin-bottom:4px;">${esc(item)}</li>`).join('')}
+                   </ul>`
+                : ''
+            }
+            ${
+              rel.qol?.length
+                ? `<div class="section-label" style="margin-top:10px;">Quality of Life</div>
+                   <ul style="padding-left:18px; font-size:13px;">
+                     ${rel.qol.map((item) => `<li style="margin-bottom:4px;">${esc(item)}</li>`).join('')}
+                   </ul>`
+                : ''
+            }
+            ${
+              rel.underTheHood
+                ? `<p class="muted" style="margin-top:8px; font-style:italic;">Under the Hood: ${esc(rel.underTheHood)}</p>`
+                : ''
+            }
+          </article>
+        `,
+        ).join('')}
+      </div>
+    </div>
+  `;
+
+  backdrop.querySelector('#pn-close')?.addEventListener('click', () => {
+    backdrop.classList.remove('open');
+    backdrop.innerHTML = '';
+  });
 }

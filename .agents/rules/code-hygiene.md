@@ -22,7 +22,11 @@ These rules are mandatory for every commit in this repository.
 - Never commit valid Malaysian NRIC numbers (`YYMMDD-PB-####`), real personal Malaysian mobile numbers (`01X-XXXX XXXX` / `+601X...`), or real non-`@example.com` email addresses in source code, tests, or documentation.
 - Advisor details (`advisorName`, `advisorPhone`, `agencyName`) live strictly in local IndexedDB settings and are never hardcoded in the repository.
 
-## 6. Verification Gate (Required Before Every Commit)
+## 6. Versioning & Game-Style Patch Notes (JPOS Studio Standard)
+- Keep `package.json` `version`, `src/version.ts` (`APP_VERSION`), `src/data/patch-notes.ts`, and `CHANGELOG.md` in exact sync on every release (enforced by `src/__tests__/integration.test.ts`).
+- Write patch notes in plain, human-friendly game patch-log style (`New & Improved`, `Fixed`, `Quality of Life`, `Under the Hood`) with zero em dashes and strictly fake placeholders.
+
+## 7. Verification Gate (Required Before Every Commit)
 1. `npm run typecheck`
 2. `npm test`
 3. `npm run build`

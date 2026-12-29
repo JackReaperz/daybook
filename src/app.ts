@@ -30,7 +30,7 @@ import {
   runOsmSearch,
   type FindState,
 } from './ui/find';
-import { openAddLeadModal, openCsvImportModal } from './ui/modals';
+import { openAddLeadModal, openCsvImportModal, openPatchNotesModal } from './ui/modals';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
@@ -152,6 +152,13 @@ export class LeadMachineApp {
     this.root.querySelector('#top-add-lead')?.addEventListener('click', () => {
       this.openAddLead();
     });
+
+    const openNotes = () => {
+      const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
+      if (backdrop) openPatchNotesModal(backdrop);
+    };
+    this.root.querySelector('#top-version-btn')?.addEventListener('click', openNotes);
+    this.root.querySelector('#sb-version-btn')?.addEventListener('click', openNotes);
 
     this.root.querySelector('#top-export-json')?.addEventListener('click', () => {
       void this.handleExportJson();

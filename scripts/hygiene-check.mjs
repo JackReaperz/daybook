@@ -7,7 +7,7 @@ const MAX_TS_LINES = 600;
 const EM_DASH = '\u2014';
 
 const SCAN_DIRS = ['src', 'public', 'scripts', '.agents'];
-const SCAN_ROOT_FILES = ['index.html', 'README.md', 'vite.config.ts'];
+const SCAN_ROOT_FILES = ['index.html', 'README.md', 'CHANGELOG.md', 'vite.config.ts'];
 const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.css', '.html', '.md', '.json', '.svg']);
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.git', 'coverage']);
 
