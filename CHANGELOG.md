@@ -1,5 +1,20 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v3.3.0 (2026-12-30) - "Battlecard Playbooks, Field Route, Rapid Enrich & Command Bar"
+
+### New & Improved
+- **4-Card Battlecard Playbooks Hub:** Replaced the oversized single-script editor with a dense 2x2 Battlecard grid showing all 5 Malaysian field moments at once: **Physical Walk-In Direct Approach** (Voss + Sandler), **Phone Gatekeeper + PIC** (SPIN), **WhatsApp First Touch** (Challenger), and **Ghosting Revival** (Voss No-Oriented Question), with inline customization whenever you want to tweak wording.
+- **Dedicated Sales Frameworks Tab:** Deep-read Malaysian Takaful field guide preserving the authentic edge of **The Challenger Sale**, **SPIN Selling**, **Sandler Selling System**, and **Tactical Empathy (Chris Voss)**.
+- **1-Tap `BM` / `English` / `Manglish` Switcher:** Smart per-category defaults (`Law Firm` & `Accounting` -> `EN`; `Clinic` & `Pharmacy` -> `BM`; `Salon`, `Retail`, `Gym` -> `Manglish`) with 1-tap mid-call switching in both Playbooks and the Lead Drawer.
+- **Rapid Enrich Triage (`M` / `V` / `X` / `K`):** Turns un-enriched OSM leads into a 10-second assembly line: press `M` to open Google Maps, copy the panel, press `V` to auto-paste phone/address and advance, or `X` to mark Dead.
+- **Today's Field Route (`Waze` + `Google Maps`):** Pure client-side nearest-neighbour route planner for your Appointed + Follow-Up stops (with an optional `Include Cold Walk-Ins` toggle) and 1-tap Waze & Google Maps launch buttons.
+- **Global `Ctrl+K` Command Palette & `J/K` Drawer Shortcuts:** Jump to any lead, launch a 10-Call Sprint, open Rapid Enrich or Field Route, or copy your WhatsApp Scorecard straight from the keyboard.
+- **Sunday Streak Freeze:** Automatically protects your calling streak on Sundays without losing momentum.
+
+*Under the Hood:* Extracted overlay launchers into `src/ui/app-overlays.ts`, added Haversine nearest-neighbour routing (`src/services/route.ts`), and added Wave 3 unit tests.
+
+---
+
 ## Patch v3.2.0 (2026-12-30) - "Power-Hour Sprint, Leader Scorecard & Compliance Guard"
 
 ### New & Improved

@@ -1,0 +1,90 @@
+import type { CategoryKey, ScriptTemplate } from '../types';
+
+export type ScriptTone = 'bm' | 'en' | 'manglish';
+
+export interface PlaybookScripts {
+  walkIn: string;
+  gatekeeper: string;
+  pic: string;
+  whatsapp: string;
+  ghosting: string;
+}
+
+export const DEFAULT_TONE_BY_CATEGORY: Record<CategoryKey, ScriptTone> = {
+  clinic: 'bm',
+  dental: 'en',
+  lawfirm: 'en',
+  accounting: 'en',
+  pharmacy: 'bm',
+  optical: 'manglish',
+  property: 'manglish',
+  nursery: 'bm',
+  vet: 'en',
+  gym: 'manglish',
+  salon: 'manglish',
+  workshop: 'bm',
+  restaurant: 'bm',
+  retail: 'manglish',
+  other: 'manglish',
+};
+
+const TONE_LIBRARY: Record<ScriptTone, PlaybookScripts> = {
+  bm: {
+    walkIn:
+      'Assalamualaikum / Selamat pagi. Saya tahu tuan/puan tengah sibuk dan tak jangka ada orang dari [Agency Name] singgah kat [Business Name] hari ni. Saya [Advisor Name] - saya cuma nak 60 saat je untuk serahkan kad risiko bisnes untuk pemilik di [Area]. Kalau tak relevan, tuan cakap je tak perlu, saya terus gerak. Boleh?',
+    gatekeeper:
+      'Selamat pagi, saya [Advisor Name]. Boleh saya cakap sekejap dengan pemilik atau pengurus [Business Name]? Tak sampai seminit - saya nak semak satu perkara ringkas tentang perlindungan pendapatan pemilik bisnes di [Area].',
+    pic:
+      'Selamat pagi [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya terus terang - ramai pemilik bisnes di [Area] ada kad perubatan, tapi bila terpaksa cuti sakit 3 bulan, sewa dan gaji staf tetap jalan manakala income berhenti. Saya nak 15 minit minggu ni untuk semak jurang tu. Selasa atau Khamis lagi sesuai?',
+    whatsapp:
+      'Salam [Nama],\n\nTerima kasih sebab luangkan masa tadi. Seperti yang saya sebut, kad perubatan bayar bil hospital, tapi tak bayar kos tetap [Business Name] kalau tuan/puan terpaksa berehat panjang.\n\nSaya ada ringkasan 1 muka surat macam mana pemilik bisnes di [Area] susun income replacement. Boleh saya hantar di sini?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
+    ghosting:
+      'Salam [Nama], adakah tuan/puan dah batalkan niat nak kemas kini perlindungan pendapatan dan bisnes [Business Name] tahun ni?',
+  },
+  en: {
+    walkIn:
+      "Good morning. I know you weren't expecting someone from [Agency Name] to walk into [Business Name] today, and you're probably swamped. I'm [Advisor Name] - I only need 60 seconds to leave a brief on key-person income protection for owners in [Area]. If it isn't relevant, tell me straight and I'll leave you to it. Fair enough?",
+    gatekeeper:
+      "Good morning, I'm [Advisor Name] from [Agency Name]. May I speak briefly with the principal or managing partner at [Business Name]? It's a 60-second inquiry regarding key-person and income protection.",
+    pic:
+      "Good morning [Name]. [Advisor Name] from [Agency Name]. I'll be direct - most principals in [Area] insure their hospital bills, yet carry RM0 coverage for the monthly overhead and lost billings if they're out for 6 months. Can we take 15 minutes this week to stress-test your current gap?",
+    whatsapp:
+      "Hi [Name],\n\n[Advisor Name] here from [Agency Name]. Quick point from our chat: a medical card pays the hospital, not [Business Name]'s fixed overhead or your personal income during a 6-month recovery.\n\nI have a 1-page breakdown built for principals in [Area]. Want me to drop it here?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]",
+    ghosting:
+      'Hi [Name], have you given up on sorting out the income and key-person protection for [Business Name] this year?',
+  },
+  manglish: {
+    walkIn:
+      'Hi, sorry kacau sekejap! Saya tahu mesti fikir "alamak ejen datang masa tengah busy". Saya [Advisor Name] dari [Agency Name] - bagi saya 1 minit je nak drop satu info ringkas untuk owner kat [Area]. Kalau tak rasa perlu, cakap je terus terang, saya tak push langsung. Okay?',
+    gatekeeper:
+      'Hi! Saya [Advisor Name]. Ada tak boss atau manager [Business Name]? Sekejap je dalam 1 minit, janji tak kacau lama.',
+    pic:
+      'Hi [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya nak tanya satu soalan jujur je - kalau [Nama] kena warded 2 bulan, kos sewa dengan gaji staff kat [Business Name] tetap jalan kan? Saya ada satu cara simple nak cover income masa tak boleh kerja. 15 minit je minggu ni, bila free?',
+    whatsapp:
+      'Hi [Nama]!\n\n[Advisor Name] di sini dari [Agency Name]. Thanks sebab layan tadi. Ramai owner kat [Area] ada medical card, tapi tak perasan medical card bayar hospital je - bukan gaji sendiri atau kos kedai kalau cuti sakit lama.\n\nNak saya share ringkasan 1 page dulu kat sini?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
+    ghosting:
+      'Hi [Nama], just checking - dah putus asa nak settlekan backup income untuk [Business Name] tahun ni ke, atau tengah busy gila sekarang?',
+  },
+};
+
+export function getDefaultTone(category: CategoryKey): ScriptTone {
+  return DEFAULT_TONE_BY_CATEGORY[category] ?? 'manglish';
+}
+
+export function getPlaybookScripts(
+  tone: ScriptTone,
+  customTemplate?: ScriptTemplate,
+  useCustomOverrides = false,
+): PlaybookScripts {
+  const base = TONE_LIBRARY[tone];
+  if (!useCustomOverrides || !customTemplate) {
+    return { ...base };
+  }
+  return {
+    walkIn: base.walkIn,
+    gatekeeper: customTemplate.gatekeeper.trim() || base.gatekeeper,
+    pic: customTemplate.pic.trim() || base.pic,
+    whatsapp: customTemplate.whatsapp.trim() || base.whatsapp,
+    ghosting: base.ghosting,
+  };
+}

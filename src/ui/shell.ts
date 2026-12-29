@@ -9,7 +9,7 @@ export const PAGE_TITLES: Record<PageKey, string> = {
   dashboard: 'Dashboard',
   find: 'Find & Import Leads',
   pipeline: 'Pipeline',
-  templates: 'Templates',
+  templates: 'Playbooks',
   settings: 'Settings',
 };
 
@@ -49,7 +49,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
           ${renderNavBtn(opts.page, 'dashboard', 'Dashboard', 'dashboard')}
           ${renderNavBtn(opts.page, 'find', 'Find Leads', 'find')}
           ${renderNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
-          ${renderNavBtn(opts.page, 'templates', 'Templates', 'templates')}
+          ${renderNavBtn(opts.page, 'templates', 'Playbooks', 'templates')}
           ${renderNavBtn(opts.page, 'settings', 'Settings', 'settings')}
         </nav>
 
@@ -73,6 +73,9 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             </button>
           </div>
           <div class="topbar-actions">
+            <button class="btn btn-secondary btn-sm hide-mobile" id="top-cmd-k" title="Command Palette (Ctrl+K)">
+              ${iconSvg('search', 14)} Ctrl+K
+            </button>
             <button class="btn btn-secondary btn-sm" id="top-export-json" title="Export JSON backup">
               ${iconSvg('download', 14)} <span class="hide-mobile">Export JSON</span>
             </button>
@@ -101,7 +104,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         ${renderMobileNavBtn(opts.page, 'dashboard', 'Dashboard', 'dashboard')}
         ${renderMobileNavBtn(opts.page, 'find', 'Find', 'find')}
         ${renderMobileNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
-        ${renderMobileNavBtn(opts.page, 'templates', 'Templates', 'templates')}
+        ${renderMobileNavBtn(opts.page, 'templates', 'Playbooks', 'templates')}
       </nav>
 
       <div class="modal-backdrop" id="modal-backdrop"></div>

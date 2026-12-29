@@ -31,6 +31,7 @@ export interface PipelineHandlers {
   onClearChecks: () => void;
   onExportCsv: () => void;
   onOpenCsvImport: () => void;
+  onOpenTriage: () => void;
   onOpenAddLead: () => void;
 }
 
@@ -88,6 +89,9 @@ export function renderPipeline(
           <button class="btn btn-secondary btn-sm hide-mobile" id="pipe-view-toggle" title="Toggle table or drag-and-drop board">
             ${state.viewMode === 'table' ? `${iconSvg('kanban', 14)} Board` : `${iconSvg('list', 14)} Table`}
           </button>
+          <button class="btn btn-secondary btn-sm" id="pipe-triage-btn" title="Rapid 10-second Google Maps enrichment for leads missing phones">
+            ${iconSvg('copy', 14)} Rapid Enrich
+          </button>
           <button class="btn btn-secondary btn-sm" id="pipe-csv-import">
             ${iconSvg('csv', 14)} Import CSV
           </button>
@@ -142,6 +146,7 @@ export function renderPipeline(
   });
   container.querySelector('#pipe-csv-export')?.addEventListener('click', handlers.onExportCsv);
   container.querySelector('#pipe-csv-import')?.addEventListener('click', handlers.onOpenCsvImport);
+  container.querySelector('#pipe-triage-btn')?.addEventListener('click', handlers.onOpenTriage);
   container.querySelector('#pipe-add-lead')?.addEventListener('click', handlers.onOpenAddLead);
 
   container.querySelector<HTMLInputElement>('#pipe-check-all')?.addEventListener('change', (e) => {

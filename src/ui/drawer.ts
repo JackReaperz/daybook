@@ -1,5 +1,6 @@
 import { getPrepKitForCategory, renderScriptTemplate } from '../data';
 import { QUICK_OBJECTIONS } from '../data/objections';
+import { getDefaultTone, getPlaybookScripts, type ScriptTone } from '../data/playbooks';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import {
   generateCalendarIcs,
@@ -25,10 +26,12 @@ export type DrawerTab = 'call' | 'prep' | 'edit';
 
 export interface DrawerHandlers {
   activeTab: DrawerTab;
+  scriptTone: ScriptTone | null;
   hasPrev: boolean;
   hasNext: boolean;
   isOverlayMode: boolean;
   onTabChange: (tab: DrawerTab) => void;
+  onToneChange: (tone: ScriptTone) => void;
   onPrevLead: () => void;
   onNextLead: () => void;
   onClose: () => void;
@@ -62,9 +65,13 @@ export function renderLeadDrawer(
     templates.find((t) => t.key === 'other') ??
     templates[0];
 
-  const gateScript = tmpl ? renderScriptTemplate(tmpl.gatekeeper, lead, settings) : '';
-  const picScript = tmpl ? renderScriptTemplate(tmpl.pic, lead, settings) : '';
-  const waScript = tmpl ? renderScriptTemplate(tmpl.whatsapp, lead, settings) : '';
+  const activeTone = handlers.scriptTone ?? getDefaultTone(lead.category);
+  const scripts = getPlaybookScripts(activeTone, tmpl, handlers.scriptTone === null);
+  const walkInScript = renderScriptTemplate(scripts.walkIn, lead, settings);
+  const gateScript = renderScriptTemplate(scripts.gatekeeper, lead, settings);
+  const picScript = renderScriptTemplate(scripts.pic, lead, settings);
+  const waScript = renderScriptTemplate(scripts.whatsapp, lead, settings);
+  const ghostScript = renderScriptTemplate(scripts.ghosting, lead, settings);
 
   const normPhone = normalizeMyPhone(lead.phone);
   const waHref = buildWhatsAppUrl(lead.phone, waScript);
@@ -137,7 +144,19 @@ export function renderLeadDrawer(
     <div class="drawer-body">
       ${
         handlers.activeTab === 'call'
-          ? renderCallTab(lead, gateScript, picScript, waScript, googleEmailUrl, facebookUrl, linkedinUrl, mapsUrl)
+          ? renderCallTab(
+              lead,
+              activeTone,
+              walkInScript,
+              gateScript,
+              picScript,
+              waScript,
+              ghostScript,
+              googleEmailUrl,
+              facebookUrl,
+              linkedinUrl,
+              mapsUrl,
+            )
           : handlers.activeTab === 'prep'
             ? renderPrepTab(lead, prep)
             : renderEditTab(lead, googlePhoneUrl, googleEmailUrl)
@@ -231,6 +250,13 @@ function bindDrawerEvents(
     btn.addEventListener('click', () => {
       const tab = btn.dataset.drawerTab as DrawerTab | undefined;
       if (tab) handlers.onTabChange(tab);
+    });
+  });
+
+  drawerEl.querySelectorAll<HTMLButtonElement>('[data-drawer-tone]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tone = btn.dataset.drawerTone as ScriptTone | undefined;
+      if (tone) handlers.onToneChange(tone);
     });
   });
 

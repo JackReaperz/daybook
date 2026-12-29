@@ -13,6 +13,8 @@ export interface DashboardHandlers {
   onNavigate: (page: 'find' | 'pipeline' | 'settings') => void;
   onAutoFind: () => void;
   onStartSprint: () => void;
+  onOpenRoute: () => void;
+  onOpenTriage: () => void;
   onExportBackup: () => Promise<void>;
 }
 
@@ -161,7 +163,7 @@ export function renderDashboard(
         <div class="progress-track" style="margin-top:8px;">
           <div class="progress-fill" style="width:${dailyPct}%;"></div>
         </div>
-        <div class="kpi-sub">${esc(metrics.streakDays)}-day calling streak</div>
+        <div class="kpi-sub">${esc(metrics.streakDays)}-day streak (Sun protected)</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Action Queue</div>
@@ -213,7 +215,11 @@ export function renderDashboard(
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">Up Next Queue</h2>
-          <button class="btn btn-primary btn-xs" id="dash-start-sprint">${iconSvg('phone', 12)} 10-Call Sprint</button>
+          <div class="row-actions">
+            <button class="btn btn-secondary btn-xs" id="dash-open-route">${iconSvg('find', 12)} Today's Route</button>
+            <button class="btn btn-secondary btn-xs" id="dash-open-triage">${iconSvg('copy', 12)} Rapid Enrich</button>
+            <button class="btn btn-primary btn-xs" id="dash-start-sprint">${iconSvg('phone', 12)} 10-Call Sprint</button>
+          </div>
         </div>
         <div>
           ${
@@ -263,6 +269,8 @@ export function renderDashboard(
   container.querySelector('#dash-auto-find-empty')?.addEventListener('click', handlers.onAutoFind);
   container.querySelector('#dash-start-sprint')?.addEventListener('click', handlers.onStartSprint);
   container.querySelector('#hero-start-sprint')?.addEventListener('click', handlers.onStartSprint);
+  container.querySelector('#dash-open-route')?.addEventListener('click', handlers.onOpenRoute);
+  container.querySelector('#dash-open-triage')?.addEventListener('click', handlers.onOpenTriage);
   container.querySelector('#dash-backup-now')?.addEventListener('click', () => {
     void handlers.onExportBackup();
   });

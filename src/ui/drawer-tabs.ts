@@ -1,5 +1,6 @@
 import { BUSINESS_CATEGORIES, PIPELINE_STAGES, type getPrepKitForCategory } from '../data';
 import { QUICK_OBJECTIONS } from '../data/objections';
+import type { ScriptTone } from '../data/playbooks';
 import { esc, escAttr } from '../html-utils';
 import { CALL_OUTCOME_PRESETS } from '../services/leads';
 import type { CallOutcome, Lead, LeadSource } from '../types';
@@ -18,9 +19,12 @@ const OUTCOME_LABELS: Record<CallOutcome, string> = {
 
 export function renderCallTab(
   lead: Lead,
+  activeTone: ScriptTone,
+  walkInScript: string,
   gateScript: string,
   picScript: string,
   waScript: string,
+  ghostScript: string,
   googleEmailUrl: string,
   facebookUrl: string,
   linkedinUrl: string,
@@ -56,10 +60,26 @@ export function renderCallTab(
     </div>
 
     <div class="drawer-section">
-      <div class="section-label">Call & WhatsApp Scripts</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <span class="section-label" style="margin:0;">Scripts (Walk-In · Phone · WA)</span>
+        <div class="pill-group">
+          <button type="button" class="pill ${activeTone === 'bm' ? 'active' : ''}" data-drawer-tone="bm">BM</button>
+          <button type="button" class="pill ${activeTone === 'en' ? 'active' : ''}" data-drawer-tone="en">EN</button>
+          <button type="button" class="pill ${activeTone === 'manglish' ? 'active' : ''}" data-drawer-tone="manglish">Manglish</button>
+        </div>
+      </div>
       ${renderScriptBlock('Gatekeeper Script', gateScript, 'gate')}
       ${renderScriptBlock('PIC Opening (First 30s)', picScript, 'pic')}
       ${renderScriptBlock('WhatsApp Follow-Up', waScript, 'wa')}
+      <details style="margin-top:8px;">
+        <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--text-secondary);">
+          More: Physical Walk-In &amp; Ghosting Revival Scripts
+        </summary>
+        <div style="margin-top:10px;">
+          ${renderScriptBlock('Physical Walk-In (Voss + Sandler)', walkInScript, 'walkin')}
+          ${renderScriptBlock('Ghosting Revival (3+ Days Blue Ticks)', ghostScript, 'ghost')}
+        </div>
+      </details>
     </div>
 
     <div class="drawer-section">

@@ -1,0 +1,133 @@
+import { db } from '../db';
+import {
+  addLeadWithDedupe,
+  bulkImportLeads,
+  logCallOutcome,
+  updateLead,
+  updateLeadStage,
+} from '../services/leads';
+import { formatWhatsAppScorecard } from '../services/reports';
+import type { AdvisorSettings, Lead, ScriptTemplate } from '../types';
+import { openCommandPalette } from './command-palette';
+import { openAddLeadModal, openCsvImportModal } from './modals';
+import { openFieldRouteModal } from './route-modal';
+import type { PageKey } from './shell';
+import { openPowerHourSprint } from './sprint';
+import { showToast } from './toast';
+import { openRapidEnrichTriage } from './triage';
+
+export interface OverlayContext {
+  root: HTMLElement;
+  leads: Lead[];
+  templates: ScriptTemplate[];
+  settings: AdvisorSettings;
+  startLat: number;
+  startLng: number;
+  startLabel: string;
+  onRefreshAndRender: () => Promise<void>;
+  onSelectLead: (id: string) => void;
+  onNavigate: (page: PageKey) => void;
+}
+
+function getBackdrop(root: HTMLElement): HTMLElement | null {
+  return root.querySelector<HTMLElement>('#modal-backdrop');
+}
+
+export function launchSprintOverlay(ctx: OverlayContext): void {
+  const backdrop = getBackdrop(ctx.root);
+  if (!backdrop) return;
+  openPowerHourSprint(backdrop, {
+    leads: ctx.leads,
+    templates: ctx.templates,
+    settings: ctx.settings,
+    targetCalls: ctx.settings.dailyCallGoal,
+    onLogOutcome: async (leadId, outcome) => {
+      await logCallOutcome(leadId, outcome, { database: db });
+    },
+    onComplete: () => void ctx.onRefreshAndRender(),
+  });
+}
+
+export function launchTriageOverlay(ctx: OverlayContext): void {
+  const backdrop = getBackdrop(ctx.root);
+  if (!backdrop) return;
+  openRapidEnrichTriage(backdrop, {
+    leads: ctx.leads,
+    onEnrichLead: async (id, patch) => {
+      await updateLead(id, patch, db);
+    },
+    onMarkDead: async (id) => {
+      await updateLeadStage(id, 'dead', db);
+    },
+    onClose: () => void ctx.onRefreshAndRender(),
+  });
+}
+
+export function launchRouteOverlay(ctx: OverlayContext): void {
+  const backdrop = getBackdrop(ctx.root);
+  if (!backdrop) return;
+  openFieldRouteModal(backdrop, {
+    leads: ctx.leads,
+    startLat: ctx.startLat,
+    startLng: ctx.startLng,
+    startLabel: ctx.startLabel,
+    onSelectLead: ctx.onSelectLead,
+  });
+}
+
+export function launchAddLeadOverlay(ctx: OverlayContext): void {
+  const backdrop = getBackdrop(ctx.root);
+  if (!backdrop) return;
+  openAddLeadModal(backdrop, async (input) => {
+    const res = await addLeadWithDedupe(input, { database: db });
+    if (!res.saved && res.duplicate) {
+      const allow = window.confirm(
+        `Possible duplicate of "${res.duplicate.existing.businessName}" (matched by ${res.duplicate.reason}). Save anyway?`,
+      );
+      if (!allow) return;
+      await addLeadWithDedupe(input, { allowDuplicate: true, database: db });
+    }
+    await ctx.onRefreshAndRender();
+    ctx.onSelectLead(res.lead.id);
+    showToast(`Added "${res.lead.businessName}"`);
+  });
+}
+
+export function launchCsvImportOverlay(ctx: OverlayContext): void {
+  const backdrop = getBackdrop(ctx.root);
+  if (!backdrop) return;
+  openCsvImportModal(backdrop, async (inputs) => {
+    const res = await bulkImportLeads(inputs, db);
+    await ctx.onRefreshAndRender();
+    return { added: res.added, skipped: res.skipped };
+  });
+}
+
+export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
+  const backdrop = getBackdrop(ctx.root);
+  if (!backdrop) return;
+  openCommandPalette(
+    backdrop,
+    [
+      { id: 'cmd-sprint', label: 'Start 10-Call Sprint', meta: 'Action', run: () => launchSprintOverlay(ctx) },
+      { id: 'cmd-triage', label: 'Rapid Enrich Triage (Missing Phones)', meta: 'Action', run: () => launchTriageOverlay(ctx) },
+      { id: 'cmd-route', label: "Today's Field Route (Waze / Maps)", meta: 'Action', run: () => launchRouteOverlay(ctx) },
+      { id: 'cmd-add', label: 'Add New Lead Manually', meta: 'Action', run: () => launchAddLeadOverlay(ctx) },
+      {
+        id: 'cmd-wa-score',
+        label: 'Copy WhatsApp Activity Scorecard',
+        meta: 'Leader Report',
+        run: () => {
+          navigator.clipboard?.writeText(formatWhatsAppScorecard(ctx.leads, ctx.settings));
+          showToast('WhatsApp Scorecard copied');
+        },
+      },
+      { id: 'cmd-nav-dash', label: 'Go to Dashboard', meta: 'Page', run: () => ctx.onNavigate('dashboard') },
+      { id: 'cmd-nav-find', label: 'Go to Find Leads (Map)', meta: 'Page', run: () => ctx.onNavigate('find') },
+      { id: 'cmd-nav-pipe', label: 'Go to Pipeline', meta: 'Page', run: () => ctx.onNavigate('pipeline') },
+      { id: 'cmd-nav-pb', label: 'Go to Playbooks & Frameworks', meta: 'Page', run: () => ctx.onNavigate('templates') },
+    ],
+    ctx.leads,
+    ctx.onSelectLead,
+  );
+}

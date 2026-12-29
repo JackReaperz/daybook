@@ -49,12 +49,25 @@ export function computeActivityMetrics(
 
   let streakDays = 0;
   const cursor = new Date(now);
+  // Sunday Streak Freeze: if today has no calls yet, check starting from yesterday (or Saturday if Sunday)
   if (!activeDays.has(toDayKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
   }
-  while (activeDays.has(toDayKey(cursor))) {
-    streakDays += 1;
-    cursor.setDate(cursor.getDate() - 1);
+  let guard = 0;
+  while (guard < 365) {
+    guard += 1;
+    const key = toDayKey(cursor);
+    if (activeDays.has(key)) {
+      streakDays += 1;
+      cursor.setDate(cursor.getDate() - 1);
+      continue;
+    }
+    // Protect Sundays automatically (day === 0) without breaking streak
+    if (cursor.getDay() === 0 && streakDays > 0) {
+      cursor.setDate(cursor.getDate() - 1);
+      continue;
+    }
+    break;
   }
 
   return {

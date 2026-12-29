@@ -10,6 +10,22 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '3.3.0',
+    date: '2026-12-30',
+    title: 'Battlecard Playbooks, Field Route, Rapid Enrich & Command Bar',
+    added: [
+      '4-Card Battlecard Playbooks Hub: Replaced the single empty script box with a dense 2x2 grid showing all 5 Malaysian field moments at once - Physical Walk-In (Voss + Sandler), Phone Gatekeeper + PIC (SPIN), WhatsApp First Touch (Challenger), and 3+ Day Ghosting Revival (Voss No-Oriented Question).',
+      'Dedicated Sales Frameworks Field Guide Tab: Full-edge Malaysian Takaful reference for The Challenger Sale, SPIN Selling, Sandler Selling System, and Chris Voss Tactical Empathy (never watered down).',
+      '1-Tap BM / English / Manglish Switcher: Smart per-category defaults (e.g. Law Firm -> EN, Clinic -> BM, Salon -> Manglish) with instant mid-call switching inside both Playbooks and the Lead Drawer.',
+      'Rapid Enrich Triage (M / V / X / K): 10-second assembly line for leads missing phones - press M to open Google Maps, copy listing, press V to auto-paste & advance, or X to trash junk.',
+      "Today's Field Route (Waze + Google Maps): Pure client-side nearest-neighbour stop optimizer for Appointed & Follow-Up leads (with an optional Cold Walk-Ins toggle) and 1-tap Waze / Google Maps navigation.",
+      'Global Ctrl+K Command Palette & J/K Drawer Navigation: Jump to any lead, launch Sprint, Rapid Enrich, Field Route, or copy your WhatsApp Scorecard without touching the mouse.',
+      'Sunday Streak Freeze: Automatically protects your calling streak on Sundays while rewarding Saturday activity.',
+    ],
+    underTheHood:
+      'Extracted modal launchers into app-overlays.ts, added Haversine nearest-neighbour route engine, and expanded test coverage to 28 passing tests.',
+  },
+  {
     version: '3.2.0',
     date: '2026-12-30',
     title: 'Power-Hour Sprint, Leader Scorecard & Compliance Guard',

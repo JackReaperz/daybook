@@ -1,4 +1,5 @@
 import { BUSINESS_CATEGORIES, DEFAULT_TEMPLATES } from './data';
+import type { ScriptTone } from './data/playbooks';
 import { db, ensureSeedData, getAdvisorSettings } from './db';
 import {
   exportCsvLeadsFile,
@@ -23,6 +24,15 @@ import {
 } from './services/leads';
 import { wipeAllLocalData } from './services/packs';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
+import {
+  launchAddLeadOverlay,
+  launchCommandPaletteOverlay,
+  launchCsvImportOverlay,
+  launchRouteOverlay,
+  launchSprintOverlay,
+  launchTriageOverlay,
+  type OverlayContext,
+} from './ui/app-overlays';
 import { renderDashboard } from './ui/dashboard';
 import { renderLeadDrawer, type DrawerTab } from './ui/drawer';
 import {
@@ -33,12 +43,11 @@ import {
   runOsmSearch,
   type FindState,
 } from './ui/find';
-import { openAddLeadModal, openCsvImportModal, openPatchNotesModal } from './ui/modals';
+import { openPatchNotesModal } from './ui/modals';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
-import { openPowerHourSprint } from './ui/sprint';
-import { renderTemplates, type TemplateTab } from './ui/templates';
+import { renderTemplates, type PlaybookSection, type TemplateTab } from './ui/templates';
 import { showToast } from './ui/toast';
 
 export class LeadMachineApp {
@@ -50,6 +59,7 @@ export class LeadMachineApp {
   private sidebarCollapsed = false;
   private selectedLeadId: string | null = null;
   private drawerTab: DrawerTab = 'call';
+  private drawerTone: ScriptTone | null = null;
   private pipelineState: PipelineState = {
     searchQuery: '',
     stageFilter: 'all',
@@ -58,6 +68,9 @@ export class LeadMachineApp {
     selectedLeadId: null,
     checkedIds: new Set<string>(),
   };
+  private playbookSection: PlaybookSection = 'battlecards';
+  private playbookTone: ScriptTone | null = null;
+  private playbookEditMode = false;
   private templateKey = 'clinic';
   private templateTab: TemplateTab = 'gatekeeper';
   private previewLeadId: string | null = null;
@@ -83,17 +96,33 @@ export class LeadMachineApp {
     if (this.escBound) return;
     this.escBound = true;
     window.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
-      if (backdrop?.classList.contains('open')) {
-        backdrop.classList.remove('open');
-        backdrop.innerHTML = '';
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        this.openCmdPalette();
         return;
       }
-      if (this.selectedLeadId) {
-        this.selectedLeadId = null;
-        this.renderDrawer();
-        if (this.page === 'pipeline') this.renderCurrentPage();
+      const inInput = Boolean((e.target as HTMLElement)?.closest('input, textarea, select'));
+      const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
+      if (e.key === 'Escape') {
+        if (backdrop?.classList.contains('open')) {
+          backdrop.classList.remove('open');
+          backdrop.innerHTML = '';
+          return;
+        }
+        if (this.selectedLeadId) {
+          this.selectedLeadId = null;
+          this.renderDrawer();
+          if (this.page === 'pipeline') this.renderCurrentPage();
+        }
+        return;
+      }
+      if (!inInput && !backdrop?.classList.contains('open') && this.selectedLeadId) {
+        const idx = this.leads.findIndex((l) => l.id === this.selectedLeadId);
+        if (e.key.toLowerCase() === 'j' && idx >= 0 && idx < this.leads.length - 1) {
+          this.selectLead(this.leads[idx + 1]!.id);
+        } else if (e.key.toLowerCase() === 'k' && idx > 0) {
+          this.selectLead(this.leads[idx - 1]!.id);
+        }
       }
     });
   }
@@ -119,6 +148,11 @@ export class LeadMachineApp {
     this.renderShell();
     this.renderCurrentPage();
     this.renderDrawer();
+  }
+
+  private async reloadAndRender(): Promise<void> {
+    await this.refreshData();
+    this.rerenderAll();
   }
 
   private renderShell(): void {
@@ -159,6 +193,9 @@ export class LeadMachineApp {
 
     this.root.querySelector('#top-add-lead')?.addEventListener('click', () => {
       this.openAddLead();
+    });
+    this.root.querySelector('#top-cmd-k')?.addEventListener('click', () => {
+      this.openCmdPalette();
     });
 
     const openNotes = () => {
@@ -237,25 +274,9 @@ export class LeadMachineApp {
           this.navigate('find');
           void runOsmSearch(this.findState, () => this.renderCurrentPage());
         },
-        onStartSprint: () => {
-          const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
-          if (!backdrop) return;
-          openPowerHourSprint(backdrop, {
-            leads: this.leads,
-            templates: this.templates,
-            settings: this.settings,
-            targetCalls: this.settings.dailyCallGoal,
-            onLogOutcome: async (leadId, outcome) => {
-              await logCallOutcome(leadId, outcome, { database: db });
-              await this.refreshData();
-            },
-            onComplete: () => {
-              this.renderShell();
-              this.renderCurrentPage();
-              this.renderDrawer();
-            },
-          });
-        },
+        onStartSprint: () => this.openSprint(),
+        onOpenRoute: () => this.openRoute(),
+        onOpenTriage: () => this.openTriage(),
         onExportBackup: () => this.handleExportJson(),
       });
       return;
@@ -312,10 +333,7 @@ export class LeadMachineApp {
         onBulkMarkDead: async (ids) => {
           await bulkUpdateLeadStage(ids, 'dead', db);
           this.pipelineState.checkedIds.clear();
-          await this.refreshData();
-          this.renderShell();
-          this.renderCurrentPage();
-          this.renderDrawer();
+          await this.reloadAndRender();
           showToast(`Marked ${ids.length} lead(s) as Dead`);
         },
         onBulkDelete: async (ids) => {
@@ -324,10 +342,7 @@ export class LeadMachineApp {
             this.selectedLeadId = null;
           }
           this.pipelineState.checkedIds.clear();
-          await this.refreshData();
-          this.renderShell();
-          this.renderCurrentPage();
-          this.renderDrawer();
+          await this.reloadAndRender();
           showToast(`Deleted ${ids.length} lead(s)`);
         },
         onClearChecks: () => {
@@ -336,6 +351,7 @@ export class LeadMachineApp {
         },
         onExportCsv: () => exportCsvLeadsFile(this.leads),
         onOpenCsvImport: () => this.openCsvImport(),
+        onOpenTriage: () => this.openTriage(),
         onOpenAddLead: () => this.openAddLead(),
       });
       return;
@@ -348,13 +364,29 @@ export class LeadMachineApp {
         this.leads,
         this.settings,
         {
+          section: this.playbookSection,
           selectedKey: this.templateKey,
+          tone: this.playbookTone,
+          editMode: this.playbookEditMode,
           activeTab: this.templateTab,
           previewLeadId: this.previewLeadId ?? this.selectedLeadId,
         },
         {
+          onSectionChange: (sec) => {
+            this.playbookSection = sec;
+            this.renderCurrentPage();
+          },
           onSelectTemplate: (key) => {
             this.templateKey = key;
+            this.playbookTone = null;
+            this.renderCurrentPage();
+          },
+          onSelectTone: (tone) => {
+            this.playbookTone = tone;
+            this.renderCurrentPage();
+          },
+          onToggleEditMode: () => {
+            this.playbookEditMode = !this.playbookEditMode;
             this.renderCurrentPage();
           },
           onSelectTab: (tab) => {
@@ -394,10 +426,7 @@ export class LeadMachineApp {
       renderSettings(content, this.settings, this.leads.length, {
         onSaveSettings: async (next) => {
           await db.settings.put(next);
-          await this.refreshData();
-          this.renderShell();
-          this.renderCurrentPage();
-          this.renderDrawer();
+          await this.reloadAndRender();
           showToast('Advisor settings saved locally');
         },
         onExportJson: () => this.handleExportJson(),
@@ -406,17 +435,13 @@ export class LeadMachineApp {
         onOpenCsvImport: () => this.openCsvImport(),
         onExportPlaybookPack: () => exportPlaybookPackFile(this.templates),
         onExportTerritoryPack: () => exportTerritoryPackFile(this.leads, this.findState.areaLabel),
-        onImportLeaderPack: () => {
-          this.root.querySelector<HTMLInputElement>('#pack-import-input')?.click();
-        },
+        onImportLeaderPack: () => this.root.querySelector<HTMLInputElement>('#pack-import-input')?.click(),
         onWipeLocalData: async () => {
           await wipeAllLocalData(db);
           this.selectedLeadId = null;
           await this.refreshData();
           this.applyTheme();
-          this.renderShell();
-          this.renderCurrentPage();
-          this.renderDrawer();
+          this.rerenderAll();
           showToast('All local data wiped');
         },
       });
@@ -434,11 +459,8 @@ export class LeadMachineApp {
           if (!allow) return;
           await addLeadWithDedupe(input, { allowDuplicate: true, database: db });
         }
-        await this.refreshData();
         this.selectedLeadId = res.lead.id;
-        this.renderShell();
-        this.renderCurrentPage();
-        this.renderDrawer();
+        await this.reloadAndRender();
         showToast(`Added "${res.lead.businessName}"`);
       },
       onBulkAddLeads: async (inputs) => {
@@ -462,6 +484,7 @@ export class LeadMachineApp {
 
     renderLeadDrawer(drawerEl, lead, this.templates, this.settings, {
       activeTab: this.drawerTab,
+      scriptTone: this.drawerTone,
       hasPrev: idx > 0,
       hasNext: idx >= 0 && idx < this.leads.length - 1,
       isOverlayMode,
@@ -469,19 +492,15 @@ export class LeadMachineApp {
         this.drawerTab = tab;
         this.renderDrawer();
       },
+      onToneChange: (tone) => {
+        this.drawerTone = tone;
+        this.renderDrawer();
+      },
       onPrevLead: () => {
-        if (idx > 0) {
-          this.selectedLeadId = this.leads[idx - 1]?.id ?? null;
-          this.renderDrawer();
-          if (this.page === 'pipeline') this.renderCurrentPage();
-        }
+        if (idx > 0) this.selectLead(this.leads[idx - 1]!.id);
       },
       onNextLead: () => {
-        if (idx >= 0 && idx < this.leads.length - 1) {
-          this.selectedLeadId = this.leads[idx + 1]?.id ?? null;
-          this.renderDrawer();
-          if (this.page === 'pipeline') this.renderCurrentPage();
-        }
+        if (idx >= 0 && idx < this.leads.length - 1) this.selectLead(this.leads[idx + 1]!.id);
       },
       onClose: () => {
         this.selectedLeadId = null;
@@ -498,18 +517,12 @@ export class LeadMachineApp {
       },
       onStageChange: async (id, stage: LeadStage) => {
         await updateLeadStage(id, stage, db);
-        await this.refreshData();
-        this.renderShell();
-        this.renderCurrentPage();
-        this.renderDrawer();
+        await this.reloadAndRender();
         showToast('Stage updated');
       },
       onLogOutcome: async (id, outcome) => {
         await logCallOutcome(id, outcome, { database: db });
-        await this.refreshData();
-        this.renderShell();
-        this.renderCurrentPage();
-        this.renderDrawer();
+        await this.reloadAndRender();
         showToast('Call outcome logged');
       },
       onTogglePrepQuestion: async (id, rank) => {
@@ -519,19 +532,18 @@ export class LeadMachineApp {
       },
       onToggleDnc: async (id, doNotCall) => {
         await toggleDoNotCall(id, doNotCall, db);
-        await this.refreshData();
-        this.renderShell();
-        this.renderCurrentPage();
-        this.renderDrawer();
+        await this.reloadAndRender();
         showToast(doNotCall ? 'Lead locked as Do-Not-Call (DNC)' : 'DNC lock removed');
       },
       onFindNearbyWalkIns: (lead) => {
         if (lead.lat === null || lead.lng === null) return;
-        this.findState.lat = lead.lat;
-        this.findState.lng = lead.lng;
-        this.findState.areaLabel = lead.area || lead.businessName;
-        this.findState.radiusMeters = 1000;
-        this.findState.activeTab = 'osm';
+        Object.assign(this.findState, {
+          lat: lead.lat,
+          lng: lead.lng,
+          areaLabel: lead.area || lead.businessName,
+          radiusMeters: 1000,
+          activeTab: 'osm',
+        });
         this.selectedLeadId = null;
         this.navigate('find');
         void runOsmSearch(this.findState, () => this.renderCurrentPage());
@@ -539,10 +551,7 @@ export class LeadMachineApp {
       onDelete: async (id) => {
         await deleteLead(id, db);
         this.selectedLeadId = null;
-        await this.refreshData();
-        this.renderShell();
-        this.renderCurrentPage();
-        this.renderDrawer();
+        await this.reloadAndRender();
         showToast('Lead deleted');
       },
     });
@@ -551,6 +560,7 @@ export class LeadMachineApp {
 
   private selectLead(id: string): void {
     this.selectedLeadId = id;
+    this.drawerTone = null;
     if (window.innerWidth <= 1440 && !this.sidebarCollapsed) {
       this.sidebarCollapsed = true;
       this.renderShell();
@@ -560,38 +570,27 @@ export class LeadMachineApp {
     if (this.page === 'pipeline') this.renderCurrentPage();
   }
 
-  private openAddLead(): void {
-    const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
-    if (!backdrop) return;
-    openAddLeadModal(backdrop, async (input) => {
-      const res = await addLeadWithDedupe(input, { database: db });
-      if (!res.saved && res.duplicate) {
-        const allow = window.confirm(
-          `Possible duplicate of "${res.duplicate.existing.businessName}" (matched by ${res.duplicate.reason}). Save anyway?`,
-        );
-        if (!allow) return;
-        await addLeadWithDedupe(input, { allowDuplicate: true, database: db });
-      }
-      await this.refreshData();
-      this.selectedLeadId = res.lead.id;
-      this.renderShell();
-      this.renderCurrentPage();
-      this.renderDrawer();
-      showToast(`Added "${res.lead.businessName}"`);
-    });
+  private getOverlayCtx(): OverlayContext {
+    return {
+      root: this.root,
+      leads: this.leads,
+      templates: this.templates,
+      settings: this.settings,
+      startLat: this.findState.lat,
+      startLng: this.findState.lng,
+      startLabel: this.findState.areaLabel || 'Kuala Lumpur',
+      onRefreshAndRender: () => this.reloadAndRender(),
+      onSelectLead: (id) => this.selectLead(id),
+      onNavigate: (page) => this.navigate(page),
+    };
   }
 
-  private openCsvImport(): void {
-    const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
-    if (!backdrop) return;
-    openCsvImportModal(backdrop, async (inputs) => {
-      const res = await bulkImportLeads(inputs, db);
-      await this.refreshData();
-      this.renderShell();
-      this.renderCurrentPage();
-      return { added: res.added, skipped: res.skipped };
-    });
-  }
+  private openSprint = () => launchSprintOverlay(this.getOverlayCtx());
+  private openTriage = () => launchTriageOverlay(this.getOverlayCtx());
+  private openRoute = () => launchRouteOverlay(this.getOverlayCtx());
+  private openCmdPalette = () => launchCommandPaletteOverlay(this.getOverlayCtx());
+  private openAddLead = () => launchAddLeadOverlay(this.getOverlayCtx());
+  private openCsvImport = () => launchCsvImportOverlay(this.getOverlayCtx());
 
   private async handleExportJson(): Promise<void> {
     this.settings = await exportJsonBackupFile(this.settings);
