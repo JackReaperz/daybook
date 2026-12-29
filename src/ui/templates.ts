@@ -1,6 +1,8 @@
-import { DEFAULT_TEMPLATES } from '../data';
-import { esc, escAttr } from '../html-utils';
-import type { ScriptTemplate } from '../types';
+import { DEFAULT_TEMPLATES, renderScriptTemplate } from '../data';
+import { esc, escAttr, safeUrl } from '../html-utils';
+import { buildWhatsAppUrl } from '../services/phone';
+import type { AdvisorSettings, Lead, ScriptTemplate } from '../types';
+import { iconSvg } from './icons';
 import { showToast } from './toast';
 
 export type TemplateTab = 'gatekeeper' | 'pic' | 'whatsapp';
@@ -8,11 +10,13 @@ export type TemplateTab = 'gatekeeper' | 'pic' | 'whatsapp';
 export interface TemplatesState {
   selectedKey: string;
   activeTab: TemplateTab;
+  previewLeadId: string | null;
 }
 
 export interface TemplatesHandlers {
   onSelectTemplate: (key: string) => void;
   onSelectTab: (tab: TemplateTab) => void;
+  onSelectPreviewLead: (leadId: string | null) => void;
   onSaveTemplate: (template: ScriptTemplate) => Promise<void>;
   onAddTemplate: (template: ScriptTemplate) => Promise<void>;
   onResetDefaults: () => Promise<void>;
@@ -21,16 +25,25 @@ export interface TemplatesHandlers {
 const VARIABLES = [
   '[Nama]',
   '[Name]',
-  '[Nama Klinik]',
   '[Business Name]',
+  '[Area]',
   '[Advisor Name]',
   '[Agency Name]',
   '[Your number]',
 ];
 
+const SAMPLE_PREVIEW_LEAD: Pick<Lead, 'businessName' | 'picName' | 'area' | 'phone'> = {
+  businessName: 'Klinik Dr. Ahmad',
+  picName: 'Dr. Ahmad',
+  area: 'Wangsa Maju',
+  phone: '',
+};
+
 export function renderTemplates(
   container: HTMLElement,
   templates: ScriptTemplate[],
+  leads: Lead[],
+  settings: AdvisorSettings,
   state: TemplatesState,
   handlers: TemplatesHandlers,
 ): void {
@@ -39,11 +52,21 @@ export function renderTemplates(
 
   if (!current) return;
 
+  const previewLead =
+    leads.find((l) => l.id === state.previewLeadId) ?? leads[0] ?? null;
+  const activePreviewSource = previewLead ?? SAMPLE_PREVIEW_LEAD;
+  const renderedPreview = renderScriptTemplate(
+    current[state.activeTab],
+    activePreviewSource,
+    settings,
+  );
+  const waHref = previewLead ? buildWhatsAppUrl(previewLead.phone, renderedPreview) : '';
+
   container.innerHTML = `
     <div class="templates-grid">
       <aside class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">Categories</h2>
+          <h2 class="panel-title">Playbooks (${esc(templates.length)})</h2>
           <button class="btn btn-primary btn-xs" id="tmpl-add-btn">+ New</button>
         </div>
         <div style="padding:8px;">
@@ -65,25 +88,65 @@ export function renderTemplates(
 
       <section class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">${esc(current.name)}</h2>
+          <div>
+            <h2 class="panel-title">${esc(current.name)} Playbook</h2>
+            <div class="muted">Edit script on the left, test live rendered copy on the right.</div>
+          </div>
           <div class="row-actions">
             <button class="btn btn-secondary btn-xs" id="tmpl-reset-btn">Reset Defaults</button>
             <button class="btn btn-primary btn-sm" id="tmpl-save-btn">Save Script</button>
           </div>
         </div>
+
         <div class="tab-bar">
-          <button class="tab-btn ${state.activeTab === 'gatekeeper' ? 'active' : ''}" data-tmpl-tab="gatekeeper">Gatekeeper</button>
-          <button class="tab-btn ${state.activeTab === 'pic' ? 'active' : ''}" data-tmpl-tab="pic">PIC Opening</button>
-          <button class="tab-btn ${state.activeTab === 'whatsapp' ? 'active' : ''}" data-tmpl-tab="whatsapp">WhatsApp</button>
+          <button class="tab-btn ${state.activeTab === 'gatekeeper' ? 'active' : ''}" data-tmpl-tab="gatekeeper">1. Gatekeeper</button>
+          <button class="tab-btn ${state.activeTab === 'pic' ? 'active' : ''}" data-tmpl-tab="pic">2. PIC Opening</button>
+          <button class="tab-btn ${state.activeTab === 'whatsapp' ? 'active' : ''}" data-tmpl-tab="whatsapp">3. WhatsApp</button>
         </div>
+
         <div class="panel-body">
-          <textarea class="textarea" id="tmpl-textarea" style="min-height:220px;">${esc(current[state.activeTab])}</textarea>
-          <div style="margin-top:12px;">
-            <div class="muted" style="margin-bottom:6px;">Click a variable to insert at cursor:</div>
-            <div class="pill-group">
-              ${VARIABLES.map(
-                (v) => `<button type="button" class="pill" data-insert-var="${escAttr(v)}">${esc(v)}</button>`,
-              ).join('')}
+          <div class="studio-split">
+            <div>
+              <div class="section-label">Script Template</div>
+              <textarea class="textarea" id="tmpl-textarea" style="min-height:220px;">${esc(current[state.activeTab])}</textarea>
+              <div style="margin-top:10px;">
+                <div class="muted" style="margin-bottom:6px;">Insert variable at cursor:</div>
+                <div class="pill-group">
+                  ${VARIABLES.map(
+                    (v) => `<button type="button" class="pill" data-insert-var="${escAttr(v)}">${esc(v)}</button>`,
+                  ).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                <span class="section-label" style="margin:0;">Live Preview</span>
+                <select class="select" id="tmpl-preview-lead" style="width:auto; max-width:220px; padding:4px 8px; font-size:12px;">
+                  ${
+                    leads.length === 0
+                      ? `<option value="">Sample: Klinik Dr. Ahmad</option>`
+                      : leads
+                          .slice(0, 30)
+                          .map(
+                            (l) =>
+                              `<option value="${escAttr(l.id)}" ${previewLead?.id === l.id ? 'selected' : ''}>${esc(l.businessName)}</option>`,
+                          )
+                          .join('')
+                  }
+                </select>
+              </div>
+              <div class="preview-bubble" id="tmpl-live-preview">${esc(renderedPreview)}</div>
+              <div class="row-actions" style="margin-top:10px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="tmpl-copy-preview">
+                  ${iconSvg('copy', 14)} Copy Rendered
+                </button>
+                ${
+                  waHref
+                    ? `<a class="btn btn-success btn-sm" id="tmpl-wa-preview" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} Send via WhatsApp</a>`
+                    : ''
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -105,7 +168,25 @@ export function renderTemplates(
     });
   });
 
+  container.querySelector<HTMLSelectElement>('#tmpl-preview-lead')?.addEventListener('change', (e) => {
+    const val = (e.target as HTMLSelectElement).value || null;
+    handlers.onSelectPreviewLead(val);
+  });
+
   const ta = container.querySelector<HTMLTextAreaElement>('#tmpl-textarea');
+  const previewEl = container.querySelector<HTMLElement>('#tmpl-live-preview');
+
+  const syncPreview = () => {
+    if (!ta || !previewEl) return;
+    const live = renderScriptTemplate(ta.value, activePreviewSource, settings);
+    previewEl.textContent = live;
+    const waLink = container.querySelector<HTMLAnchorElement>('#tmpl-wa-preview');
+    if (waLink && previewLead) {
+      waLink.href = safeUrl(buildWhatsAppUrl(previewLead.phone, live));
+    }
+  };
+
+  ta?.addEventListener('input', syncPreview);
 
   container.querySelectorAll<HTMLButtonElement>('[data-insert-var]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -116,24 +197,32 @@ export function renderTemplates(
       ta.value = `${ta.value.slice(0, start)}${token}${ta.value.slice(end)}`;
       ta.selectionStart = ta.selectionEnd = start + token.length;
       ta.focus();
+      syncPreview();
     });
+  });
+
+  container.querySelector('#tmpl-copy-preview')?.addEventListener('click', () => {
+    const text = previewEl?.textContent ?? '';
+    navigator.clipboard?.writeText(text).then(
+      () => showToast('Rendered script copied'),
+      () => showToast('Copy failed - copy manually'),
+    );
   });
 
   container.querySelector('#tmpl-save-btn')?.addEventListener('click', () => {
     if (!ta) return;
-    const updated: ScriptTemplate = {
+    void handlers.onSaveTemplate({
       ...current,
       [state.activeTab]: ta.value,
-    };
-    void handlers.onSaveTemplate(updated);
+    });
   });
 
   container.querySelector('#tmpl-add-btn')?.addEventListener('click', () => {
-    const name = window.prompt('New template name (e.g. "Veterinary Clinic"):')?.trim();
+    const name = window.prompt('New playbook name (e.g. "Veterinary Clinic"):')?.trim();
     if (!name) return;
     const key = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
     if (templates.some((t) => t.key === key)) {
-      showToast('A template with that key already exists');
+      showToast('A playbook with that key already exists');
       return;
     }
     void handlers.onAddTemplate({
@@ -146,7 +235,7 @@ export function renderTemplates(
   });
 
   container.querySelector('#tmpl-reset-btn')?.addEventListener('click', () => {
-    if (window.confirm('Reset built-in templates back to defaults?')) {
+    if (window.confirm('Restore all 9 built-in Malaysian playbooks to defaults?')) {
       void handlers.onResetDefaults();
     }
   });

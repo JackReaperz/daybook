@@ -114,10 +114,8 @@ export function parseOverpassResponse(
     ).trim();
 
     const category = inferCategoryFromOsmTags(tags);
-    const mapsUrl =
-      lat !== null && lng !== null
-        ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
-        : `https://www.google.com/maps/search/${encodeURIComponent(`${name} ${area}`)}`;
+    const mapsQuery = [name, area || 'Malaysia'].filter(Boolean).join(' ');
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
 
     results.push({
       osmId: `${el.type}/${el.id}`,

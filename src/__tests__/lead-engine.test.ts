@@ -142,4 +142,41 @@ describe('Smart Paste parser', () => {
     expect(parsed.address).toContain('Jalan SS15/4');
     expect(parsed.source).toBe('smart-paste');
   });
+
+  it('parses raw highlighted Google Maps panel text including wa.me links and Plus Codes', () => {
+    const rawGmaps = [
+      'Sample Dress Rental Kuala Lumpur',
+      '4.9(80)',
+      'Clothing store',
+      'Overview',
+      'Reviews',
+      'About',
+      'Directions',
+      'Save',
+      'Nearby',
+      'Send to phone',
+      'Share',
+      '·',
+      'Delivery',
+      '',
+      'Tingkat 2, 42-2, Lor Dataran Wangsa, Wangsa Melawati, 53300 Kuala Lumpur, Wilayah Persekutuan Kuala Lumpur',
+      '',
+      'Closed · Opens 10:30 am Wed',
+      '[wa.me](http://wa.me/601100000000)',
+      '',
+      '6P5V+M4 Kuala Lumpur, Federal Territory of Kuala Lumpur',
+      '',
+      'Your Maps history',
+      'Add a label',
+    ].join('\n');
+
+    const parsed = parseSmartPaste(rawGmaps);
+    expect(parsed.businessName).toBe('Sample Dress Rental Kuala Lumpur');
+    expect(parsed.category).toBe('retail');
+    expect(parsed.phone).toContain('011');
+    expect(parsed.area).toBe('Wangsa Melawati');
+    expect(parsed.address).toContain('Lor Dataran Wangsa');
+    expect(parsed.address).not.toContain('6P5V+M4');
+    expect(parsed.mapsUrl).toContain('Sample%20Dress%20Rental%20Kuala%20Lumpur');
+  });
 });

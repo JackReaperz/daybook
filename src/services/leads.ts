@@ -29,7 +29,7 @@ export function createLeadRecord(input: NewLeadInput): Lead {
   const norm = normalizeMyPhone(phone);
   const mapsUrl =
     (input.mapsUrl ?? '').trim() ||
-    `https://www.google.com/maps/search/${encodeURIComponent(`${businessName} ${area}`.trim())}`;
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${businessName} ${area || 'Malaysia'}`.trim())}`;
 
   return {
     id: crypto.randomUUID ? crypto.randomUUID() : `lead-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

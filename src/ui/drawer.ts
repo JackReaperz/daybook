@@ -63,9 +63,7 @@ export function renderLeadDrawer(
   const googlePhoneUrl = `https://www.google.com/search?q=${encodeURIComponent(`"${lead.businessName}" ${lead.area || 'Malaysia'} phone`)}`;
   const facebookUrl = `https://www.google.com/search?q=${encodeURIComponent(`"${lead.businessName}" site:facebook.com`)}`;
   const linkedinUrl = `https://www.google.com/search?q=${encodeURIComponent(`"${lead.businessName}" site:linkedin.com`)}`;
-  const mapsUrl =
-    safeUrl(lead.mapsUrl) ||
-    `https://www.google.com/maps/search/${encodeURIComponent(`${lead.businessName} ${lead.area}`.trim())}`;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lead.businessName} ${lead.area || 'Malaysia'}`.trim())}`;
 
   const defaultAppt = new Date(Date.now() + 86_400_000);
   defaultAppt.setHours(10, 0, 0, 0);
@@ -92,15 +90,14 @@ export function renderLeadDrawer(
           ${
             normPhone.telHref
               ? `<a class="btn btn-primary btn-sm" href="${escAttr(safeUrl(normPhone.telHref))}">${iconSvg('phone', 14)} Call</a>`
-              : `<button class="btn btn-secondary btn-sm" disabled>${iconSvg('phone', 14)} No Phone</button>`
+              : `<a class="btn btn-primary btn-sm" href="${escAttr(googlePhoneUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 14)} Find Phone</a>`
           }
           ${
             waHref
               ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
               : `<button class="btn btn-secondary btn-sm" disabled>${iconSvg('whatsapp', 14)} WhatsApp</button>`
           }
-          <button class="btn btn-secondary btn-sm" id="drawer-vcf">${iconSvg('vcard', 14)} Save .vcf</button>
-          <button class="btn btn-secondary btn-sm" id="drawer-ics-toggle">${iconSvg('calendar', 14)} Add .ics</button>
+          <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Google Maps</a>
         </div>
 
         <div id="drawer-ics-box" style="display:none; margin-bottom:12px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-subtle);">
@@ -268,6 +265,14 @@ export function renderLeadDrawer(
         <ul style="padding-left:18px; font-size:13px;">
           ${prep.objections.map((o) => `<li style="margin-bottom:4px;">${esc(o)}</li>`).join('')}
         </ul>
+      </div>
+
+      <div class="drawer-section">
+        <div class="section-label">Offline Export Tools</div>
+        <div class="row-actions">
+          <button class="btn btn-secondary btn-xs" id="drawer-vcf">${iconSvg('vcard', 12)} Save Contact (.vcf)</button>
+          <button class="btn btn-secondary btn-xs" id="drawer-ics-toggle">${iconSvg('calendar', 12)} Add to Calendar (.ics)</button>
+        </div>
       </div>
     </div>
   `;

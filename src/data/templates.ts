@@ -5,61 +5,91 @@ export const DEFAULT_TEMPLATES: ScriptTemplate[] = [
     key: 'clinic',
     name: 'Clinic / Medical',
     gatekeeper:
-      'Selamat pagi, saya [Advisor Name]. Boleh saya cakap dengan doktor atau pengurus klinik? Tak lama - saya nak tanya satu dua benda tentang perlindungan untuk doktor dan kakitangan.',
+      'Selamat pagi, saya [Advisor Name]. Boleh saya cakap sekejap dengan doktor atau pengurus klinik [Business Name]? Tak lama, dalam 1 minit je - saya nak semak satu perkara ringkas tentang perlindungan pendapatan untuk pemilik klinik.',
     pic:
-      'Selamat pagi, [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya perasan klinik [Nama Klinik] dah lama beroperasi di area ni - respect tu. Saya ada satu perbualan pendek dalam 15 minit tentang cara ramai doktor kat KL sekarang protect income dan bisnes mereka. Boleh kita set appointment minggu ni?',
+      'Selamat pagi [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya perasan [Business Name] dah lama beroperasi di [Area] - respect tu. Saya ada satu perbualan ringkas 15 minit tentang macam mana ramai doktor klinik swasta sekarang protect income dan kos operasi kalau tak dapat bertugas. Boleh kita set appointment minggu ni?',
     whatsapp:
-      'Salam [Nama],\n\nTerima kasih tadi sebab luangkan masa. Seperti yang saya sebut, saya ada sediakan ringkasan pendek tentang cara doktor-doktor lain protect pendapatan dan operasi bisnes mereka.\n\nBoleh saya hantar? Dan kalau berminat, kita boleh jumpa sekejap - tak ada obligation langsung.\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
+      'Salam [Nama],\n\nTerima kasih tadi sebab luangkan masa. Seperti yang saya sebut, saya ada sediakan ringkasan 1 muka surat tentang cara doktor klinik swasta protect pendapatan dan kos operasi klinik.\n\nBoleh saya hantar dulu untuk rujukan? Kalau sesuai, baru kita set 15 minit - tiada paksaan langsung.\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
   },
   {
     key: 'dental',
     name: 'Dental Clinic',
     gatekeeper:
-      'Selamat pagi, saya [Advisor Name]. Boleh saya bercakap dengan Dr. atau pengurus klinik? Sekejap je.',
+      'Selamat pagi, saya [Advisor Name] dari [Agency Name]. Boleh saya bercakap dengan Dr. atau clinic manager [Business Name] sekejap? Saya nak tanya satu soalan ringkas tentang income protection untuk dentist.',
     pic:
-      "Good morning Dr. [Name]. I'm [Advisor Name] from [Agency Name]. I'll be straight - I work with dental professionals specifically on income protection. If your hands were out of action for 3 months, your clinic costs don't stop. I have a 15-minute conversation that addresses exactly that. When works this week?",
+      "Good morning Dr. [Name]. I'm [Advisor Name] from [Agency Name]. I'll be straight - I work with dental clinic owners in [Area] on income protection. If a hand injury or illness keeps you out of the chair for 3 months, clinic rent and staff costs don't stop. Could we take 15 minutes this week to review your gap?",
     whatsapp:
-      "Hi Dr. [Name],\n\n[Advisor Name] here from [Agency Name]. As mentioned, I've prepared a brief on income protection specific to dental professionals - it addresses the exact risk of being unable to practice.\n\nMay I send it over? No pressure.\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]",
+      "Hi Dr. [Name],\n\n[Advisor Name] here from [Agency Name]. As mentioned, I've prepared a short 1-page brief on income protection designed for dental clinic owners - covering the exact risk of being unable to practice.\n\nMay I send it over for a quick look? No pressure at all.\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]",
   },
   {
     key: 'lawfirm',
     name: 'Law Firm',
     gatekeeper:
-      "Good morning. I'm [Advisor Name] from [Agency Name]. May I speak with one of the partners briefly - just a quick question about professional protection.",
+      "Good morning. I'm [Advisor Name] from [Agency Name]. May I speak briefly with one of the managing partners at [Business Name]? It's a quick 60-second inquiry regarding key-person and income protection for legal principals.",
     pic:
-      "Good morning [Name]. [Advisor Name] from [Agency Name]. You draft protection structures for your clients daily - I'd like 15 minutes to show you what most KL partners wish they'd sorted for themselves. When are you free this week?",
+      "Good morning [Name]. [Advisor Name] from [Agency Name]. You draft risk protection for your clients every week - I'd like 15 minutes to share the exact key-person and income structure most managing partners in [Area] wish they had sorted earlier. Would Tuesday or Thursday afternoon work?",
     whatsapp:
-      "Hi [Name],\n\n[Advisor Name] from [Agency Name]. Quick follow-up - I've prepared a brief on income and key-person protection structures for legal principals. Worth a look before our call.\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]",
+      "Hi [Name],\n\n[Advisor Name] from [Agency Name]. Quick follow-up - I've put together a concise summary on income and key-person protection structures for law firm principals.\n\nHappy to share it here so you can review at your own pace before we speak.\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]",
+  },
+  {
+    key: 'accounting',
+    name: 'Accounting Firm',
+    gatekeeper:
+      "Good morning, this is [Advisor Name] from [Agency Name]. Could I speak with the principal or managing partner at [Business Name] for a minute? It's about personal income and business continuity planning.",
+    pic:
+      "Good morning [Name]. [Advisor Name] from [Agency Name]. You run the numbers for SME clients all year, so I won't give you a sales pitch - I just want 15 minutes to compare your current income replacement structure against peak tax-season risk. Open to a quick coffee or Zoom this week?",
+    whatsapp:
+      "Hi [Name],\n\n[Advisor Name] from [Agency Name]. Thanks for taking my call earlier. Since you know numbers well, I've prepared a clean breakdown of Shariah-compliant income replacement and savings structures for practice owners.\n\nCan I send the PDF over?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]",
+  },
+  {
+    key: 'pharmacy',
+    name: 'Pharmacy',
+    gatekeeper:
+      'Selamat pagi, saya [Advisor Name] dari [Agency Name]. Boleh saya bercakap dengan ahli farmasi atau pengurus [Business Name] sekejap? Tak sampai seminit.',
+    pic:
+      "Good morning [Name]. [Advisor Name] from [Agency Name]. Because a pharmacy legally relies on a registered pharmacist, a 2-month medical leave hits both personal income and store operations. I have a 15-minute briefing built for pharmacy owners in [Area]. When is a quieter hour this week?",
+    whatsapp:
+      "Salam / Hi [Name],\n\n[Advisor Name] here from [Agency Name]. Following up on our quick chat - I have a 1-page summary on how independent pharmacy owners protect their dispensing income and family cashflow.\n\nMay I share it here?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]",
   },
   {
     key: 'salon',
     name: 'Salon / Beauty',
     gatekeeper:
-      'Hi! Saya [Advisor Name]. Ada tak tuan punya atau pengurus kedai? Sekejap je, janji.',
+      'Hi! Saya [Advisor Name]. Ada tak tuan punya atau pengurus [Business Name]? Sekejap je dalam seminit, janji tak ganggu lama.',
     pic:
-      'Hi [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya ada satu soalan je - kalau tuan/puan jatuh sakit sebulan, siapa jaga kedai dan siapa jaga family? Saya ada cara untuk pastikan dua-dua covered. 15 minit je. Boleh kita jumpa minggu ni?',
+      'Hi [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya nak tanya satu soalan jujur - kalau tuan/puan jatuh sakit sebulan, siapa jaga kedai dan macam mana belanja family? Saya ada cara simple untuk pastikan dua-dua covered. 15 minit je. Boleh kita jumpa minggu ni?',
     whatsapp:
-      'Hi [Nama]!\n\n[Advisor Name] di sini. Thanks sebab layan saya tadi. Saya ada sediakan sedikit info tentang macam mana business owner dalam beauty industry boleh protect diri, pendapatan dan keluarga mereka.\n\nBoleh saya share?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
+      'Hi [Nama]!\n\n[Advisor Name] di sini dari [Agency Name]. Thanks sebab layan saya tadi. Saya ada sediakan info ringkas tentang macam mana owner salon dan beauty business boleh protect pendapatan dan keluarga walaupun terpaksa cuti sakit.\n\nBoleh saya share di sini?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
   },
   {
     key: 'restaurant',
     name: 'Restaurant / F&B',
     gatekeeper:
-      'Selamat pagi, saya [Advisor Name]. Boleh jumpa dengan tuan punya atau pengurus? Ada satu minit?',
+      'Selamat pagi, saya [Advisor Name]. Boleh saya bercakap dengan tuan punya atau pengurus [Business Name]? Ada satu minit je sebelum waktu peak.',
     pic:
-      'Selamat pagi [Nama]! [Advisor Name] dari [Agency Name]. Saya nak tanya satu benda je - kalau tuan/puan kena warded 2 minggu, bisnes ni boleh operate tak? Kebanyakan F&B owner yang saya jumpa, jawapannya tak boleh. Saya ada solution untuk tu. 15 minit je minggu ni?',
+      'Selamat pagi [Nama]! [Advisor Name] dari [Agency Name]. Saya nak tanya satu benda je - kalau tuan/puan kena warded 2 minggu, kedai masih boleh jalan macam biasa tak? Kebanyakan owner F&B yang saya jumpa, kos sewa dan gaji tetap jalan. Saya ada solution ringkas untuk tu. 15 minit minggu ni?',
     whatsapp:
-      'Salam [Nama],\n\n[Advisor Name] di sini. Seperti yang saya sebut, kalau operasi bisnes bergantung 100% pada tuan/puan, itu adalah risiko besar yang ramai tak perasan. Saya ada ringkasan pendek pasal ni.\n\nBoleh saya hantar?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
+      'Salam [Nama],\n\n[Advisor Name] di sini dari [Agency Name]. Seperti yang saya sebut tadi, bila operasi bisnes F&B bergantung pada tuan/puan, risiko kos tetap sangat tinggi kalau jatuh sakit. Saya ada ringkasan pendek pasal perlindungan ni.\n\nBoleh saya hantar dulu?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
+  },
+  {
+    key: 'retail',
+    name: 'Retail / Boutique',
+    gatekeeper:
+      'Hi, saya [Advisor Name] dari [Agency Name]. Boleh saya bercakap dengan owner atau pengurus [Business Name] sekejap?',
+    pic:
+      'Hi [Nama]! Saya [Advisor Name] dari [Agency Name]. Saya perasan [Business Name] aktif di [Area]. Ramai owner bisnes retail ada insurans kedai tapi belum protect pendapatan sendiri kalau terpaksa berehat panjang. Boleh kita sembang 15 minit minggu ni?',
+    whatsapp:
+      'Salam / Hi [Nama],\n\n[Advisor Name] dari [Agency Name]. Terima kasih sebab luangkan masa tadi. Saya ada ringkasan pendek tentang cara owner bisnes retail asingkan perlindungan pendapatan dan simpanan keluarga.\n\nBoleh saya kongsikan di sini?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
   },
   {
     key: 'other',
     name: 'General Business',
     gatekeeper:
-      'Selamat pagi, saya [Advisor Name] dari [Agency Name]. Boleh saya bercakap dengan tuan punya atau pengurus? Sekejap je.',
+      'Selamat pagi, saya [Advisor Name] dari [Agency Name]. Boleh saya bercakap dengan tuan punya atau pengurus [Business Name]? Sekejap je.',
     pic:
-      'Selamat pagi [Nama]! Saya [Advisor Name] dari [Agency Name]. Satu soalan je - kalau tuan/puan tak boleh kerja 3 bulan, bisnes dan keluarga macam mana? Saya ada perbualan pendek yang ramai business owner rasa berguna. 15 minit je. Boleh kita jumpa minggu ni?',
+      'Selamat pagi [Nama]! Saya [Advisor Name] dari [Agency Name]. Satu soalan ringkas - kalau tuan/puan tak boleh bekerja 3 bulan, macam mana aliran tunai bisnes dan keluarga? Saya ada perbualan pendek 15 minit yang ramai business owner di [Area] rasa sangat membantu. Boleh kita set masa minggu ni?',
     whatsapp:
-      'Salam [Nama],\n\n[Advisor Name] di sini dari [Agency Name]. Seperti yang saya sebut, saya ada maklumat ringkas tentang perlindungan untuk business owner. Boleh saya hantar dulu?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
+      'Salam [Nama],\n\n[Advisor Name] di sini dari [Agency Name]. Seperti yang saya sebut tadi, saya ada maklumat ringkas tentang perlindungan pendapatan untuk pemilik bisnes.\n\nBoleh saya hantar dulu untuk bacaan santai?\n\n[Advisor Name] | [Agency Name]\nTel: [Your number]',
   },
 ];
 

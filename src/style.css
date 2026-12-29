@@ -108,12 +108,26 @@ a {
 }
 
 .sidebar.collapsed {
-  width: 68px;
-  min-width: 68px;
+  width: 64px;
+  min-width: 64px;
 }
 
 .sidebar.collapsed .sb-hide {
   display: none;
+}
+
+.sidebar.collapsed .sidebar-head {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar.collapsed .brand {
+  display: none;
+}
+
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 10px 0;
 }
 
 .sidebar-head {
@@ -932,13 +946,69 @@ a {
   flex-wrap: wrap;
 }
 
-/* Map & Finder */
+/* Map & Finder Split-Pane (Badger Maps + Spotio + Apollo style) */
+.find-split {
+  display: grid;
+  grid-template-columns: 430px 1fr;
+  gap: 14px;
+  align-items: stretch;
+  min-height: calc(100vh - 185px);
+}
+
+.find-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-height: calc(100vh - 185px);
+}
+
+.find-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.find-results-scroll {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.osm-card {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 12px;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.osm-card:hover {
+  border-color: var(--accent);
+}
+
+.osm-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.find-map-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 460px;
+}
+
 .find-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
 }
 
 .toggle-chip {
@@ -956,11 +1026,88 @@ a {
 
 .map-box {
   width: 100%;
-  height: 320px;
+  flex: 1;
+  min-height: 440px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   overflow: hidden;
   z-index: 1;
+}
+
+/* Dashboard Focus Cockpit (Close CRM + Linear style) */
+.focus-hero {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.focus-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.focus-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.focus-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+/* Templates Studio Split Preview (Outreach / Gong style) */
+.studio-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.preview-bubble {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  min-height: 220px;
+}
+
+@media (max-width: 1080px) {
+  .find-split {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .find-left {
+    max-height: none;
+  }
+
+  .find-map-col {
+    order: -1;
+    min-height: 300px;
+  }
+
+  .map-box {
+    min-height: 280px;
+    height: 280px;
+  }
+
+  .studio-split {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Responsive Breakpoints */

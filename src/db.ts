@@ -34,9 +34,10 @@ export async function ensureSeedData(database: LeadMachineDB = db): Promise<void
     await database.settings.put({ ...DEFAULT_ADVISOR_SETTINGS });
   }
 
-  const templateCount = await database.templates.count();
-  if (templateCount === 0) {
-    await database.templates.bulkPut(DEFAULT_TEMPLATES.map((item) => ({ ...item })));
+  const existingKeys = new Set(await database.templates.toCollection().primaryKeys());
+  const missingTemplates = DEFAULT_TEMPLATES.filter((item) => !existingKeys.has(item.key));
+  if (missingTemplates.length > 0) {
+    await database.templates.bulkPut(missingTemplates.map((item) => ({ ...item })));
   }
 }
 

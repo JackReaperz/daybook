@@ -1,13 +1,78 @@
 import { CATEGORY_MAP, PIPELINE_STAGES, STAGE_MAP } from '../data';
-import { esc, escAttr } from '../html-utils';
+import { esc, escAttr, safeUrl } from '../html-utils';
+import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import type { AdvisorSettings, Lead } from '../types';
+import { iconSvg } from './icons';
 
 export interface DashboardHandlers {
+  focusIndex: number;
+  onSkipFocus: () => void;
   onSelectLead: (leadId: string) => void;
   onNavigate: (page: 'find' | 'pipeline' | 'settings') => void;
+  onAutoFind: () => void;
 }
 
 const TWO_DAYS_MS = 2 * 86_400_000;
+
+interface FocusTask {
+  lead: Lead;
+  priorityLabel: string;
+  instruction: string;
+}
+
+function buildFocusQueue(leads: Lead[]): FocusTask[] {
+  const now = Date.now();
+  const queue: FocusTask[] = [];
+
+  // 1. Overdue follow-ups / Info sent > 2 days
+  for (const lead of leads) {
+    if (lead.stage === 'follow' || lead.stage === 'info') {
+      const overdue = !lead.lastContact || now - Date.parse(lead.lastContact) > TWO_DAYS_MS;
+      if (overdue) {
+        queue.push({
+          lead,
+          priorityLabel: 'Priority 1 · Follow Up Due',
+          instruction: STAGE_MAP[lead.stage].nextAction,
+        });
+      }
+    }
+  }
+
+  // 2. PIC reached or Gatekeeper callback
+  for (const lead of leads) {
+    if (lead.stage === 'pic' || lead.stage === 'gate') {
+      queue.push({
+        lead,
+        priorityLabel: `Priority 2 · ${STAGE_MAP[lead.stage].label}`,
+        instruction: STAGE_MAP[lead.stage].nextAction,
+      });
+    }
+  }
+
+  // 3. Cold leads with phone ready to dial
+  for (const lead of leads) {
+    if (lead.stage === 'cold' && lead.phone.trim()) {
+      queue.push({
+        lead,
+        priorityLabel: 'Priority 3 · Ready to Cold Call',
+        instruction: 'Open drawer, read Gatekeeper script, and dial now.',
+      });
+    }
+  }
+
+  // 4. Cold leads needing phone enrichment via Google Maps
+  for (const lead of leads) {
+    if (lead.stage === 'cold' && !lead.phone.trim()) {
+      queue.push({
+        lead,
+        priorityLabel: 'Priority 4 · Quick Enrich (10 sec)',
+        instruction: 'Click Google Maps to grab phone/WhatsApp, paste into drawer, then call.',
+      });
+    }
+  }
+
+  return queue;
+}
 
 export function renderDashboard(
   container: HTMLElement,
@@ -25,6 +90,10 @@ export function renderDashboard(
     return now - Date.parse(l.lastContact) > TWO_DAYS_MS;
   });
 
+  const focusQueue = buildFocusQueue(leads);
+  const currentFocus =
+    focusQueue.length > 0 ? (focusQueue[handlers.focusIndex % focusQueue.length] ?? null) : null;
+
   const stageCounts = PIPELINE_STAGES.map((stage) => ({
     stage,
     count: leads.filter((l) => l.stage === stage.key).length,
@@ -34,6 +103,8 @@ export function renderDashboard(
   const advisorMissing = !settings.advisorName.trim() || !settings.advisorPhone.trim();
 
   container.innerHTML = `
+    ${renderFocusHero(currentFocus, focusQueue.length, handlers.focusIndex)}
+
     ${
       advisorMissing
         ? `<div class="panel" style="margin-bottom:16px; border-color: var(--warm);">
@@ -52,12 +123,12 @@ export function renderDashboard(
       <div class="kpi-card">
         <div class="kpi-label">Total Leads</div>
         <div class="kpi-value">${esc(total)}</div>
-        <div class="kpi-sub">saved in local Dexie DB</div>
+        <div class="kpi-sub">in local Dexie DB</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Follow-Ups Due</div>
-        <div class="kpi-value" style="color: var(--warm);">${esc(dueLeads.length)}</div>
-        <div class="kpi-sub">need outreach today</div>
+        <div class="kpi-label">Action Queue</div>
+        <div class="kpi-value" style="color: var(--warm);">${esc(focusQueue.length)}</div>
+        <div class="kpi-sub">${esc(dueLeads.length)} follow-ups due</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Info Sent</div>
@@ -99,44 +170,32 @@ export function renderDashboard(
 
       <section class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">Needs Attention - What to do now</h2>
-          <span class="muted">${esc(dueLeads.length)} due</span>
+          <h2 class="panel-title">Up Next Queue</h2>
+          <span class="muted">${esc(focusQueue.length)} ready</span>
         </div>
         <div>
           ${
-            total === 0
+            focusQueue.length === 0
               ? `<div class="empty-state">
-                  <p><strong>No leads in your pipeline yet.</strong></p>
-                  <p class="muted" style="margin:6px 0 14px;">Import a CSV list or add your first lead to start calling.</p>
-                  <button class="btn btn-primary btn-sm" data-dash-nav="find">Find or Import Leads</button>
+                  <p><strong>Your queue is clear.</strong></p>
+                  <p class="muted" style="margin:6px 0 14px;">Run a quick map search to pull fresh Malaysian prospects.</p>
+                  <button class="btn btn-primary btn-sm" id="dash-auto-find-empty">Auto-Find High-Prob Leads</button>
                 </div>`
-              : dueLeads.length === 0
-                ? `<div class="empty-state">
-                    <p><strong>All caught up.</strong></p>
-                    <p class="muted">No overdue follow-ups right now.</p>
-                  </div>`
-                : dueLeads
-                    .slice(0, 10)
-                    .map((lead) => {
-                      const stage = STAGE_MAP[lead.stage];
-                      const cat = CATEGORY_MAP[lead.category];
-                      const days = lead.lastContact
-                        ? `${Math.floor((now - Date.parse(lead.lastContact)) / 86_400_000)}d ago`
-                        : 'Never contacted';
-                      return `
-                        <div class="attn-row" data-dash-lead="${escAttr(lead.id)}">
-                          <div>
-                            <div class="attn-name">${esc(lead.businessName)}</div>
-                            <div class="attn-meta">${esc(cat.name)} · ${esc(lead.area || 'Malaysia')}</div>
-                          </div>
-                          <div>
-                            <div class="attn-action">${esc(stage.nextAction)}</div>
-                            <div class="attn-meta" style="text-align:right;">${esc(days)}</div>
-                          </div>
+              : focusQueue
+                  .slice(0, 8)
+                  .map(({ lead, priorityLabel, instruction }) => {
+                    const cat = CATEGORY_MAP[lead.category];
+                    return `
+                      <div class="attn-row" data-dash-lead="${escAttr(lead.id)}">
+                        <div>
+                          <div class="attn-name">${esc(lead.businessName)}</div>
+                          <div class="attn-meta">${esc(cat.name)} · ${esc(lead.area || 'Malaysia')} · ${esc(priorityLabel)}</div>
                         </div>
-                      `;
-                    })
-                    .join('')
+                        <div class="attn-action">${esc(instruction)}</div>
+                      </div>
+                    `;
+                  })
+                  .join('')
           }
         </div>
       </section>
@@ -156,4 +215,68 @@ export function renderDashboard(
       if (target) handlers.onNavigate(target);
     });
   });
+
+  container.querySelector('#focus-skip-btn')?.addEventListener('click', handlers.onSkipFocus);
+  container.querySelector('#dash-auto-find')?.addEventListener('click', handlers.onAutoFind);
+  container.querySelector('#dash-auto-find-empty')?.addEventListener('click', handlers.onAutoFind);
+}
+
+function renderFocusHero(
+  task: FocusTask | null,
+  totalInQueue: number,
+  focusIndex: number,
+): string {
+  if (!task) {
+    return `
+      <section class="focus-hero">
+        <div class="focus-eyebrow">Do This Next · Zero-Decision Mode</div>
+        <div class="focus-main">
+          <div>
+            <div class="focus-title">Pull your next batch of high-probability Malaysian leads</div>
+            <div class="muted">We will pick top-scoring Takaful categories around Kuala Lumpur so you can start calling in 1 click.</div>
+          </div>
+          <button class="btn btn-primary" id="dash-auto-find">${iconSvg('find', 16)} Auto-Find Leads</button>
+        </div>
+      </section>
+    `;
+  }
+
+  const { lead, priorityLabel, instruction } = task;
+  const cat = CATEGORY_MAP[lead.category];
+  const norm = normalizeMyPhone(lead.phone);
+  const waUrl = buildWhatsAppUrl(lead.phone);
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lead.businessName} ${lead.area || 'Malaysia'}`.trim())}`;
+  const pos = (focusIndex % totalInQueue) + 1;
+
+  return `
+    <section class="focus-hero">
+      <div class="focus-eyebrow">Do This Next (${esc(pos)} of ${esc(totalInQueue)}) · ${esc(priorityLabel)}</div>
+      <div class="focus-main">
+        <div>
+          <div class="focus-title">${esc(lead.businessName)}</div>
+          <div class="muted">${esc(cat.name)} · ${esc(lead.area || 'Malaysia')} - ${esc(instruction)}</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary btn-sm" data-dash-lead="${escAttr(lead.id)}">Open Cockpit</button>
+          ${
+            norm.telHref
+              ? `<a class="btn btn-secondary btn-sm" href="${escAttr(safeUrl(norm.telHref))}">${iconSvg('phone', 14)} Call</a>`
+              : ''
+          }
+          ${
+            waUrl
+              ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
+              : ''
+          }
+          <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Google Maps</a>
+          ${
+            totalInQueue > 1
+              ? `<button class="btn btn-secondary btn-sm" id="focus-skip-btn">Skip -></button>`
+              : ''
+          }
+          <button class="btn btn-secondary btn-sm" id="dash-auto-find">${iconSvg('find', 14)} Find More</button>
+        </div>
+      </div>
+    </section>
+  `;
 }

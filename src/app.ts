@@ -58,6 +58,8 @@ export class LeadMachineApp {
   };
   private templateKey = 'clinic';
   private templateTab: TemplateTab = 'gatekeeper';
+  private previewLeadId: string | null = null;
+  private focusIndex = 0;
   private findState: FindState = createInitialFindState();
 
   constructor(root: HTMLElement) {
@@ -174,7 +176,7 @@ export class LeadMachineApp {
 
   private renderNavBtn(key: PageKey, label: string, icon: 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings'): string {
     return `
-      <button class="nav-item ${this.page === key ? 'active' : ''}" data-nav="${key}">
+      <button class="nav-item ${this.page === key ? 'active' : ''}" data-nav="${key}" title="${esc(label)}">
         ${iconSvg(icon, 16)}
         <span class="sb-hide">${esc(label)}</span>
       </button>
@@ -271,8 +273,17 @@ export class LeadMachineApp {
 
     if (this.page === 'dashboard') {
       renderDashboard(content, this.leads, this.settings, {
+        focusIndex: this.focusIndex,
+        onSkipFocus: () => {
+          this.focusIndex += 1;
+          this.renderCurrentPage();
+        },
         onSelectLead: (id) => this.selectLead(id),
         onNavigate: (target) => this.navigate(target),
+        onAutoFind: () => {
+          this.findState.activeTab = 'osm';
+          this.navigate('find');
+        },
       });
       return;
     }
@@ -316,7 +327,13 @@ export class LeadMachineApp {
       renderTemplates(
         content,
         this.templates,
-        { selectedKey: this.templateKey, activeTab: this.templateTab },
+        this.leads,
+        this.settings,
+        {
+          selectedKey: this.templateKey,
+          activeTab: this.templateTab,
+          previewLeadId: this.previewLeadId ?? this.selectedLeadId,
+        },
         {
           onSelectTemplate: (key) => {
             this.templateKey = key;
@@ -324,6 +341,10 @@ export class LeadMachineApp {
           },
           onSelectTab: (tab) => {
             this.templateTab = tab;
+            this.renderCurrentPage();
+          },
+          onSelectPreviewLead: (leadId) => {
+            this.previewLeadId = leadId;
             this.renderCurrentPage();
           },
           onSaveTemplate: async (tmpl) => {
@@ -337,14 +358,14 @@ export class LeadMachineApp {
             this.templateKey = tmpl.key;
             await this.refreshData();
             this.renderCurrentPage();
-            showToast(`Template "${tmpl.name}" created`);
+            showToast(`Playbook "${tmpl.name}" created`);
           },
           onResetDefaults: async () => {
             await db.templates.bulkPut(DEFAULT_TEMPLATES.map((t) => ({ ...t })));
             await this.refreshData();
             this.renderCurrentPage();
             this.renderDrawer();
-            showToast('Default templates restored');
+            showToast('Default playbooks restored');
           },
         },
       );
