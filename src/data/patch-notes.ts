@@ -10,6 +10,19 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '3.5.0',
+    date: '2026-12-30',
+    title: 'Warm Market, 1-Tap Fact-Find, Referrals & Buddy Roleplay Dojo',
+    added: [
+      '3-Second Warm Market & Referral Rapid Entry: New tab inside Find Leads - pick a life-event trigger (New Baby, Just Married, New House, New Business, Job Change, Parents Aging, Catch-Up), type a name, hit Enter, and get a natural Malaysian opener.',
+      '1-Tap Mid-Call Fact-Find (FNA) Tab in Lead Drawer: Capture Dependants, Monthly Income/Overhead to Protect, Existing Coverage, Comfort Budget, Decision Maker, and 3-Point Closing Readiness (Gap Agreed, Budget Cleared, Decision Maker Aligned) in 10 seconds with zero typing.',
+      'Closed Client Stage & 14-Day Referral Loop: Moving a lead to Closed Client auto-schedules a 14-day Policy Delivery & Referral check-in, tracks Submission Status, provides a Warm Referral Ask script, and lets you add referrals linked directly to the client.',
+      'Interactive Buddy Roleplay Dojo (Playbooks Tab): Built-in 4-step 15-minute Buddy Session guide, 6 realistic Malaysian scenarios, live 3-minute countdown timer, Self vs. Buddy 5-skill scoring rubric, auto-debrief naming the #1 skill to drill next, and a Senior Agent Live Coaching checklist.',
+    ],
+    underTheHood:
+      'Upgraded Dexie to schema v4 (adds referredBy, lifeEvent, fna, submissionStatus, and client stage) with full Wave 5 test coverage.',
+  },
+  {
     version: '3.4.0',
     date: '2026-12-30',
     title: 'Zero-Doubt Field Polish',

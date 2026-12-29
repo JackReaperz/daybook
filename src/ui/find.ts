@@ -3,9 +3,10 @@ import { KL_DEFAULT_CENTER, type OsmLeadCandidate } from '../services/overpass';
 import type { CategoryKey, Lead, TerritorySweep } from '../types';
 import { destroyFindMap, invalidateFindMapSize, renderOsmTab, runOsmSearch } from './find-map';
 import { renderSmartPasteTab } from './find-smart-paste';
+import { renderWarmMarketTab } from './find-warm';
 import { iconSvg } from './icons';
 
-export type FindTab = 'osm' | 'smart-paste' | 'csv';
+export type FindTab = 'osm' | 'warm' | 'smart-paste' | 'csv';
 
 export interface FindState {
   activeTab: FindTab;
@@ -75,6 +76,9 @@ export function renderFindLeads(
     <button class="tab-btn ${state.activeTab === 'osm' ? 'active' : ''}" data-find-tab="osm">
       Area Map Search
     </button>
+    <button class="tab-btn ${state.activeTab === 'warm' ? 'active' : ''}" data-find-tab="warm">
+      Warm Market &amp; Referrals
+    </button>
     <button class="tab-btn ${state.activeTab === 'smart-paste' ? 'active' : ''}" data-find-tab="smart-paste">
       Smart Paste (Google Maps / Web)
     </button>
@@ -96,6 +100,9 @@ export function renderFindLeads(
 
   if (state.activeTab === 'osm') {
     renderOsmTab(body, existingLeads, state, handlers);
+  } else if (state.activeTab === 'warm') {
+    destroyFindMap();
+    renderWarmMarketTab(body, existingLeads, handlers);
   } else if (state.activeTab === 'smart-paste') {
     destroyFindMap();
     renderSmartPasteTab(body, existingLeads, state, handlers);

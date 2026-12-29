@@ -41,7 +41,14 @@ export const PIPELINE_STAGES: StageDefinition[] = [
     label: 'Appointed',
     shortLabel: 'Appt',
     color: '#059669',
-    nextAction: 'Review Meeting Prep Kit before appointment',
+    nextAction: 'Review Fact-Find & Prep Kit before appointment',
+  },
+  {
+    key: 'client',
+    label: 'Closed Client',
+    shortLabel: 'Client',
+    color: '#0d9488',
+    nextAction: 'Deliver policy & ask for 2 warm referrals',
   },
   {
     key: 'dead',

@@ -7,6 +7,7 @@ export const LeadStageSchema = v.picklist([
   'info',
   'follow',
   'appt',
+  'client',
   'dead',
 ]);
 
@@ -34,7 +35,40 @@ export const LeadSourceSchema = v.picklist([
   'smart-paste',
   'manual',
   'import',
+  'warm',
+  'referral',
 ]);
+
+export const SubmissionStatusSchema = v.picklist([
+  'none',
+  'submitted',
+  'pending_medical',
+  'approved',
+]);
+
+export const FactFindSchema = v.object({
+  dependants: v.optional(v.string(), ''),
+  monthlyProtect: v.optional(v.string(), ''),
+  existingCoverage: v.optional(v.string(), ''),
+  comfortBudget: v.optional(v.string(), ''),
+  decisionMaker: v.optional(v.string(), ''),
+  gapAgreed: v.optional(v.boolean(), false),
+  budgetCleared: v.optional(v.boolean(), false),
+  decisionMakerAligned: v.optional(v.boolean(), false),
+  gapNote: v.optional(v.string(), ''),
+});
+
+export const DEFAULT_FNA = {
+  dependants: '',
+  monthlyProtect: '',
+  existingCoverage: '',
+  comfortBudget: '',
+  decisionMaker: '',
+  gapAgreed: false,
+  budgetCleared: false,
+  decisionMakerAligned: false,
+  gapNote: '',
+};
 
 export const CallOutcomeSchema = v.picklist([
   'no_answer',
@@ -74,6 +108,10 @@ export const LeadSchema = v.object({
   callLog: v.optional(v.array(CallLogEntrySchema), []),
   usedPrepQuestions: v.optional(v.array(v.number()), []),
   doNotCall: v.optional(v.boolean(), false),
+  referredBy: v.optional(v.string(), ''),
+  lifeEvent: v.optional(v.string(), ''),
+  fna: v.optional(FactFindSchema, DEFAULT_FNA),
+  submissionStatus: v.optional(SubmissionStatusSchema, 'none'),
   createdAt: v.pipe(v.string(), v.minLength(1)),
   dedupeKey: v.optional(v.string(), ''),
 });

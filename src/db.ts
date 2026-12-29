@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { DEFAULT_FNA } from './schemas';
 import type { AdvisorSettings, Lead, ScriptTemplate, TerritorySweep } from './types';
 import { DEFAULT_TEMPLATES } from './data/templates';
 
@@ -67,6 +68,25 @@ export class LeadMachineDB extends Dexie {
             if (s.lastBackupAt === undefined) s.lastBackupAt = null;
           });
       });
+
+    this.version(4)
+      .stores({
+        leads: 'id, businessName, phoneNormalized, dedupeKey, category, stage, area, source, lastContact, nextFollowUpAt, doNotCall, referredBy, createdAt',
+        templates: 'key, name',
+        settings: 'id',
+        sweeps: 'id, sweptAt, areaLabel',
+      })
+      .upgrade((tx) =>
+        tx
+          .table('leads')
+          .toCollection()
+          .modify((lead: Partial<Lead>) => {
+            if (lead.referredBy === undefined) lead.referredBy = '';
+            if (lead.lifeEvent === undefined) lead.lifeEvent = '';
+            if (!lead.fna) lead.fna = { ...DEFAULT_FNA };
+            if (lead.submissionStatus === undefined) lead.submissionStatus = 'none';
+          }),
+      );
   }
 }
 

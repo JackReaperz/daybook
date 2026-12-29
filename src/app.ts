@@ -357,31 +357,12 @@ export class LeadMachineApp {
           previewLeadId: this.previewLeadId ?? this.selectedLeadId,
         },
         {
-          onSectionChange: (sec) => {
-            this.playbookSection = sec;
-            this.renderCurrentPage();
-          },
-          onSelectTemplate: (key) => {
-            this.templateKey = key;
-            this.playbookTone = null;
-            this.renderCurrentPage();
-          },
-          onSelectTone: (tone) => {
-            this.playbookTone = tone;
-            this.renderCurrentPage();
-          },
-          onToggleEditMode: () => {
-            this.playbookEditMode = !this.playbookEditMode;
-            this.renderCurrentPage();
-          },
-          onSelectTab: (tab) => {
-            this.templateTab = tab;
-            this.renderCurrentPage();
-          },
-          onSelectPreviewLead: (leadId) => {
-            this.previewLeadId = leadId;
-            this.renderCurrentPage();
-          },
+          onSectionChange: (sec) => { this.playbookSection = sec; this.renderCurrentPage(); },
+          onSelectTemplate: (key) => { this.templateKey = key; this.playbookTone = null; this.renderCurrentPage(); },
+          onSelectTone: (tone) => { this.playbookTone = tone; this.renderCurrentPage(); },
+          onToggleEditMode: () => { this.playbookEditMode = !this.playbookEditMode; this.renderCurrentPage(); },
+          onSelectTab: (tab) => { this.templateTab = tab; this.renderCurrentPage(); },
+          onSelectPreviewLead: (leadId) => { this.previewLeadId = leadId; this.renderCurrentPage(); },
           onSaveTemplate: async (tmpl) => {
             await db.templates.put(tmpl);
             await this.refreshData();
@@ -533,6 +514,19 @@ export class LeadMachineApp {
         this.navigate('find');
         void runOsmSearch(this.findState, () => this.renderCurrentPage());
       },
+      onAddReferral: async (referredBy, name, phone, area) => {
+        const res = await addLeadWithDedupe(
+          { businessName: name, picName: name, phone, area, referredBy, source: 'referral', notes: `Referred by ${referredBy}` },
+          { database: db },
+        );
+        if (!res.saved) {
+          showToast(`"${name}" is already in your pipeline`);
+          return;
+        }
+        this.selectedLeadId = res.lead.id;
+        await this.reloadAndRender();
+        showToast(`Referral "${name}" added`);
+      },
       onDelete: async (id) => {
         await deleteLead(id, db);
         this.selectedLeadId = null;
@@ -574,9 +568,7 @@ export class LeadMachineApp {
   private runAutoFind(): void {
     const osmCats = BUSINESS_CATEGORIES.filter((c) => c.osmTags.length > 0);
     const counts = new Map<string, number>();
-    for (const lead of this.leads) {
-      counts.set(lead.category, (counts.get(lead.category) ?? 0) + 1);
-    }
+    this.leads.forEach((l) => counts.set(l.category, (counts.get(l.category) ?? 0) + 1));
     const bestCat = osmCats.find((c) => (counts.get(c.key) ?? 0) === 0) ?? osmCats[0];
     if (bestCat) this.findState.selectedCategories = [bestCat.key];
     this.findState.activeTab = 'osm';

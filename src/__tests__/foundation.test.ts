@@ -27,7 +27,7 @@ describe('html-utils', () => {
 });
 
 describe('migrated data integrity', () => {
-  it('contains all 7 pipeline stages and 15 business categories', () => {
+  it('contains all 8 pipeline stages and 15 business categories', () => {
     expect(PIPELINE_STAGES.map((s) => s.key)).toEqual([
       'cold',
       'gate',
@@ -35,6 +35,7 @@ describe('migrated data integrity', () => {
       'info',
       'follow',
       'appt',
+      'client',
       'dead',
     ]);
     expect(BUSINESS_CATEGORIES).toHaveLength(15);

@@ -1,5 +1,17 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v3.5.0 (2026-12-30) - "Warm Market, 1-Tap Fact-Find, Referrals & Buddy Roleplay Dojo"
+
+### New & Improved
+- **3-Second Warm Market & Referral Rapid Entry:** New tab under `Find Leads` lets you pick a life-event trigger (`New Baby`, `Just Married`, `New House`, `New Business`, `Job Change`, `Parents Aging`, `Catch-Up`), type a name, hit Enter, and copy a natural Malaysian warm opener.
+- **1-Tap Mid-Call Fact-Find (FNA) Tab in Lead Drawer:** Tap-first chips for Dependants, Monthly Income/Overhead to Protect, Existing Coverage, Comfort Budget, Decision Maker, and 3-Point Closing Readiness (`Gap Agreed`, `Budget Cleared`, `Decision Maker Aligned`) so you can capture discovery mid-call without typing.
+- **Closed Client Stage & 14-Day Referral Loop:** Moving a lead to `Closed Client` automatically schedules a 14-day Policy Delivery & Referral check-in, tracks Submission Status (`Submitted`, `Pending Medical`, `Approved / In-Force`), includes a Warm Referral Ask script, and adds a 1-tap `+ Add Referral` form linked to `referredBy`.
+- **Interactive Buddy Roleplay Dojo:** New tab inside `Playbooks` with a clear 4-step guide for 15-minute Buddy Sessions, 6 Malaysian scenarios, a live 3:00 timer, Self vs. Buddy 1-5 rubric scoring across 5 observable skills, an auto-debrief naming the #1 weakest skill to drill next, and a Senior Agent Live Coaching checklist.
+
+*Under the Hood:* Upgraded Dexie to schema v4 (`referredBy`, `lifeEvent`, `fna`, `submissionStatus`, and `client` stage) with Wave 5 tests.
+
+---
+
 ## Patch v3.4.0 (2026-12-30) - "Zero-Doubt Field Polish"
 
 ### New & Improved

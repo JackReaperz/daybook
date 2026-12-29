@@ -1,5 +1,6 @@
 import Fuse from 'fuse.js';
 import { db, type LeadMachineDB } from '../db';
+import { DEFAULT_FNA } from '../schemas';
 import type { CallOutcome, CategoryKey, Lead, LeadSource, LeadStage } from '../types';
 import { buildDedupeKey, normalizeMyPhone } from './phone';
 import { deduplicateBatch, findDuplicate, type DuplicateMatch } from './dedupe';
@@ -36,6 +37,8 @@ export interface NewLeadInput {
   website?: string;
   source?: LeadSource;
   lastContact?: string | null;
+  referredBy?: string;
+  lifeEvent?: string;
 }
 
 export function createLeadRecord(input: NewLeadInput): Lead {
@@ -70,6 +73,10 @@ export function createLeadRecord(input: NewLeadInput): Lead {
     callLog: [],
     usedPrepQuestions: [],
     doNotCall: false,
+    referredBy: (input.referredBy ?? '').trim(),
+    lifeEvent: (input.lifeEvent ?? '').trim(),
+    fna: { ...DEFAULT_FNA },
+    submissionStatus: 'none',
     createdAt: new Date().toISOString(),
     dedupeKey: buildDedupeKey(businessName, area),
   };
@@ -149,12 +156,16 @@ export async function updateLeadStage(
   stage: LeadStage,
   database: LeadMachineDB = db,
 ): Promise<Lead | null> {
-  const lastContact = stage === 'cold' ? undefined : new Date().toISOString();
-  return updateLead(
-    id,
-    lastContact ? { stage, lastContact } : { stage },
-    database,
-  );
+  const now = new Date();
+  const patch: Partial<Omit<Lead, 'id' | 'createdAt'>> = { stage };
+  if (stage !== 'cold') {
+    patch.lastContact = now.toISOString();
+  }
+  if (stage === 'client') {
+    // Auto-schedule 14-day Policy Delivery & Referral check-in
+    patch.nextFollowUpAt = new Date(now.getTime() + 14 * 86_400_000).toISOString();
+  }
+  return updateLead(id, patch, database);
 }
 
 export async function deleteLead(id: string, database: LeadMachineDB = db): Promise<void> {

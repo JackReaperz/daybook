@@ -1,4 +1,4 @@
-export type LeadStage = 'cold' | 'gate' | 'pic' | 'info' | 'follow' | 'appt' | 'dead';
+export type LeadStage = 'cold' | 'gate' | 'pic' | 'info' | 'follow' | 'appt' | 'client' | 'dead';
 
 export type CategoryKey =
   | 'clinic'
@@ -17,7 +17,21 @@ export type CategoryKey =
   | 'retail'
   | 'other';
 
-export type LeadSource = 'osm' | 'csv' | 'smart-paste' | 'manual' | 'import';
+export type LeadSource = 'osm' | 'csv' | 'smart-paste' | 'manual' | 'import' | 'warm' | 'referral';
+
+export type SubmissionStatus = 'none' | 'submitted' | 'pending_medical' | 'approved';
+
+export interface FactFindData {
+  dependants: string;
+  monthlyProtect: string;
+  existingCoverage: string;
+  comfortBudget: string;
+  decisionMaker: string;
+  gapAgreed: boolean;
+  budgetCleared: boolean;
+  decisionMakerAligned: boolean;
+  gapNote: string;
+}
 
 export type CallOutcome =
   | 'no_answer'
@@ -56,6 +70,10 @@ export interface Lead {
   callLog: CallLogEntry[];
   usedPrepQuestions: number[];
   doNotCall: boolean;
+  referredBy: string;
+  lifeEvent: string;
+  fna: FactFindData;
+  submissionStatus: SubmissionStatus;
   createdAt: string;
   dedupeKey: string;
 }

@@ -2,6 +2,7 @@ import { getPrepKitForCategory, renderScriptTemplate } from '../data';
 import { QUICK_OBJECTIONS } from '../data/objections';
 import { getDefaultTone, getPlaybookScripts, type ScriptTone } from '../data/playbooks';
 import { esc, escAttr, safeUrl } from '../html-utils';
+import { DEFAULT_FNA } from '../schemas';
 import {
   generateCalendarIcs,
   generateVCard,
@@ -13,16 +14,19 @@ import type {
   AdvisorSettings,
   CallOutcome,
   CategoryKey,
+  FactFindData,
   Lead,
   LeadSource,
   LeadStage,
   ScriptTemplate,
+  SubmissionStatus,
 } from '../types';
+import { renderFactFindTab } from './drawer-fna';
 import { renderCallTab, renderEditTab, renderPrepTab } from './drawer-tabs';
 import { iconSvg } from './icons';
 import { showToast } from './toast';
 
-export type DrawerTab = 'call' | 'prep' | 'edit';
+export type DrawerTab = 'call' | 'fna' | 'prep' | 'edit';
 
 export interface DrawerHandlers {
   activeTab: DrawerTab;
@@ -41,6 +45,7 @@ export interface DrawerHandlers {
   onTogglePrepQuestion: (leadId: string, rank: number) => Promise<void>;
   onToggleDnc: (leadId: string, doNotCall: boolean) => Promise<void>;
   onFindNearbyWalkIns: (lead: Lead) => void;
+  onAddReferral: (referredBy: string, name: string, phone: string, area: string) => Promise<void>;
   onDelete: (leadId: string) => Promise<void>;
 }
 
@@ -138,9 +143,10 @@ export function renderLeadDrawer(
     </div>
 
     <div class="tab-bar">
-      <button class="tab-btn ${handlers.activeTab === 'call' ? 'active' : ''}" data-drawer-tab="call">Call & Scripts</button>
+      <button class="tab-btn ${handlers.activeTab === 'call' ? 'active' : ''}" data-drawer-tab="call">Call &amp; Scripts</button>
+      <button class="tab-btn ${handlers.activeTab === 'fna' ? 'active' : ''}" data-drawer-tab="fna">Fact-Find</button>
       <button class="tab-btn ${handlers.activeTab === 'prep' ? 'active' : ''}" data-drawer-tab="prep">Prep Kit</button>
-      <button class="tab-btn ${handlers.activeTab === 'edit' ? 'active' : ''}" data-drawer-tab="edit">Edit Details</button>
+      <button class="tab-btn ${handlers.activeTab === 'edit' ? 'active' : ''}" data-drawer-tab="edit">Edit</button>
     </div>
 
     <div class="drawer-body">
@@ -159,9 +165,11 @@ export function renderLeadDrawer(
               linkedinUrl,
               mapsUrl,
             )
-          : handlers.activeTab === 'prep'
-            ? renderPrepTab(lead, prep)
-            : renderEditTab(lead, googlePhoneUrl, googleEmailUrl)
+          : handlers.activeTab === 'fna'
+            ? renderFactFindTab(lead, settings)
+            : handlers.activeTab === 'prep'
+              ? renderPrepTab(lead, prep)
+              : renderEditTab(lead, googlePhoneUrl, googleEmailUrl)
       }
     </div>
 
@@ -313,6 +321,47 @@ function bindDrawerEvents(
     const slug = lead.businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || 'meeting';
     triggerFileDownload(ics, `${slug}.ics`, 'text/calendar;charset=utf-8');
     showToast('Calendar invite (.ics) downloaded');
+  });
+
+  drawerEl.querySelectorAll<HTMLButtonElement>('[data-fna-field]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const field = btn.dataset.fnaField as keyof FactFindData | undefined;
+      const val = btn.dataset.fnaVal ?? '';
+      if (!field) return;
+      const cur: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
+      const nextVal = cur[field] === val ? '' : val;
+      void handlers.onSave(lead.id, { fna: { ...cur, [field]: nextVal } });
+    });
+  });
+
+  drawerEl.querySelectorAll<HTMLButtonElement>('[data-fna-bool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const field = btn.dataset.fnaBool as 'gapAgreed' | 'budgetCleared' | 'decisionMakerAligned' | undefined;
+      if (!field) return;
+      const cur: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
+      void handlers.onSave(lead.id, { fna: { ...cur, [field]: !cur[field] } });
+    });
+  });
+
+  drawerEl.querySelector('#fna-save-note')?.addEventListener('click', () => {
+    const gapNote = drawerEl.querySelector<HTMLInputElement>('#fna-gap-note')?.value.trim() ?? '';
+    const cur: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
+    void handlers.onSave(lead.id, { fna: { ...cur, gapNote } });
+  });
+
+  drawerEl.querySelectorAll<HTMLButtonElement>('[data-sub-status]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const submissionStatus = btn.dataset.subStatus as SubmissionStatus | undefined;
+      if (submissionStatus) void handlers.onSave(lead.id, { submissionStatus });
+    });
+  });
+
+  drawerEl.querySelector<HTMLFormElement>('#drawer-add-referral-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = drawerEl.querySelector<HTMLInputElement>('#ref-new-name')?.value.trim() ?? '';
+    const phone = drawerEl.querySelector<HTMLInputElement>('#ref-new-phone')?.value.trim() ?? '';
+    if (!name) return;
+    void handlers.onAddReferral(lead.businessName, name, phone, lead.area);
   });
 
   drawerEl.querySelector('#drawer-delete')?.addEventListener('click', () => {

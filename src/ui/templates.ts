@@ -9,10 +9,11 @@ import { esc, escAttr, safeUrl } from '../html-utils';
 import { buildWhatsAppUrl } from '../services/phone';
 import type { AdvisorSettings, CategoryKey, Lead, ScriptTemplate } from '../types';
 import { iconSvg } from './icons';
+import { renderRoleplayDojo } from './roleplay';
 import { showToast } from './toast';
 
 export type TemplateTab = 'gatekeeper' | 'pic' | 'whatsapp';
-export type PlaybookSection = 'battlecards' | 'frameworks';
+export type PlaybookSection = 'battlecards' | 'frameworks' | 'roleplay';
 
 export interface TemplatesState {
   section: PlaybookSection;
@@ -82,7 +83,10 @@ export function renderTemplates(
             Battlecards (Walk-In · Phone · WhatsApp)
           </button>
           <button class="tab-btn ${state.section === 'frameworks' ? 'active' : ''}" data-pb-sec="frameworks">
-            Sales Frameworks (Challenger · SPIN · Sandler · Voss)
+            Sales Frameworks
+          </button>
+          <button class="tab-btn ${state.section === 'roleplay' ? 'active' : ''}" data-pb-sec="roleplay">
+            Buddy Roleplay Dojo
           </button>
         </div>
         ${
@@ -97,15 +101,22 @@ export function renderTemplates(
         }
       </div>
 
-      <div class="panel-body">
+      <div class="panel-body" id="pb-section-body">
         ${
           state.section === 'frameworks'
             ? renderFrameworksView()
-            : renderBattlecardsView(templates, current, leads, previewLead, previewTarget, settings, activeTone, state)
+            : state.section === 'roleplay'
+              ? ''
+              : renderBattlecardsView(templates, current, leads, previewLead, previewTarget, settings, activeTone, state)
         }
       </div>
     </div>
   `;
+
+  if (state.section === 'roleplay') {
+    const pbBody = container.querySelector<HTMLElement>('#pb-section-body');
+    if (pbBody) renderRoleplayDojo(pbBody);
+  }
 
   bindPlaybookEvents(container, templates, current, previewTarget, settings, state, handlers);
 }
