@@ -1,0 +1,48 @@
+import Dexie, { type EntityTable } from 'dexie';
+import type { AdvisorSettings, Lead, ScriptTemplate } from './types';
+import { DEFAULT_TEMPLATES } from './data/templates';
+
+export const DEFAULT_ADVISOR_SETTINGS: AdvisorSettings = {
+  id: 'advisor',
+  advisorName: '',
+  advisorPhone: '',
+  agencyName: 'Great Eastern Takaful',
+  weeklyGoal: 5,
+  theme: 'light',
+};
+
+export class LeadMachineDB extends Dexie {
+  leads!: EntityTable<Lead, 'id'>;
+  templates!: EntityTable<ScriptTemplate, 'key'>;
+  settings!: EntityTable<AdvisorSettings, 'id'>;
+
+  constructor(name = 'LeadMachineV3') {
+    super(name);
+    this.version(1).stores({
+      leads: 'id, businessName, phoneNormalized, dedupeKey, category, stage, area, source, lastContact, createdAt',
+      templates: 'key, name',
+      settings: 'id',
+    });
+  }
+}
+
+export const db = new LeadMachineDB();
+
+export async function ensureSeedData(database: LeadMachineDB = db): Promise<void> {
+  const existingSettings = await database.settings.get('advisor');
+  if (!existingSettings) {
+    await database.settings.put({ ...DEFAULT_ADVISOR_SETTINGS });
+  }
+
+  const templateCount = await database.templates.count();
+  if (templateCount === 0) {
+    await database.templates.bulkPut(DEFAULT_TEMPLATES.map((item) => ({ ...item })));
+  }
+}
+
+export async function getAdvisorSettings(
+  database: LeadMachineDB = db,
+): Promise<AdvisorSettings> {
+  const saved = await database.settings.get('advisor');
+  return saved ?? { ...DEFAULT_ADVISOR_SETTINGS };
+}
