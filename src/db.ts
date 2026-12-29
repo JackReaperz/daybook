@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AdvisorSettings, Lead, ScriptTemplate } from './types';
+import type { AdvisorSettings, Lead, ScriptTemplate, TerritorySweep } from './types';
 import { DEFAULT_TEMPLATES } from './data/templates';
 
 export const DEFAULT_ADVISOR_SETTINGS: AdvisorSettings = {
@@ -8,6 +8,8 @@ export const DEFAULT_ADVISOR_SETTINGS: AdvisorSettings = {
   advisorPhone: '',
   agencyName: 'Great Eastern Takaful',
   weeklyGoal: 5,
+  dailyCallGoal: 10,
+  lastBackupAt: null,
   theme: 'light',
 };
 
@@ -15,6 +17,7 @@ export class LeadMachineDB extends Dexie {
   leads!: EntityTable<Lead, 'id'>;
   templates!: EntityTable<ScriptTemplate, 'key'>;
   settings!: EntityTable<AdvisorSettings, 'id'>;
+  sweeps!: EntityTable<TerritorySweep, 'id'>;
 
   constructor(name = 'LeadMachineV3') {
     super(name);
@@ -41,6 +44,29 @@ export class LeadMachineDB extends Dexie {
             if (!Array.isArray(lead.usedPrepQuestions)) lead.usedPrepQuestions = [];
           }),
       );
+
+    this.version(3)
+      .stores({
+        leads: 'id, businessName, phoneNormalized, dedupeKey, category, stage, area, source, lastContact, nextFollowUpAt, doNotCall, createdAt',
+        templates: 'key, name',
+        settings: 'id',
+        sweeps: 'id, sweptAt, areaLabel',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('leads')
+          .toCollection()
+          .modify((lead: Partial<Lead>) => {
+            if (lead.doNotCall === undefined) lead.doNotCall = false;
+          });
+        await tx
+          .table('settings')
+          .toCollection()
+          .modify((s: Partial<AdvisorSettings>) => {
+            if (s.dailyCallGoal === undefined) s.dailyCallGoal = 10;
+            if (s.lastBackupAt === undefined) s.lastBackupAt = null;
+          });
+      });
   }
 }
 

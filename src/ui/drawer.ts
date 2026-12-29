@@ -1,17 +1,13 @@
-import {
-  BUSINESS_CATEGORIES,
-  PIPELINE_STAGES,
-  getPrepKitForCategory,
-  renderScriptTemplate,
-} from '../data';
+import { getPrepKitForCategory, renderScriptTemplate } from '../data';
+import { QUICK_OBJECTIONS } from '../data/objections';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import {
   generateCalendarIcs,
   generateVCard,
   triggerFileDownload,
 } from '../services/exports';
-import { CALL_OUTCOME_PRESETS } from '../services/leads';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
+import { parseSmartPaste } from '../services/smart-paste';
 import type {
   AdvisorSettings,
   CallOutcome,
@@ -21,6 +17,7 @@ import type {
   LeadStage,
   ScriptTemplate,
 } from '../types';
+import { renderCallTab, renderEditTab, renderPrepTab } from './drawer-tabs';
 import { iconSvg } from './icons';
 import { showToast } from './toast';
 
@@ -39,19 +36,10 @@ export interface DrawerHandlers {
   onStageChange: (leadId: string, stage: LeadStage) => Promise<void>;
   onLogOutcome: (leadId: string, outcome: CallOutcome) => Promise<void>;
   onTogglePrepQuestion: (leadId: string, rank: number) => Promise<void>;
+  onToggleDnc: (leadId: string, doNotCall: boolean) => Promise<void>;
+  onFindNearbyWalkIns: (lead: Lead) => void;
   onDelete: (leadId: string) => Promise<void>;
 }
-
-const LEAD_SOURCES: LeadSource[] = ['osm', 'csv', 'smart-paste', 'manual', 'import'];
-
-const OUTCOME_LABELS: Record<CallOutcome, string> = {
-  no_answer: 'No Answer',
-  gatekeeper: 'Gatekeeper',
-  pic_spoke: 'PIC Spoke',
-  wa_sent: 'WhatsApp Sent',
-  booked: 'Booked Appt',
-  not_interested: 'Not Interested',
-};
 
 export function renderLeadDrawer(
   drawerEl: HTMLElement,
@@ -119,16 +107,25 @@ export function renderLeadDrawer(
 
     <div style="padding:10px 20px; border-bottom:1px solid var(--border); display:flex; gap:6px; flex-wrap:wrap; background:var(--surface);">
       ${
-        normPhone.telHref
-          ? `<a class="btn btn-primary btn-sm" href="${escAttr(safeUrl(normPhone.telHref))}">${iconSvg('phone', 14)} Call</a>`
-          : `<a class="btn btn-primary btn-sm" href="${escAttr(googlePhoneUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 14)} Find Phone</a>`
+        lead.doNotCall
+          ? `<div class="dnc-banner">Do-Not-Call (DNC) Locked - Outreach Disabled</div>`
+          : `
+            ${
+              normPhone.telHref
+                ? `<a class="btn btn-primary btn-sm" href="${escAttr(safeUrl(normPhone.telHref))}">${iconSvg('phone', 14)} Call</a>`
+                : `<a class="btn btn-primary btn-sm" href="${escAttr(googlePhoneUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 14)} Find Phone</a>`
+            }
+            ${
+              waHref
+                ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
+                : `<button class="btn btn-secondary btn-sm" disabled>${iconSvg('whatsapp', 14)} WhatsApp</button>`
+            }
+          `
       }
-      ${
-        waHref
-          ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
-          : `<button class="btn btn-secondary btn-sm" disabled>${iconSvg('whatsapp', 14)} WhatsApp</button>`
-      }
-      <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Google Maps</a>
+      <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Maps</a>
+      <button type="button" class="btn btn-secondary btn-sm" id="drawer-paste-enrich" title="Copy Google Maps listing then click to auto-fill blank fields">
+        ${iconSvg('copy', 14)} Paste & Enrich
+      </button>
     </div>
 
     <div class="tab-bar">
@@ -146,264 +143,27 @@ export function renderLeadDrawer(
             : renderEditTab(lead, googlePhoneUrl, googleEmailUrl)
       }
     </div>
-  `;
-
-  bindDrawerEvents(drawerEl, lead, handlers);
-}
-
-function renderCallTab(
-  lead: Lead,
-  gateScript: string,
-  picScript: string,
-  waScript: string,
-  googleEmailUrl: string,
-  facebookUrl: string,
-  linkedinUrl: string,
-  mapsUrl: string,
-): string {
-  const recentLogs = (lead.callLog ?? []).slice(0, 5);
-
-  return `
-    <div class="drawer-section">
-      <div class="section-label">1-Tap Call Outcome (Auto-Logs & Schedules Follow-Up)</div>
-      <div class="pill-group">
-        ${CALL_OUTCOME_PRESETS.map(
-          (preset) => `
-            <button type="button" class="pill" data-log-outcome="${escAttr(preset.outcome)}">
-              ${esc(preset.label)}
-            </button>
-          `,
-        ).join('')}
-      </div>
-    </div>
-
-    <div class="drawer-section">
-      <div class="section-label">Pipeline Stage</div>
-      <div class="pill-group">
-        ${PIPELINE_STAGES.map(
-          (s) => `
-            <button type="button" class="pill ${lead.stage === s.key ? 'active' : ''}" data-drawer-stage="${escAttr(s.key)}">
-              ${esc(s.label)}
-            </button>
-          `,
-        ).join('')}
-      </div>
-    </div>
-
-    <div class="drawer-section">
-      <div class="section-label">Call & WhatsApp Scripts</div>
-      ${renderScriptBlock('Gatekeeper Script', gateScript, 'gate')}
-      ${renderScriptBlock('PIC Opening (First 30s)', picScript, 'pic')}
-      ${renderScriptBlock('WhatsApp Follow-Up', waScript, 'wa')}
-    </div>
-
-    <div class="drawer-section">
-      <div class="section-label">OSINT Quick Lookup</div>
-      <div class="row-actions">
-        <a class="btn btn-secondary btn-xs" href="${escAttr(googleEmailUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 12)} Email</a>
-        <a class="btn btn-secondary btn-xs" href="${escAttr(facebookUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 12)} Facebook</a>
-        <a class="btn btn-secondary btn-xs" href="${escAttr(linkedinUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 12)} LinkedIn</a>
-        <a class="btn btn-secondary btn-xs" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 12)} Google Maps</a>
-      </div>
-    </div>
 
     ${
-      recentLogs.length > 0
-        ? `<div class="drawer-section">
-            <div class="section-label">Recent Call History</div>
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              ${recentLogs
-                .map(
-                  (entry) => `
-                  <div style="display:flex; justify-content:space-between; font-size:12.5px; padding:6px 10px; border-radius:6px; background:var(--surface-subtle);">
-                    <strong>${esc(OUTCOME_LABELS[entry.outcome])}</strong>
-                    <span class="muted">${esc(new Date(entry.at).toLocaleString('en-MY', { dateStyle: 'short', timeStyle: 'short' }))}</span>
-                  </div>
-                `,
-                )
-                .join('')}
-            </div>
+      !lead.doNotCall
+        ? `<div class="drawer-mobile-bar">
+            ${
+              normPhone.telHref
+                ? `<a class="btn btn-primary btn-sm" href="${escAttr(safeUrl(normPhone.telHref))}">${iconSvg('phone', 14)} Call</a>`
+                : `<a class="btn btn-primary btn-sm" href="${escAttr(googlePhoneUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('search', 14)} Find</a>`
+            }
+            ${
+              waHref
+                ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WA</a>`
+                : `<button class="btn btn-secondary btn-sm" disabled>WA</button>`
+            }
+            <button type="button" class="btn btn-secondary btn-sm" id="drawer-mobile-next" ${handlers.hasNext ? '' : 'disabled'}>Next -></button>
           </div>`
         : ''
     }
   `;
-}
 
-function renderPrepTab(
-  lead: Lead,
-  prep: ReturnType<typeof getPrepKitForCategory>,
-): string {
-  const usedSet = new Set(lead.usedPrepQuestions ?? []);
-
-  return `
-    <div class="drawer-section">
-      <div class="section-label">Meeting Prep Kit · ${esc(prep.framework)}</div>
-      <p style="font-weight:600; font-size:12.5px; margin-bottom:6px;">Likely Pain Points</p>
-      <ul style="padding-left:18px; margin-bottom:14px; font-size:13px;">
-        ${prep.painPoints.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}
-      </ul>
-      <p style="font-weight:600; font-size:12.5px; margin-bottom:6px;">Product Angle</p>
-      <ul style="padding-left:18px; margin-bottom:14px; font-size:13px;">
-        ${prep.productAngle.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}
-      </ul>
-      <p style="font-weight:600; font-size:12.5px; margin-bottom:6px;">Ranked Questions (saved automatically when checked)</p>
-      ${prep.questions
-        .map(
-          (q) => `
-          <div class="prep-q ${usedSet.has(q.rank) ? 'used' : ''}" data-prep-rank="${escAttr(q.rank)}">
-            <div style="font-weight:600; font-size:13px;">#${esc(q.rank)} ${esc(q.text)}</div>
-            <div class="muted" style="margin-top:2px;">${esc(q.why)}</div>
-          </div>
-        `,
-        )
-        .join('')}
-      <p style="font-weight:600; font-size:12.5px; margin:14px 0 6px;">Objection Responses</p>
-      <ul style="padding-left:18px; font-size:13px;">
-        ${prep.objections.map((o) => `<li style="margin-bottom:4px;">${esc(o)}</li>`).join('')}
-      </ul>
-    </div>
-  `;
-}
-
-function renderEditTab(lead: Lead, googlePhoneUrl: string, googleEmailUrl: string): string {
-  const defaultAppt = new Date(Date.now() + 86_400_000);
-  defaultAppt.setHours(10, 0, 0, 0);
-  const defaultApptVal = new Date(
-    defaultAppt.getTime() - defaultAppt.getTimezoneOffset() * 60_000,
-  )
-    .toISOString()
-    .slice(0, 16);
-
-  return `
-    <form class="drawer-section" id="drawer-edit-form">
-      <div class="section-label">Lead Details</div>
-      <div class="form-grid">
-        <div class="form-field full">
-          <label class="field-label" for="df-businessName">Business Name</label>
-          <input class="input" id="df-businessName" required value="${escAttr(lead.businessName)}" />
-        </div>
-        <div class="form-field">
-          <label class="field-label" for="df-picName">PIC Name</label>
-          <input class="input" id="df-picName" value="${escAttr(lead.picName)}" placeholder="e.g. Dr. Ahmad" />
-        </div>
-        <div class="form-field">
-          <label class="field-label" for="df-category">Category</label>
-          <select class="select" id="df-category">
-            ${BUSINESS_CATEGORIES.map(
-              (cat) =>
-                `<option value="${escAttr(cat.key)}" ${lead.category === cat.key ? 'selected' : ''}>${esc(cat.name)}</option>`,
-            ).join('')}
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="field-label" for="df-phone">
-            <span>Phone</span>
-            ${
-              !lead.phone
-                ? `<a href="${escAttr(googlePhoneUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-size:11px;">Search Google</a>`
-                : ''
-            }
-          </label>
-          <input class="input" id="df-phone" value="${escAttr(lead.phone)}" placeholder="03-0000 0000" />
-        </div>
-        <div class="form-field">
-          <label class="field-label" for="df-email">
-            <span>Email</span>
-            ${
-              !lead.email
-                ? `<a href="${escAttr(googleEmailUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-size:11px;">Search Google</a>`
-                : ''
-            }
-          </label>
-          <input class="input" id="df-email" type="email" value="${escAttr(lead.email)}" placeholder="contact@example.com" />
-        </div>
-        <div class="form-field">
-          <label class="field-label" for="df-area">Area / Town</label>
-          <input class="input" id="df-area" value="${escAttr(lead.area)}" />
-        </div>
-        <div class="form-field">
-          <label class="field-label" for="df-nextFollowUpAt">Next Follow-Up</label>
-          <input class="input" id="df-nextFollowUpAt" type="datetime-local" value="${escAttr(toLocalDatetimeValue(lead.nextFollowUpAt))}" />
-        </div>
-        <div class="form-field full">
-          <label class="field-label" for="df-address">Address</label>
-          <input class="input" id="df-address" value="${escAttr(lead.address)}" />
-        </div>
-        <div class="form-field full">
-          <label class="field-label" for="df-notes">Notes</label>
-          <textarea class="textarea" id="df-notes" placeholder="Call notes, objections, next steps...">${esc(lead.notes)}</textarea>
-        </div>
-      </div>
-
-      <details style="margin-top:14px; border:1px solid var(--border); border-radius:8px; padding:10px 12px;">
-        <summary style="cursor:pointer; font-size:12.5px; font-weight:600; color:var(--text-secondary);">
-          Advanced Fields & Offline Export (.vcf / .ics)
-        </summary>
-        <div class="form-grid" style="margin-top:10px;">
-          <div class="form-field">
-            <label class="field-label" for="df-source">Source</label>
-            <select class="select" id="df-source">
-              ${LEAD_SOURCES.map(
-                (src) =>
-                  `<option value="${escAttr(src)}" ${lead.source === src ? 'selected' : ''}>${esc(src)}</option>`,
-              ).join('')}
-            </select>
-          </div>
-          <div class="form-field">
-            <label class="field-label" for="df-lastContact">Last Contact</label>
-            <input class="input" id="df-lastContact" type="datetime-local" value="${escAttr(toLocalDatetimeValue(lead.lastContact))}" />
-          </div>
-          <div class="form-field">
-            <label class="field-label" for="df-lat">Latitude</label>
-            <input class="input" id="df-lat" type="number" step="any" value="${escAttr(lead.lat ?? '')}" />
-          </div>
-          <div class="form-field">
-            <label class="field-label" for="df-lng">Longitude</label>
-            <input class="input" id="df-lng" type="number" step="any" value="${escAttr(lead.lng ?? '')}" />
-          </div>
-          <div class="form-field">
-            <label class="field-label" for="df-website">Website</label>
-            <input class="input" id="df-website" value="${escAttr(lead.website)}" placeholder="https://..." />
-          </div>
-          <div class="form-field">
-            <label class="field-label" for="df-mapsUrl">Google Maps URL</label>
-            <input class="input" id="df-mapsUrl" value="${escAttr(lead.mapsUrl)}" />
-          </div>
-        </div>
-
-        <div class="row-actions" style="margin-top:12px;">
-          <button type="button" class="btn btn-secondary btn-xs" id="drawer-vcf">${iconSvg('vcard', 12)} Save .vcf</button>
-          <button type="button" class="btn btn-secondary btn-xs" id="drawer-ics-toggle">${iconSvg('calendar', 12)} Add .ics</button>
-        </div>
-
-        <div id="drawer-ics-box" style="display:none; margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-subtle);">
-          <div class="form-grid">
-            <div class="form-field">
-              <label class="field-label" for="ics-start">Date & Time</label>
-              <input class="input" type="datetime-local" id="ics-start" value="${escAttr(defaultApptVal)}" />
-            </div>
-            <div class="form-field">
-              <label class="field-label" for="ics-dur">Duration</label>
-              <select class="select" id="ics-dur">
-                <option value="20">20 mins</option>
-                <option value="30" selected>30 mins</option>
-                <option value="45">45 mins</option>
-                <option value="60">60 mins</option>
-              </select>
-            </div>
-          </div>
-          <button type="button" class="btn btn-primary btn-xs" id="drawer-ics-download" style="margin-top:8px;">
-            Download .ics
-          </button>
-        </div>
-      </details>
-
-      <div class="row-actions" style="margin-top:14px;">
-        <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
-        <button type="button" class="btn btn-danger btn-sm" id="drawer-delete">${iconSvg('trash', 14)} Delete Lead</button>
-      </div>
-    </form>
-  `;
+  bindDrawerEvents(drawerEl, lead, handlers);
 }
 
 function bindDrawerEvents(
@@ -414,6 +174,58 @@ function bindDrawerEvents(
   drawerEl.querySelector('#drawer-close')?.addEventListener('click', handlers.onClose);
   drawerEl.querySelector('#drawer-prev')?.addEventListener('click', handlers.onPrevLead);
   drawerEl.querySelector('#drawer-next')?.addEventListener('click', handlers.onNextLead);
+  drawerEl.querySelector('#drawer-mobile-next')?.addEventListener('click', handlers.onNextLead);
+
+  drawerEl.querySelector('#drawer-walkins')?.addEventListener('click', () => {
+    handlers.onFindNearbyWalkIns(lead);
+  });
+
+  drawerEl.querySelector('#drawer-dnc-toggle')?.addEventListener('click', () => {
+    void handlers.onToggleDnc(lead.id, !lead.doNotCall);
+  });
+
+  drawerEl.querySelector('#drawer-paste-enrich')?.addEventListener('click', async () => {
+    try {
+      const clip = await navigator.clipboard?.readText();
+      if (!clip || !clip.trim()) {
+        showToast('Clipboard is empty - copy a Google Maps listing first');
+        return;
+      }
+      const parsed = parseSmartPaste(clip);
+      const patch: Partial<Omit<Lead, 'id' | 'createdAt'>> = {};
+      if (!lead.phone && parsed.phone) patch.phone = parsed.phone;
+      if (!lead.email && parsed.email) patch.email = parsed.email;
+      if (!lead.address && parsed.address) patch.address = parsed.address;
+      if (!lead.area && parsed.area) patch.area = parsed.area;
+      if (!lead.website && parsed.website) patch.website = parsed.website;
+      if (Object.keys(patch).length === 0) {
+        showToast('No new blank fields found in clipboard');
+        return;
+      }
+      await handlers.onSave(lead.id, patch);
+      showToast(`Enriched ${Object.keys(patch).join(', ')} from clipboard`);
+    } catch {
+      showToast('Clipboard access blocked - use Smart Paste tab instead');
+    }
+  });
+
+  drawerEl.querySelectorAll<HTMLButtonElement>('[data-drawer-obj]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.drawerObj;
+      const obj = QUICK_OBJECTIONS.find((o) => o.id === id);
+      const box = drawerEl.querySelector<HTMLElement>('#drawer-obj-box');
+      if (!obj || !box) return;
+      const wasActive = btn.classList.contains('active');
+      drawerEl.querySelectorAll('[data-drawer-obj]').forEach((b) => b.classList.remove('active'));
+      if (wasActive) {
+        box.style.display = 'none';
+      } else {
+        btn.classList.add('active');
+        box.textContent = obj.rebuttal;
+        box.style.display = 'block';
+      }
+    });
+  });
 
   drawerEl.querySelectorAll<HTMLButtonElement>('[data-drawer-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -511,27 +323,4 @@ function bindDrawerEvents(
       notes: val('df-notes'),
     });
   });
-}
-
-function renderScriptBlock(title: string, content: string, key: string): string {
-  return `
-    <div style="margin-bottom:12px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
-        <span style="font-size:12px; font-weight:600; color:var(--text-secondary);">${esc(title)}</span>
-        <button type="button" class="btn btn-secondary btn-xs" data-copy-script="${escAttr(content)}" data-script-key="${escAttr(key)}">
-          ${iconSvg('copy', 12)} Copy
-        </button>
-      </div>
-      <div class="script-box">${esc(content)}</div>
-    </div>
-  `;
-}
-
-function toLocalDatetimeValue(iso: string | null): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
 }

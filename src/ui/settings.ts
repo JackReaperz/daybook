@@ -8,6 +8,10 @@ export interface SettingsHandlers {
   onImportJson: () => void;
   onExportCsv: () => void;
   onOpenCsvImport: () => void;
+  onExportPlaybookPack: () => void;
+  onExportTerritoryPack: () => void;
+  onImportLeaderPack: () => void;
+  onWipeLocalData: () => Promise<void>;
 }
 
 export function renderSettings(
@@ -16,8 +20,12 @@ export function renderSettings(
   leadCount: number,
   handlers: SettingsHandlers,
 ): void {
+  const lastBackup = settings.lastBackupAt
+    ? new Date(settings.lastBackupAt).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })
+    : 'Never';
+
   container.innerHTML = `
-    <div style="max-width:720px; display:flex; flex-direction:column; gap:16px;">
+    <div style="max-width:740px; display:flex; flex-direction:column; gap:16px;">
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">Advisor Profile (Stored Locally Only)</h2>
@@ -38,6 +46,10 @@ export function renderSettings(
               <input class="input" id="set-agency" value="${escAttr(settings.agencyName)}" placeholder="Great Eastern Takaful" />
             </div>
             <div class="form-field">
+              <label class="field-label" for="set-daily-goal">Daily Call Habit Goal</label>
+              <input class="input" id="set-daily-goal" type="number" min="1" max="200" value="${escAttr(settings.dailyCallGoal)}" />
+            </div>
+            <div class="form-field">
               <label class="field-label" for="set-goal">Weekly Appointment Goal</label>
               <input class="input" id="set-goal" type="number" min="1" max="100" value="${escAttr(settings.weeklyGoal)}" />
             </div>
@@ -51,11 +63,11 @@ export function renderSettings(
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">PC-to-Phone Portability & Data Backup</h2>
-          <span class="muted">${esc(leadCount)} leads stored locally</span>
+          <span class="muted">${esc(leadCount)} leads · Last backup: ${esc(lastBackup)}</span>
         </div>
         <div class="panel-body">
           <p class="muted" style="margin-bottom:12px;">
-            Export a JSON backup to transfer your entire pipeline, scripts, and settings between PC and phone in seconds. Importing merges cleanly without duplicating existing leads.
+            Export a full JSON backup to transfer your pipeline, scripts, and settings between PC and phone in seconds. Importing merges cleanly without duplicating existing leads.
           </p>
           <div class="row-actions">
             <button class="btn btn-primary btn-sm" id="set-export-json">${iconSvg('download', 14)} Export JSON Backup</button>
@@ -65,6 +77,33 @@ export function renderSettings(
           </div>
         </div>
       </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Agency Leader Packs (Share with Team)</h2>
+          <span class="muted">Zero personal notes leaked</span>
+        </div>
+        <div class="panel-body">
+          <p class="muted" style="margin-bottom:12px;">
+            Share your Malaysian call playbooks (scripts only) or a sanitized territory lead list (stages reset to Cold, DNC and notes stripped) so new agents can start calling on Day 1.
+          </p>
+          <div class="row-actions">
+            <button class="btn btn-secondary btn-sm" id="set-export-playbooks">${iconSvg('download', 14)} Export Playbook Pack</button>
+            <button class="btn btn-secondary btn-sm" id="set-export-territory">${iconSvg('download', 14)} Export Territory Pack</button>
+            <button class="btn btn-primary btn-sm" id="set-import-pack">${iconSvg('upload', 14)} Import Team Pack</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="border-color: var(--danger);">
+        <div class="panel-head">
+          <h2 class="panel-title" style="color: var(--danger);">PDPA Privacy & Shared PC Wipe</h2>
+        </div>
+        <div class="panel-body" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <p class="muted">Using a shared agency computer? Wipe all local leads, sweep history, and advisor settings immediately.</p>
+          <button class="btn btn-danger btn-sm" id="set-wipe-all">${iconSvg('trash', 14)} Wipe Local Data</button>
+        </div>
+      </section>
     </div>
   `;
 
@@ -72,7 +111,8 @@ export function renderSettings(
     e.preventDefault();
     const val = (id: string) =>
       container.querySelector<HTMLInputElement>(`#${id}`)?.value.trim() ?? '';
-    const goal = Math.max(1, Math.min(100, Number(val('set-goal')) || 5));
+    const weeklyGoal = Math.max(1, Math.min(100, Number(val('set-goal')) || 5));
+    const dailyCallGoal = Math.max(1, Math.min(200, Number(val('set-daily-goal')) || 10));
 
     void handlers.onSaveSettings({
       ...settings,
@@ -80,7 +120,8 @@ export function renderSettings(
       advisorName: val('set-name'),
       advisorPhone: val('set-phone'),
       agencyName: val('set-agency') || 'Great Eastern Takaful',
-      weeklyGoal: goal,
+      weeklyGoal,
+      dailyCallGoal,
     });
   });
 
@@ -90,4 +131,12 @@ export function renderSettings(
   container.querySelector('#set-import-json')?.addEventListener('click', handlers.onImportJson);
   container.querySelector('#set-export-csv')?.addEventListener('click', handlers.onExportCsv);
   container.querySelector('#set-import-csv')?.addEventListener('click', handlers.onOpenCsvImport);
+  container.querySelector('#set-export-playbooks')?.addEventListener('click', handlers.onExportPlaybookPack);
+  container.querySelector('#set-export-territory')?.addEventListener('click', handlers.onExportTerritoryPack);
+  container.querySelector('#set-import-pack')?.addEventListener('click', handlers.onImportLeaderPack);
+  container.querySelector('#set-wipe-all')?.addEventListener('click', () => {
+    if (window.confirm('Permanently wipe ALL local leads, settings, and sweep history from this browser?')) {
+      void handlers.onWipeLocalData();
+    }
+  });
 }

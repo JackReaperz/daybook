@@ -10,6 +10,27 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '3.2.0',
+    date: '2026-12-30',
+    title: 'Power-Hour Sprint, Leader Scorecard & Compliance Guard',
+    added: [
+      'Power-Hour 10-Call Sprint Mode: Launch a distraction-free sprint from Dashboard that locks to 1 phone-ready lead at a time with live progress, 1-tap No Answer -> Intro WhatsApp, live objection chips, and auto-advance.',
+      'Daily Call Habit Ring & Calling Streak: Track daily dials against your goal alongside a multi-day calling streak on the Dashboard.',
+      '1-Tap WhatsApp Leader Scorecard: Copy a clean daily/weekly activity report (Calls Today, 7-Day Calls, PICs Reached, WA Sent, Appointments vs Goal, Streak) ready to paste into your agency WhatsApp group.',
+      'Agency Leader Packs: Export Playbook-Only Packs (scripts with zero personal leads) or sanitized Territory Packs (stages reset to Cold, notes/DNC stripped) so new agents can start calling on Day 1.',
+      '1-Click Paste & Enrich in Drawer: Copy any Google Maps listing and tap Paste & Enrich inside the Lead Drawer to auto-fill missing phone, email, address, area, and website in 2 seconds.',
+      'Live Mid-Call Objection Chips & SSM/Director OSINT: Tap common Malaysian objections ("Dah ada", "Tak ada masa", "Hantar WhatsApp dulu", "Bajet ketat") mid-call for instant BM/EN rebuttals, plus 1-click Sdn Bhd / Director lookup.',
+      'Territory Sweep History & Nearby Walk-Ins (1 km): Remembers towns you already swept on the map, and lets you jump from any geocoded lead to find neighbours within 1 km.',
+      'PDPA Do-Not-Call (DNC) Lock & Shared-PC Wipe: Permanently lock opted-out leads (disables Call/WA and keeps them out of queues and territory exports), plus a 1-click Wipe Local Data button in Settings.',
+    ],
+    qol: [
+      'Mobile Sticky Call Bar: Keeps Call, WhatsApp, and Next pinned in thumb reach inside the mobile Lead Drawer.',
+      'Gentle Backup Reminder: Reminds you to export a JSON backup when you have 10+ leads without a backup in 7 days.',
+    ],
+    underTheHood:
+      'Upgraded Dexie to schema v3 (adds doNotCall, dailyCallGoal, lastBackupAt, and TerritorySweep history) with full Wave 2 unit and integration test coverage.',
+  },
+  {
     version: '3.1.0',
     date: '2026-12-30',
     title: 'Call-First Cockpit & Zero-Flicker Map',

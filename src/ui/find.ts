@@ -1,6 +1,6 @@
 import type { NewLeadInput } from '../services/leads';
 import { KL_DEFAULT_CENTER, type OsmLeadCandidate } from '../services/overpass';
-import type { CategoryKey, Lead } from '../types';
+import type { CategoryKey, Lead, TerritorySweep } from '../types';
 import { destroyFindMap, invalidateFindMapSize, renderOsmTab, runOsmSearch } from './find-map';
 import { renderSmartPasteTab } from './find-smart-paste';
 import { iconSvg } from './icons';
@@ -18,6 +18,7 @@ export interface FindState {
   isSearching: boolean;
   statusMessage: string;
   results: OsmLeadCandidate[];
+  recentSweeps: TerritorySweep[];
   smartPasteRaw: string;
   smartPasteDraft: NewLeadInput | null;
 }
@@ -42,6 +43,7 @@ export function createInitialFindState(): FindState {
     isSearching: false,
     statusMessage: '',
     results: [],
+    recentSweeps: [],
     smartPasteRaw: '',
     smartPasteDraft: null,
   };

@@ -1,10 +1,11 @@
 import type * as LeafletNS from 'leaflet';
 import { BUSINESS_CATEGORIES, CATEGORY_MAP } from '../data';
+import { db } from '../db';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { findDuplicate } from '../services/dedupe';
 import { lookupMalaysiaTown, searchOverpassLeads } from '../services/overpass';
 import { normalizeMyPhone } from '../services/phone';
-import type { CategoryKey, Lead } from '../types';
+import type { CategoryKey, Lead, TerritorySweep } from '../types';
 import type { FindHandlers, FindState } from './find';
 import { iconSvg } from './icons';
 import { showToast } from './toast';
@@ -63,6 +64,18 @@ export async function runOsmSearch(
     );
     state.results = res.leads;
     state.statusMessage = `Found ${res.leads.length} places.`;
+    const sweep: TerritorySweep = {
+      id: `sweep-${Date.now()}`,
+      areaLabel: state.areaLabel || 'Malaysia',
+      categories: [...state.selectedCategories],
+      lat: state.lat,
+      lng: state.lng,
+      radiusMeters: state.radiusMeters,
+      resultCount: res.leads.length,
+      sweptAt: new Date().toISOString(),
+    };
+    await db.sweeps.put(sweep).catch(() => undefined);
+    state.recentSweeps = [sweep, ...state.recentSweeps].slice(0, 6);
     showToast(state.statusMessage);
   } catch (err) {
     state.statusMessage = `Overpass error: ${err instanceof Error ? err.message : 'timeout'}. Try 3 km.`;
@@ -134,6 +147,7 @@ function updateControlsAndResults(
 
     <div class="find-toolbar">
       <select class="select" id="osm-radius" style="width:96px;">
+        <option value="1000" ${state.radiusMeters === 1000 ? 'selected' : ''}>1 km</option>
         <option value="3000" ${state.radiusMeters === 3000 ? 'selected' : ''}>3 km</option>
         <option value="5000" ${state.radiusMeters === 5000 ? 'selected' : ''}>5 km</option>
         <option value="10000" ${state.radiusMeters === 10000 ? 'selected' : ''}>10 km</option>
@@ -173,6 +187,22 @@ function updateControlsAndResults(
           : ''
       }
     </div>
+    ${
+      state.recentSweeps.length > 0
+        ? `<div class="pill-group" style="margin-top:2px;">
+            ${state.recentSweeps
+              .slice(0, 4)
+              .map(
+                (sw) => `
+                <button type="button" class="pill" data-sweep-id="${escAttr(sw.id)}" title="Jump back to this swept territory">
+                  ${esc(sw.areaLabel)} (${esc(sw.resultCount)})
+                </button>
+              `,
+              )
+              .join('')}
+          </div>`
+        : ''
+    }
   `;
 
   if (captionSlot) {
@@ -290,6 +320,20 @@ function updateControlsAndResults(
   controlsSlot.querySelector('#osm-add-all-btn')?.addEventListener('click', async () => {
     const res = await handlers.onBulkAddLeads(visibleResults);
     showToast(`Added ${res.added} new leads (${res.skipped} duplicates skipped)`);
+  });
+
+  controlsSlot.querySelectorAll<HTMLButtonElement>('[data-sweep-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sw = state.recentSweeps.find((s) => s.id === btn.dataset.sweepId);
+      if (!sw) return;
+      state.lat = sw.lat;
+      state.lng = sw.lng;
+      state.areaLabel = sw.areaLabel;
+      state.radiusMeters = sw.radiusMeters;
+      state.selectedCategories = [...sw.categories];
+      activeMap?.setView([sw.lat, sw.lng], sw.radiusMeters <= 1000 ? 15 : 13);
+      rerenderSoft();
+    });
   });
 
   resultsSlot.querySelectorAll<HTMLElement>('[data-osm-card]').forEach((card) => {

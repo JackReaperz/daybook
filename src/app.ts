@@ -1,12 +1,13 @@
 import { BUSINESS_CATEGORIES, DEFAULT_TEMPLATES } from './data';
 import { db, ensureSeedData, getAdvisorSettings } from './db';
 import {
-  buildBackupBundle,
-  importAndMergeBackup,
-  serializeBackup,
-} from './services/backup';
-import { exportLeadsToCsv } from './services/csv';
-import { triggerFileDownload } from './services/exports';
+  exportCsvLeadsFile,
+  exportJsonBackupFile,
+  exportPlaybookPackFile,
+  exportTerritoryPackFile,
+  handleJsonBackupFileInput,
+  handleLeaderPackFileInput,
+} from './services/io-actions';
 import {
   addLeadWithDedupe,
   bulkDeleteLeads,
@@ -15,10 +16,12 @@ import {
   deleteLead,
   listLeads,
   logCallOutcome,
+  toggleDoNotCall,
   togglePrepQuestion,
   updateLead,
   updateLeadStage,
 } from './services/leads';
+import { wipeAllLocalData } from './services/packs';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
 import { renderDashboard } from './ui/dashboard';
 import { renderLeadDrawer, type DrawerTab } from './ui/drawer';
@@ -34,6 +37,7 @@ import { openAddLeadModal, openCsvImportModal, openPatchNotesModal } from './ui/
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
+import { openPowerHourSprint } from './ui/sprint';
 import { renderTemplates, type TemplateTab } from './ui/templates';
 import { showToast } from './ui/toast';
 
@@ -95,18 +99,26 @@ export class LeadMachineApp {
   }
 
   private async refreshData(): Promise<void> {
-    const [leads, templates, settings] = await Promise.all([
+    const [leads, templates, settings, sweeps] = await Promise.all([
       listLeads(db),
       db.templates.toArray(),
       getAdvisorSettings(db),
+      db.sweeps.orderBy('sweptAt').reverse().limit(6).toArray().catch(() => []),
     ]);
     this.leads = leads;
     this.templates = templates;
     this.settings = settings;
+    this.findState.recentSweeps = sweeps;
   }
 
   private applyTheme(): void {
     document.documentElement.dataset.theme = this.settings.theme;
+  }
+
+  private rerenderAll(): void {
+    this.renderShell();
+    this.renderCurrentPage();
+    this.renderDrawer();
   }
 
   private renderShell(): void {
@@ -129,9 +141,7 @@ export class LeadMachineApp {
 
     this.root.querySelector('#btn-collapse')?.addEventListener('click', () => {
       this.sidebarCollapsed = !this.sidebarCollapsed;
-      this.renderShell();
-      this.renderCurrentPage();
-      this.renderDrawer();
+      this.rerenderAll();
       invalidateFindMapSize();
     });
 
@@ -140,9 +150,7 @@ export class LeadMachineApp {
       this.settings = { ...this.settings, theme: nextTheme };
       await db.settings.put(this.settings);
       this.applyTheme();
-      this.renderShell();
-      this.renderCurrentPage();
-      this.renderDrawer();
+      this.rerenderAll();
     });
 
     this.root.querySelector('#top-settings-mobile')?.addEventListener('click', () => {
@@ -172,30 +180,29 @@ export class LeadMachineApp {
     jsonInput?.addEventListener('change', async () => {
       const file = jsonInput.files?.[0];
       if (!file) return;
-      try {
-        const text = await file.text();
-        const res = await importAndMergeBackup(text, db);
+      await handleJsonBackupFileInput(file, async () => {
         await this.refreshData();
         this.applyTheme();
-        this.renderShell();
-        this.renderCurrentPage();
-        this.renderDrawer();
-        showToast(
-          `Backup merged: +${res.added} added, ${res.updated} updated, ${res.skipped} skipped`,
-        );
-      } catch (err) {
-        showToast(`Invalid backup file: ${err instanceof Error ? err.message : 'parse error'}`);
-      } finally {
-        jsonInput.value = '';
-      }
+        this.rerenderAll();
+      });
+      jsonInput.value = '';
+    });
+
+    const packInput = this.root.querySelector<HTMLInputElement>('#pack-import-input');
+    packInput?.addEventListener('change', async () => {
+      const file = packInput.files?.[0];
+      if (!file) return;
+      await handleLeaderPackFileInput(file, async () => {
+        await this.refreshData();
+        this.rerenderAll();
+      });
+      packInput.value = '';
     });
   }
 
   private navigate(page: PageKey): void {
     this.page = page;
-    this.renderShell();
-    this.renderCurrentPage();
-    this.renderDrawer();
+    this.rerenderAll();
   }
 
   private renderCurrentPage(): void {
@@ -230,6 +237,26 @@ export class LeadMachineApp {
           this.navigate('find');
           void runOsmSearch(this.findState, () => this.renderCurrentPage());
         },
+        onStartSprint: () => {
+          const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
+          if (!backdrop) return;
+          openPowerHourSprint(backdrop, {
+            leads: this.leads,
+            templates: this.templates,
+            settings: this.settings,
+            targetCalls: this.settings.dailyCallGoal,
+            onLogOutcome: async (leadId, outcome) => {
+              await logCallOutcome(leadId, outcome, { database: db });
+              await this.refreshData();
+            },
+            onComplete: () => {
+              this.renderShell();
+              this.renderCurrentPage();
+              this.renderDrawer();
+            },
+          });
+        },
+        onExportBackup: () => this.handleExportJson(),
       });
       return;
     }
@@ -307,7 +334,7 @@ export class LeadMachineApp {
           this.pipelineState.checkedIds.clear();
           this.renderCurrentPage();
         },
-        onExportCsv: () => this.handleExportCsv(),
+        onExportCsv: () => exportCsvLeadsFile(this.leads),
         onOpenCsvImport: () => this.openCsvImport(),
         onOpenAddLead: () => this.openAddLead(),
       });
@@ -375,8 +402,23 @@ export class LeadMachineApp {
         },
         onExportJson: () => this.handleExportJson(),
         onImportJson: () => this.root.querySelector<HTMLInputElement>('#json-import-input')?.click(),
-        onExportCsv: () => this.handleExportCsv(),
+        onExportCsv: () => exportCsvLeadsFile(this.leads),
         onOpenCsvImport: () => this.openCsvImport(),
+        onExportPlaybookPack: () => exportPlaybookPackFile(this.templates),
+        onExportTerritoryPack: () => exportTerritoryPackFile(this.leads, this.findState.areaLabel),
+        onImportLeaderPack: () => {
+          this.root.querySelector<HTMLInputElement>('#pack-import-input')?.click();
+        },
+        onWipeLocalData: async () => {
+          await wipeAllLocalData(db);
+          this.selectedLeadId = null;
+          await this.refreshData();
+          this.applyTheme();
+          this.renderShell();
+          this.renderCurrentPage();
+          this.renderDrawer();
+          showToast('All local data wiped');
+        },
       });
       return;
     }
@@ -475,6 +517,25 @@ export class LeadMachineApp {
         await this.refreshData();
         this.renderDrawer();
       },
+      onToggleDnc: async (id, doNotCall) => {
+        await toggleDoNotCall(id, doNotCall, db);
+        await this.refreshData();
+        this.renderShell();
+        this.renderCurrentPage();
+        this.renderDrawer();
+        showToast(doNotCall ? 'Lead locked as Do-Not-Call (DNC)' : 'DNC lock removed');
+      },
+      onFindNearbyWalkIns: (lead) => {
+        if (lead.lat === null || lead.lng === null) return;
+        this.findState.lat = lead.lat;
+        this.findState.lng = lead.lng;
+        this.findState.areaLabel = lead.area || lead.businessName;
+        this.findState.radiusMeters = 1000;
+        this.findState.activeTab = 'osm';
+        this.selectedLeadId = null;
+        this.navigate('find');
+        void runOsmSearch(this.findState, () => this.renderCurrentPage());
+      },
       onDelete: async (id) => {
         await deleteLead(id, db);
         this.selectedLeadId = null;
@@ -533,17 +594,6 @@ export class LeadMachineApp {
   }
 
   private async handleExportJson(): Promise<void> {
-    const bundle = await buildBackupBundle(db);
-    const json = serializeBackup(bundle);
-    const date = new Date().toISOString().slice(0, 10);
-    triggerFileDownload(json, `lead-machine-backup-${date}.json`, 'application/json;charset=utf-8');
-    showToast(`Exported ${bundle.leads.length} leads to JSON`);
-  }
-
-  private handleExportCsv(): void {
-    const csv = exportLeadsToCsv(this.leads);
-    const date = new Date().toISOString().slice(0, 10);
-    triggerFileDownload(csv, `lead-machine-leads-${date}.csv`, 'text/csv;charset=utf-8');
-    showToast(`Exported ${this.leads.length} leads to CSV`);
+    this.settings = await exportJsonBackupFile(this.settings);
   }
 }

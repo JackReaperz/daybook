@@ -69,6 +69,7 @@ export function createLeadRecord(input: NewLeadInput): Lead {
     callCount: 0,
     callLog: [],
     usedPrepQuestions: [],
+    doNotCall: false,
     createdAt: new Date().toISOString(),
     dedupeKey: buildDedupeKey(businessName, area),
   };
@@ -217,6 +218,22 @@ export async function logCallOutcome(
       nextFollowUpAt,
       callCount: (existing.callCount ?? 0) + 1,
       callLog: nextLog,
+    },
+    database,
+  );
+}
+
+export async function toggleDoNotCall(
+  id: string,
+  doNotCall: boolean,
+  database: LeadMachineDB = db,
+): Promise<Lead | null> {
+  return updateLead(
+    id,
+    {
+      doNotCall,
+      stage: doNotCall ? 'dead' : 'cold',
+      nextFollowUpAt: null,
     },
     database,
   );

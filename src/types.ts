@@ -55,8 +55,20 @@ export interface Lead {
   callCount: number;
   callLog: CallLogEntry[];
   usedPrepQuestions: number[];
+  doNotCall: boolean;
   createdAt: string;
   dedupeKey: string;
+}
+
+export interface TerritorySweep {
+  id: string;
+  areaLabel: string;
+  categories: CategoryKey[];
+  lat: number;
+  lng: number;
+  radiusMeters: number;
+  resultCount: number;
+  sweptAt: string;
 }
 
 export interface AdvisorSettings {
@@ -65,6 +77,8 @@ export interface AdvisorSettings {
   advisorPhone: string;
   agencyName: string;
   weeklyGoal: number;
+  dailyCallGoal: number;
+  lastBackupAt: string | null;
   theme: 'light' | 'dark';
 }
 

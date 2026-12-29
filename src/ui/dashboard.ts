@@ -1,8 +1,10 @@
 import { CATEGORY_MAP, PIPELINE_STAGES, STAGE_MAP } from '../data';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
+import { computeActivityMetrics, formatWhatsAppScorecard } from '../services/reports';
 import type { AdvisorSettings, Lead } from '../types';
 import { iconSvg } from './icons';
+import { showToast } from './toast';
 
 export interface DashboardHandlers {
   focusIndex: number;
@@ -10,9 +12,12 @@ export interface DashboardHandlers {
   onSelectLead: (leadId: string) => void;
   onNavigate: (page: 'find' | 'pipeline' | 'settings') => void;
   onAutoFind: () => void;
+  onStartSprint: () => void;
+  onExportBackup: () => Promise<void>;
 }
 
 const TWO_DAYS_MS = 2 * 86_400_000;
+const SEVEN_DAYS_MS = 7 * 86_400_000;
 
 interface FocusTask {
   lead: Lead;
@@ -24,9 +29,9 @@ function buildFocusQueue(leads: Lead[]): FocusTask[] {
   const now = Date.now();
   const queue: FocusTask[] = [];
   const seen = new Set<string>();
+  const activeLeads = leads.filter((l) => !l.doNotCall);
 
-  // 1. Scheduled follow-ups due now or overdue
-  for (const lead of leads) {
+  for (const lead of activeLeads) {
     if (lead.stage === 'dead' || lead.stage === 'appt') continue;
     if (lead.nextFollowUpAt && Date.parse(lead.nextFollowUpAt) <= now) {
       queue.push({
@@ -38,8 +43,7 @@ function buildFocusQueue(leads: Lead[]): FocusTask[] {
     }
   }
 
-  // 2. Follow-up / Info sent > 2 days without explicit schedule
-  for (const lead of leads) {
+  for (const lead of activeLeads) {
     if (seen.has(lead.id)) continue;
     if (lead.stage === 'follow' || lead.stage === 'info') {
       const overdue = !lead.lastContact || now - Date.parse(lead.lastContact) > TWO_DAYS_MS;
@@ -54,8 +58,7 @@ function buildFocusQueue(leads: Lead[]): FocusTask[] {
     }
   }
 
-  // 3. PIC reached or Gatekeeper callback
-  for (const lead of leads) {
+  for (const lead of activeLeads) {
     if (seen.has(lead.id)) continue;
     if (lead.stage === 'pic' || lead.stage === 'gate') {
       queue.push({
@@ -67,8 +70,7 @@ function buildFocusQueue(leads: Lead[]): FocusTask[] {
     }
   }
 
-  // 4. Cold leads with phone ready to dial
-  for (const lead of leads) {
+  for (const lead of activeLeads) {
     if (seen.has(lead.id)) continue;
     if (lead.stage === 'cold' && lead.phone.trim()) {
       queue.push({
@@ -80,14 +82,13 @@ function buildFocusQueue(leads: Lead[]): FocusTask[] {
     }
   }
 
-  // 5. Cold leads needing phone enrichment via Google Maps
-  for (const lead of leads) {
+  for (const lead of activeLeads) {
     if (seen.has(lead.id)) continue;
     if (lead.stage === 'cold' && !lead.phone.trim()) {
       queue.push({
         lead,
         priorityLabel: 'Priority 5 · Quick Enrich (10 sec)',
-        instruction: 'Click Google Maps to grab phone/WhatsApp, paste into drawer, then call.',
+        instruction: 'Click Google Maps, copy listing, then Paste & Enrich in drawer.',
       });
       seen.add(lead.id);
     }
@@ -102,16 +103,7 @@ export function renderDashboard(
   settings: AdvisorSettings,
   handlers: DashboardHandlers,
 ): void {
-  const now = Date.now();
-  const total = leads.length;
-  const appts = leads.filter((l) => l.stage === 'appt').length;
-  const infoSent = leads.filter((l) => l.stage === 'info').length;
-  const dueLeads = leads.filter((l) => {
-    if (l.stage === 'cold' || l.stage === 'appt' || l.stage === 'dead') return false;
-    if (!l.lastContact) return true;
-    return now - Date.parse(l.lastContact) > TWO_DAYS_MS;
-  });
-
+  const metrics = computeActivityMetrics(leads);
   const focusQueue = buildFocusQueue(leads);
   const currentFocus =
     focusQueue.length > 0 ? (focusQueue[handlers.focusIndex % focusQueue.length] ?? null) : null;
@@ -123,13 +115,20 @@ export function renderDashboard(
   const maxCount = Math.max(1, ...stageCounts.map((s) => s.count));
 
   const advisorMissing = !settings.advisorName.trim() || !settings.advisorPhone.trim();
+  const backupOverdue =
+    leads.length >= 10 &&
+    (!settings.lastBackupAt || Date.now() - Date.parse(settings.lastBackupAt) > SEVEN_DAYS_MS);
+  const dailyPct = Math.min(
+    100,
+    Math.round((metrics.callsToday / Math.max(1, settings.dailyCallGoal)) * 100),
+  );
 
   container.innerHTML = `
     ${renderFocusHero(currentFocus, focusQueue.length, handlers.focusIndex)}
 
     ${
       advisorMissing
-        ? `<div class="panel" style="margin-bottom:16px; border-color: var(--warm);">
+        ? `<div class="panel" style="margin-bottom:14px; border-color: var(--warm);">
             <div class="panel-body" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
               <div>
                 <strong>Set your Advisor Profile</strong>
@@ -141,26 +140,47 @@ export function renderDashboard(
         : ''
     }
 
+    ${
+      backupOverdue
+        ? `<div class="panel" style="margin-bottom:14px;">
+            <div class="panel-body" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+              <div>
+                <strong>Backup Reminder</strong>
+                <div class="muted">You have ${esc(leads.length)} local leads without a recent JSON backup.</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="dash-backup-now">${iconSvg('download', 14)} Export JSON Backup</button>
+            </div>
+          </div>`
+        : ''
+    }
+
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Total Leads</div>
-        <div class="kpi-value">${esc(total)}</div>
-        <div class="kpi-sub">in local Dexie DB</div>
+        <div class="kpi-label">Today's Calls</div>
+        <div class="kpi-value" style="color: var(--accent);">${esc(metrics.callsToday)} / ${esc(settings.dailyCallGoal)}</div>
+        <div class="progress-track" style="margin-top:8px;">
+          <div class="progress-fill" style="width:${dailyPct}%;"></div>
+        </div>
+        <div class="kpi-sub">${esc(metrics.streakDays)}-day calling streak</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Action Queue</div>
         <div class="kpi-value" style="color: var(--warm);">${esc(focusQueue.length)}</div>
-        <div class="kpi-sub">${esc(dueLeads.length)} follow-ups due</div>
+        <div class="kpi-sub">${esc(leads.length)} total leads stored</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Info Sent</div>
-        <div class="kpi-value" style="color: var(--accent);">${esc(infoSent)}</div>
-        <div class="kpi-sub">awaiting prospect reply</div>
+        <div class="kpi-label">7-Day Activity</div>
+        <div class="kpi-value">${esc(metrics.callsThisWeek)}</div>
+        <div class="kpi-sub">${esc(metrics.picsReachedWeek)} PICs · ${esc(metrics.infoSentWeek)} WA sent</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Appointments</div>
-        <div class="kpi-value" style="color: var(--success);">${esc(appts)} / ${esc(settings.weeklyGoal)}</div>
-        <div class="kpi-sub">weekly target progress</div>
+        <div class="kpi-value" style="color: var(--success);">${esc(metrics.totalAppts)} / ${esc(settings.weeklyGoal)}</div>
+        <div class="kpi-sub">
+          <button type="button" class="btn btn-secondary btn-xs" id="dash-copy-scorecard" style="margin-top:4px;">
+            ${iconSvg('copy', 12)} Copy WA Scorecard
+          </button>
+        </div>
       </div>
     </div>
 
@@ -193,7 +213,7 @@ export function renderDashboard(
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">Up Next Queue</h2>
-          <span class="muted">${esc(focusQueue.length)} ready</span>
+          <button class="btn btn-primary btn-xs" id="dash-start-sprint">${iconSvg('phone', 12)} 10-Call Sprint</button>
         </div>
         <div>
           ${
@@ -241,6 +261,19 @@ export function renderDashboard(
   container.querySelector('#focus-skip-btn')?.addEventListener('click', handlers.onSkipFocus);
   container.querySelector('#dash-auto-find')?.addEventListener('click', handlers.onAutoFind);
   container.querySelector('#dash-auto-find-empty')?.addEventListener('click', handlers.onAutoFind);
+  container.querySelector('#dash-start-sprint')?.addEventListener('click', handlers.onStartSprint);
+  container.querySelector('#hero-start-sprint')?.addEventListener('click', handlers.onStartSprint);
+  container.querySelector('#dash-backup-now')?.addEventListener('click', () => {
+    void handlers.onExportBackup();
+  });
+
+  container.querySelector('#dash-copy-scorecard')?.addEventListener('click', () => {
+    const report = formatWhatsAppScorecard(leads, settings);
+    navigator.clipboard?.writeText(report).then(
+      () => showToast('WhatsApp Activity Scorecard copied'),
+      () => showToast('Copy failed - copy manually'),
+    );
+  });
 }
 
 function renderFocusHero(
@@ -255,7 +288,7 @@ function renderFocusHero(
         <div class="focus-main">
           <div>
             <div class="focus-title">Pull your next batch of high-probability Malaysian leads</div>
-            <div class="muted">We will pick top-scoring Takaful categories around Kuala Lumpur so you can start calling in 1 click.</div>
+            <div class="muted">We will pick your highest-scoring unworked Takaful category and search OpenStreetMap in 1 click.</div>
           </div>
           <button class="btn btn-primary" id="dash-auto-find">${iconSvg('find', 16)} Auto-Find Leads</button>
         </div>
@@ -280,6 +313,7 @@ function renderFocusHero(
         </div>
         <div class="row-actions">
           <button class="btn btn-primary btn-sm" data-dash-lead="${escAttr(lead.id)}">Open Cockpit</button>
+          <button class="btn btn-secondary btn-sm" id="hero-start-sprint">${iconSvg('phone', 14)} 10-Call Sprint</button>
           ${
             norm.telHref
               ? `<a class="btn btn-secondary btn-sm" href="${escAttr(safeUrl(norm.telHref))}">${iconSvg('phone', 14)} Call</a>`
@@ -290,13 +324,13 @@ function renderFocusHero(
               ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
               : ''
           }
-          <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Google Maps</a>
+          <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Maps</a>
           ${
             totalInQueue > 1
               ? `<button class="btn btn-secondary btn-sm" id="focus-skip-btn">Skip -></button>`
               : ''
           }
-          <button class="btn btn-secondary btn-sm" id="dash-auto-find">${iconSvg('find', 14)} Find More</button>
+          <button class="btn btn-secondary btn-sm" id="dash-auto-find">${iconSvg('find', 14)} Auto-Find</button>
         </div>
       </div>
     </section>

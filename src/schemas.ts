@@ -73,6 +73,7 @@ export const LeadSchema = v.object({
   callCount: v.optional(v.number(), 0),
   callLog: v.optional(v.array(CallLogEntrySchema), []),
   usedPrepQuestions: v.optional(v.array(v.number()), []),
+  doNotCall: v.optional(v.boolean(), false),
   createdAt: v.pipe(v.string(), v.minLength(1)),
   dedupeKey: v.optional(v.string(), ''),
 });
@@ -83,6 +84,8 @@ export const AdvisorSettingsSchema = v.object({
   advisorPhone: v.optional(v.string(), ''),
   agencyName: v.optional(v.string(), 'Great Eastern Takaful'),
   weeklyGoal: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100)), 5),
+  dailyCallGoal: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(200)), 10),
+  lastBackupAt: v.optional(v.nullable(v.string()), null),
   theme: v.optional(v.picklist(['light', 'dark']), 'light'),
 });
 

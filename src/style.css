@@ -752,6 +752,30 @@ a {
   flex-wrap: wrap;
 }
 
+.dnc-banner {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.drawer-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .drawer-mobile-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+}
+
 .drawer-head {
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);

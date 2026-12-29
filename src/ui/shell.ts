@@ -106,6 +106,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
 
       <div class="modal-backdrop" id="modal-backdrop"></div>
       <input type="file" id="json-import-input" accept=".json,application/json" style="display:none;" />
+      <input type="file" id="pack-import-input" accept=".json,application/json" style="display:none;" />
     </div>
   `;
 }
