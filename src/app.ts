@@ -19,6 +19,12 @@ import {
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
 import { renderDashboard } from './ui/dashboard';
 import { renderLeadDrawer } from './ui/drawer';
+import {
+  createInitialFindState,
+  destroyFindMap,
+  renderFindLeads,
+  type FindState,
+} from './ui/find';
 import { iconSvg } from './ui/icons';
 import { openAddLeadModal, openCsvImportModal } from './ui/modals';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
@@ -52,6 +58,7 @@ export class LeadMachineApp {
   };
   private templateKey = 'clinic';
   private templateTab: TemplateTab = 'gatekeeper';
+  private findState: FindState = createInitialFindState();
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -258,6 +265,10 @@ export class LeadMachineApp {
     const content = this.root.querySelector<HTMLElement>('#page-content');
     if (!content) return;
 
+    if (this.page !== 'find') {
+      destroyFindMap();
+    }
+
     if (this.page === 'dashboard') {
       renderDashboard(content, this.leads, this.settings, {
         onSelectLead: (id) => this.selectLead(id),
@@ -358,32 +369,34 @@ export class LeadMachineApp {
       return;
     }
 
-    // Find Leads view (CSV Import + Manual Add live in Step 2; Leaflet/Overpass + Smart Paste in Step 3)
-    content.innerHTML = `
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
-        <section class="panel">
-          <div class="panel-head"><h2 class="panel-title">CSV / Public Directory Importer</h2></div>
-          <div class="panel-body">
-            <p class="muted" style="margin-bottom:14px;">
-              Upload MOH/CKAPS public clinic lists, Foursquare OS Places extracts, or personal spreadsheets. Map columns and deduplicate automatically before saving.
-            </p>
-            <button class="btn btn-primary btn-sm" id="find-csv-btn">${iconSvg('csv', 14)} Open CSV Importer</button>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-head"><h2 class="panel-title">Add Lead Manually</h2></div>
-          <div class="panel-body">
-            <p class="muted" style="margin-bottom:14px;">
-              Quickly log a walk-in, referral, or phone inquiry with automatic Malaysian phone normalization and duplicate detection.
-            </p>
-            <button class="btn btn-secondary btn-sm" id="find-manual-btn">${iconSvg('plus', 14)} Add Lead</button>
-          </div>
-        </section>
-      </div>
-    `;
-    content.querySelector('#find-csv-btn')?.addEventListener('click', () => this.openCsvImport());
-    content.querySelector('#find-manual-btn')?.addEventListener('click', () => this.openAddLead());
+    renderFindLeads(content, this.leads, this.findState, {
+      onStateChange: () => this.renderCurrentPage(),
+      onAddSingleLead: async (input) => {
+        const res = await addLeadWithDedupe(input, { database: db });
+        if (!res.saved && res.duplicate) {
+          const allow = window.confirm(
+            `Possible duplicate of "${res.duplicate.existing.businessName}" (matched by ${res.duplicate.reason}). Save anyway?`,
+          );
+          if (!allow) return;
+          await addLeadWithDedupe(input, { allowDuplicate: true, database: db });
+        }
+        await this.refreshData();
+        this.selectedLeadId = res.lead.id;
+        this.renderShell();
+        this.renderCurrentPage();
+        this.renderDrawer();
+        showToast(`Added "${res.lead.businessName}"`);
+      },
+      onBulkAddLeads: async (inputs) => {
+        const res = await bulkImportLeads(inputs, db);
+        await this.refreshData();
+        this.renderShell();
+        this.renderCurrentPage();
+        return { added: res.added, skipped: res.skipped };
+      },
+      onOpenCsvImport: () => this.openCsvImport(),
+      onOpenAddLead: () => this.openAddLead(),
+    });
   }
 
   private renderDrawer(): void {
