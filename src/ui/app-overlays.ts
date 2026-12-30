@@ -7,6 +7,7 @@ import {
   updateLeadStage,
 } from '../services/leads';
 import { formatWhatsAppScorecard } from '../services/reports';
+import { animatePopIn, celebrateMilestone, playClickTick } from '../services/tactile';
 import type { AdvisorSettings, Lead, ScriptTemplate } from '../types';
 import { openCommandPalette } from './command-palette';
 import { openAddLeadModal, openCsvImportModal } from './modals';
@@ -14,6 +15,7 @@ import { openFieldRouteModal } from './route-modal';
 import type { PageKey } from './shell';
 import { openPowerHourSprint } from './sprint';
 import { showToast } from './toast';
+import { startGuidedTour } from './tour';
 import { openRapidEnrichTriage } from './triage';
 
 export interface OverlayContext {
@@ -44,6 +46,8 @@ export function launchSprintOverlay(ctx: OverlayContext): void {
     targetCalls: ctx.settings.dailyCallGoal,
     onLogOutcome: async (leadId, outcome, note) => {
       await logCallOutcome(leadId, outcome, { database: db, note });
+      if (outcome === 'booked') celebrateMilestone();
+      else playClickTick();
       if (note) {
         const cur = await db.leads.get(leadId);
         if (cur) {
@@ -127,6 +131,7 @@ export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
       { id: 'cmd-sprint', label: 'Start 10-Call Sprint', meta: 'Action', run: () => launchSprintOverlay(ctx) },
       { id: 'cmd-triage', label: 'Find Missing Phones', meta: 'Action', run: () => launchTriageOverlay(ctx) },
       { id: 'cmd-route', label: "Today's Field Route (Waze / Maps)", meta: 'Action', run: () => launchRouteOverlay(ctx) },
+      { id: 'cmd-tour', label: 'Take 30-Second Guided Tour', meta: 'Help', run: () => startGuidedTour() },
       { id: 'cmd-add', label: 'Add New Lead Manually', meta: 'Action', run: () => launchAddLeadOverlay(ctx) },
       {
         id: 'cmd-wa-score',
@@ -140,9 +145,42 @@ export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
       { id: 'cmd-nav-dash', label: 'Go to Dashboard', meta: 'Page', run: () => ctx.onNavigate('dashboard') },
       { id: 'cmd-nav-find', label: 'Go to Find Leads (Map)', meta: 'Page', run: () => ctx.onNavigate('find') },
       { id: 'cmd-nav-pipe', label: 'Go to Pipeline', meta: 'Page', run: () => ctx.onNavigate('pipeline') },
-      { id: 'cmd-nav-pb', label: 'Go to Playbooks & Frameworks', meta: 'Page', run: () => ctx.onNavigate('templates') },
+      { id: 'cmd-nav-pb', label: 'Go to Playbooks & Roleplay', meta: 'Page', run: () => ctx.onNavigate('templates') },
+      { id: 'cmd-nav-mom', label: 'Go to Momentum & 84-Day Heatmap', meta: 'Page', run: () => ctx.onNavigate('momentum') },
     ],
     ctx.leads,
     ctx.onSelectLead,
   );
+  animatePopIn(backdrop.querySelector<HTMLElement>('.modal-card'));
+}
+
+export function bindGlobalShortcuts(handlers: {
+  root: HTMLElement;
+  onCmdK: () => void;
+  onCloseDrawer: () => void;
+  onStepLead: (delta: 1 | -1) => void;
+}): void {
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      handlers.onCmdK();
+      return;
+    }
+    const inInput = Boolean((e.target as HTMLElement)?.closest('input, textarea, select'));
+    const backdrop = handlers.root.querySelector<HTMLElement>('#modal-backdrop');
+    if (e.key === 'Escape') {
+      if (backdrop?.classList.contains('open')) {
+        backdrop.classList.remove('open');
+        backdrop.innerHTML = '';
+        return;
+      }
+      handlers.onCloseDrawer();
+      return;
+    }
+    if (!inInput && !backdrop?.classList.contains('open')) {
+      const key = e.key.toLowerCase();
+      if (key === 'j') handlers.onStepLead(1);
+      else if (key === 'k') handlers.onStepLead(-1);
+    }
+  });
 }

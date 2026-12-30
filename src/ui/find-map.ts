@@ -13,6 +13,7 @@ import { showToast } from './toast';
 let leafletLib: typeof LeafletNS | null = null;
 let activeMap: LeafletNS.Map | null = null;
 let overlayLayer: LeafletNS.LayerGroup | null = null;
+let clusterLayer: LeafletNS.LayerGroup | null = null;
 let mountedContainer: HTMLElement | null = null;
 const activeMarkers = new Map<string, LeafletNS.CircleMarker>();
 
@@ -20,7 +21,10 @@ async function ensureLeaflet(): Promise<typeof LeafletNS> {
   if (!leafletLib) {
     await import('leaflet/dist/leaflet.css');
     const mod = await import('leaflet');
-    leafletLib = (mod.default ?? mod) as unknown as typeof LeafletNS;
+    const L = (mod.default ?? mod) as unknown as typeof LeafletNS;
+    (window as unknown as { L?: typeof LeafletNS }).L = L;
+    await import('leaflet.markercluster');
+    leafletLib = L;
   }
   return leafletLib;
 }
@@ -28,6 +32,7 @@ async function ensureLeaflet(): Promise<typeof LeafletNS> {
 export function destroyFindMap(): void {
   activeMarkers.clear();
   overlayLayer = null;
+  clusterLayer = null;
   mountedContainer = null;
   if (activeMap) {
     activeMap.remove();
@@ -377,6 +382,10 @@ async function syncLeafletLayers(
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(activeMap);
     overlayLayer = L.layerGroup().addTo(activeMap);
+    const lWithCluster = L as unknown as { markerClusterGroup?: () => LeafletNS.LayerGroup };
+    clusterLayer = lWithCluster.markerClusterGroup
+      ? lWithCluster.markerClusterGroup().addTo(activeMap)
+      : L.layerGroup().addTo(activeMap);
 
     activeMap.on('click', (evt: LeafletNS.LeafletMouseEvent) => {
       state.lat = evt.latlng.lat;
@@ -385,8 +394,9 @@ async function syncLeafletLayers(
     });
   }
 
-  if (!overlayLayer) return;
+  if (!overlayLayer || !clusterLayer) return;
   overlayLayer.clearLayers();
+  clusterLayer.clearLayers();
   activeMarkers.clear();
 
   L.circle([state.lat, state.lng], {
@@ -411,7 +421,7 @@ async function syncLeafletLayers(
     ? state.results.filter((r) => r.hasPhone)
     : state.results;
 
-  for (const item of visibleResults.slice(0, 150)) {
+  for (const item of visibleResults.slice(0, 200)) {
     if (item.lat === null || item.lng === null) continue;
     const marker = L.circleMarker([item.lat, item.lng], {
       radius: 6,
@@ -423,7 +433,7 @@ async function syncLeafletLayers(
       .bindPopup(
         `<strong>${esc(item.businessName)}</strong><br/>${esc(item.phone || 'No phone in OSM')}`,
       )
-      .addTo(overlayLayer);
+      .addTo(clusterLayer);
     activeMarkers.set(item.osmId, marker);
   }
 }

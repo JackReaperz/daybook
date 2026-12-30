@@ -10,6 +10,20 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '3.7.0',
+    date: '2026-12-30',
+    title: 'Momentum Evidence Page, Marker Clustering, Tactile Sound & 30s Tour',
+    added: [
+      'Dedicated Momentum & Evidence Page: Built for both Evidence-Stackers and Glance-and-Go agents - features an 84-day GitHub-style Proof-of-Work Heatmap, a 7-day Chart.js daily call volume chart, Longest Streak & conversion ratios, and the behavioral science behind why consistency compounds.',
+      'Clickable 7-Day Momentum Dot Strip on Dashboard: Replaces the old text footnote with a clean M-T-W-T-F-S-S dot strip that opens the full Momentum page in 1 click.',
+      'Airbnb-Style Map Clustering & Dark-Mode Map Tiles: Dense KL business pins now group cleanly into numbered clusters via leaflet.markercluster, and Dark Mode automatically harmonizes map tiles so they never blind you.',
+      'Tactile Feedback, Earned Celebrations & 5-Second Undo: Subtle muteable Web Audio micro-clicks, canvas-confetti bursts ONLY on real wins (Appointment Booked, Closed Client, or Daily Call Goal hit), Motion spring pop-ins, and a 5-second Undo button when deleting leads.',
+      'Interactive 30-Second Guided Tour (Driver.js): Click "30s Tour" on Dashboard (or via Ctrl+K) for a live spotlight walkthrough of the cockpit.',
+    ],
+    underTheHood:
+      'Integrated open-source motion, driver.js, canvas-confetti, leaflet.markercluster, and tree-shaken chart.js with Wave 6 unit tests (37/37 passing).',
+  },
+  {
     version: '3.6.0',
     date: '2026-12-30',
     title: 'Editorial SaaS Craft (Attio & Linear Design System)',

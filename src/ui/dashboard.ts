@@ -1,16 +1,21 @@
 import { CATEGORY_MAP, PIPELINE_STAGES, STAGE_MAP } from '../data';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
-import { computeActivityMetrics, formatWhatsAppScorecard } from '../services/reports';
+import {
+  buildDailyActivitySeries,
+  computeActivityMetrics,
+  formatWhatsAppScorecard,
+} from '../services/reports';
 import type { AdvisorSettings, Lead } from '../types';
 import { iconSvg } from './icons';
 import { showToast } from './toast';
+import { startGuidedTour } from './tour';
 
 export interface DashboardHandlers {
   focusIndex: number;
   onSkipFocus: () => void;
   onSelectLead: (leadId: string) => void;
-  onNavigate: (page: 'find' | 'pipeline' | 'settings') => void;
+  onNavigate: (page: 'find' | 'pipeline' | 'momentum' | 'settings') => void;
   onAutoFind: () => void;
   onStartSprint: () => void;
   onOpenRoute: () => void;
@@ -124,6 +129,7 @@ export function renderDashboard(
     100,
     Math.round((metrics.callsToday / Math.max(1, settings.dailyCallGoal)) * 100),
   );
+  const last7 = buildDailyActivitySeries(leads, 7, settings.dailyCallGoal);
 
   container.innerHTML = `
     ${renderFocusHero(currentFocus, focusQueue.length, handlers.focusIndex)}
@@ -188,7 +194,20 @@ export function renderDashboard(
         <div class="progress-track" style="margin-top:8px;">
           <div class="progress-fill" style="width:${dailyPct}%;"></div>
         </div>
-        <div class="kpi-sub">${esc(metrics.streakDays)}-day streak (Sun protected)</div>
+        <div style="margin-top:8px;">
+          <button type="button" class="week-strip" id="dash-week-strip" title="Click to open Momentum & 84-day proof-of-work heatmap">
+            ${last7
+              .map(
+                (d) => `
+                <span class="week-dot">
+                  <span class="week-dot-circle ${d.count > 0 ? 'done' : ''} ${d.isSunday ? 'sun' : ''}"></span>
+                  <span>${esc(d.dayShort)}</span>
+                </span>
+              `,
+              )
+              .join('')}
+          </button>
+        </div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Action Queue</div>
@@ -215,7 +234,10 @@ export function renderDashboard(
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">Pipeline Stages</h2>
-          <button class="btn btn-secondary btn-xs" data-dash-nav="pipeline">View All</button>
+          <div class="row-actions">
+            <button class="btn btn-secondary btn-xs" id="dash-tour-btn">${iconSvg('help', 12)} 30s Tour</button>
+            <button class="btn btn-secondary btn-xs" data-dash-nav="pipeline">View All</button>
+          </div>
         </div>
         <div class="panel-body">
           ${stageCounts
@@ -284,9 +306,16 @@ export function renderDashboard(
 
   container.querySelectorAll<HTMLElement>('[data-dash-nav]').forEach((el) => {
     el.addEventListener('click', () => {
-      const target = el.dataset.dashNav as 'find' | 'pipeline' | 'settings' | undefined;
+      const target = el.dataset.dashNav as 'find' | 'pipeline' | 'momentum' | 'settings' | undefined;
       if (target) handlers.onNavigate(target);
     });
+  });
+
+  container.querySelector('#dash-week-strip')?.addEventListener('click', () => {
+    handlers.onNavigate('momentum');
+  });
+  container.querySelector('#dash-tour-btn')?.addEventListener('click', () => {
+    startGuidedTour();
   });
 
   container.querySelector('#focus-skip-btn')?.addEventListener('click', handlers.onSkipFocus);

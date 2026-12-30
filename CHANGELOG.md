@@ -1,5 +1,18 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v3.7.0 (2026-12-30) - "Momentum Evidence Page, Marker Clustering, Tactile Sound & 30s Tour"
+
+### New & Improved
+- **Dedicated Momentum & Evidence Page:** A full proof-of-work view with an **84-day GitHub-style Activity Heatmap**, a **7-day Chart.js call volume bar chart**, Longest Streak & conversion ratios, and the behavioral psychology behind consistency (Valley of Disappointment, Evidence-Built Confidence, and Sunday Freeze).
+- **Clickable 7-Day Momentum Strip on Dashboard:** Glance-and-Go agents see their week (`M T W T F S S`) in half a second; Evidence-Stackers tap it to open the full Momentum page.
+- **Map Pin Clustering & Dark-Mode Tile Harmony:** Integrated open-source `leaflet.markercluster` to cluster dense KL/Selangor results into crisp numbered badges, plus Dark Mode tile harmonization so the map fits obsidian dark mode seamlessly.
+- **Tactile Sound, Earned Confetti & 5-Second Undo:** Added muteable Web Audio micro-clicks, `canvas-confetti` celebrations exclusively on real revenue milestones (Appointment Booked, Closed Client, Daily Goal Hit), `motion` spring pop-ins, and a 5-second **Undo** button inside delete toasts.
+- **Interactive 30-Second Guided Tour:** Powered by `driver.js`, highlighting the Focus Cockpit, 7-Day Momentum Strip, `Ctrl+K` Command Bar, Area Map, and Playbooks live on screen.
+
+*Under the Hood:* Integrated open-source `motion`, `driver.js`, `canvas-confetti`, `leaflet.markercluster`, and tree-shaken `chart.js` with Wave 6 tests.
+
+---
+
 ## Patch v3.6.0 (2026-12-30) - "Editorial SaaS Craft (Attio & Linear Design System)"
 
 ### New & Improved

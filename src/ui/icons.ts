@@ -9,6 +9,8 @@ import {
   ExternalLink,
   FileSpreadsheet,
   FileText,
+  Flame,
+  HelpCircle,
   Kanban,
   LayoutDashboard,
   List,
@@ -23,6 +25,8 @@ import {
   Upload,
   UserPlus,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide';
 
@@ -54,6 +58,10 @@ const ICONS: Record<string, IconNode> = {
   kanban: Kanban as unknown as IconNode,
   collapse: ChevronLeft as unknown as IconNode,
   expand: ChevronRight as unknown as IconNode,
+  flame: Flame as unknown as IconNode,
+  help: HelpCircle as unknown as IconNode,
+  soundOn: Volume2 as unknown as IconNode,
+  soundOff: VolumeX as unknown as IconNode,
 };
 
 export function iconSvg(name: keyof typeof ICONS, size = 16): string {

@@ -23,8 +23,11 @@ import {
   updateLeadStage,
 } from './services/leads';
 import { wipeAllLocalData } from './services/packs';
+import { computeActivityMetrics } from './services/reports';
+import { celebrateMilestone, playClickTick, toggleSoundEnabled } from './services/tactile';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
 import {
+  bindGlobalShortcuts,
   launchAddLeadOverlay,
   launchCommandPaletteOverlay,
   launchCsvImportOverlay,
@@ -44,6 +47,7 @@ import {
   type FindState,
 } from './ui/find';
 import { openPatchNotesModal } from './ui/modals';
+import { destroyMomentumChart, renderMomentumPage } from './ui/momentum';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
@@ -96,35 +100,21 @@ export class LeadMachineApp {
   private bindGlobalKeys(): void {
     if (this.escBound) return;
     this.escBound = true;
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        this.openCmdPalette();
-        return;
-      }
-      const inInput = Boolean((e.target as HTMLElement)?.closest('input, textarea, select'));
-      const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
-      if (e.key === 'Escape') {
-        if (backdrop?.classList.contains('open')) {
-          backdrop.classList.remove('open');
-          backdrop.innerHTML = '';
-          return;
-        }
-        if (this.selectedLeadId) {
-          this.selectedLeadId = null;
-          this.renderDrawer();
-          if (this.page === 'pipeline') this.renderCurrentPage();
-        }
-        return;
-      }
-      if (!inInput && !backdrop?.classList.contains('open') && this.selectedLeadId) {
+    bindGlobalShortcuts({
+      root: this.root,
+      onCmdK: () => this.openCmdPalette(),
+      onCloseDrawer: () => {
+        if (!this.selectedLeadId) return;
+        this.selectedLeadId = null;
+        this.renderDrawer();
+        if (this.page === 'pipeline') this.renderCurrentPage();
+      },
+      onStepLead: (delta) => {
+        if (!this.selectedLeadId) return;
         const idx = this.leads.findIndex((l) => l.id === this.selectedLeadId);
-        if (e.key.toLowerCase() === 'j' && idx >= 0 && idx < this.leads.length - 1) {
-          this.selectLead(this.leads[idx + 1]!.id);
-        } else if (e.key.toLowerCase() === 'k' && idx > 0) {
-          this.selectLead(this.leads[idx - 1]!.id);
-        }
-      }
+        const next = this.leads[idx + delta];
+        if (idx >= 0 && next) this.selectLead(next.id);
+      },
     });
   }
 
@@ -178,6 +168,12 @@ export class LeadMachineApp {
       this.sidebarCollapsed = !this.sidebarCollapsed;
       this.rerenderAll();
       invalidateFindMapSize();
+    });
+
+    this.root.querySelector('#top-sound')?.addEventListener('click', () => {
+      const enabled = toggleSoundEnabled();
+      this.rerenderAll();
+      showToast(enabled ? 'Tactile UI sounds enabled' : 'Tactile UI sounds muted');
     });
 
     this.root.querySelector('#top-theme')?.addEventListener('click', async () => {
@@ -247,8 +243,12 @@ export class LeadMachineApp {
     const content = this.root.querySelector<HTMLElement>('#page-content');
     if (!content) return;
 
-    if (this.page !== 'find') {
-      destroyFindMap();
+    if (this.page !== 'find') destroyFindMap();
+    if (this.page !== 'momentum') destroyMomentumChart();
+
+    if (this.page === 'momentum') {
+      renderMomentumPage(content, this.leads, this.settings, () => this.openSprint());
+      return;
     }
 
     if (this.page === 'dashboard') {
@@ -282,22 +282,10 @@ export class LeadMachineApp {
             input.setSelectionRange(q.length, q.length);
           }
         },
-        onStageFilterChange: (stage) => {
-          this.pipelineState.stageFilter = stage;
-          this.renderCurrentPage();
-        },
-        onPhoneFilterChange: (phoneFilter) => {
-          this.pipelineState.phoneFilter = phoneFilter;
-          this.renderCurrentPage();
-        },
-        onSortChange: (sortBy) => {
-          this.pipelineState.sortBy = sortBy;
-          this.renderCurrentPage();
-        },
-        onViewModeChange: (mode) => {
-          this.pipelineState.viewMode = mode;
-          this.renderCurrentPage();
-        },
+        onStageFilterChange: (stage) => { this.pipelineState.stageFilter = stage; this.renderCurrentPage(); },
+        onPhoneFilterChange: (phoneFilter) => { this.pipelineState.phoneFilter = phoneFilter; this.renderCurrentPage(); },
+        onSortChange: (sortBy) => { this.pipelineState.sortBy = sortBy; this.renderCurrentPage(); },
+        onViewModeChange: (mode) => { this.pipelineState.viewMode = mode; this.renderCurrentPage(); },
         onStageDrop: async (leadId, newStage) => {
           await updateLeadStage(leadId, newStage, db);
           await this.refreshData();
@@ -483,12 +471,21 @@ export class LeadMachineApp {
       },
       onStageChange: async (id, stage: LeadStage) => {
         await updateLeadStage(id, stage, db);
+        if (stage === 'appt' || stage === 'client') celebrateMilestone();
+        else playClickTick();
         await this.reloadAndRender();
         showToast('Stage updated');
       },
       onLogOutcome: async (id, outcome) => {
         await logCallOutcome(id, outcome, { database: db });
-        await this.reloadAndRender();
+        await this.refreshData();
+        const m = computeActivityMetrics(this.leads);
+        if (outcome === 'booked' || m.callsToday === this.settings.dailyCallGoal) {
+          celebrateMilestone();
+        } else {
+          playClickTick();
+        }
+        this.rerenderAll();
         showToast('Call outcome logged');
       },
       onTogglePrepQuestion: async (id, rank) => {
@@ -528,10 +525,19 @@ export class LeadMachineApp {
         showToast(`Referral "${name}" added`);
       },
       onDelete: async (id) => {
+        const snapshot = this.leads.find((l) => l.id === id);
         await deleteLead(id, db);
         this.selectedLeadId = null;
         await this.reloadAndRender();
-        showToast('Lead deleted');
+        showToast('Lead deleted', snapshot ? {
+          undoLabel: 'Undo',
+          onUndo: async () => {
+            await db.leads.put(snapshot);
+            this.selectedLeadId = snapshot.id;
+            await this.reloadAndRender();
+            showToast('Lead restored');
+          },
+        } : undefined);
       },
     });
     invalidateFindMapSize();

@@ -1,15 +1,17 @@
 import { esc } from '../html-utils';
+import { isSoundEnabled } from '../services/tactile';
 import type { AdvisorSettings, Lead } from '../types';
 import { APP_VERSION } from '../version';
 import { iconSvg } from './icons';
 
-export type PageKey = 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings';
+export type PageKey = 'dashboard' | 'find' | 'pipeline' | 'templates' | 'momentum' | 'settings';
 
 export const PAGE_TITLES: Record<PageKey, string> = {
   dashboard: 'Dashboard',
   find: 'Find & Import Leads',
   pipeline: 'Pipeline',
   templates: 'Playbooks',
+  momentum: 'Momentum & Evidence',
   settings: 'Settings',
 };
 
@@ -50,6 +52,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
           ${renderNavBtn(opts.page, 'find', 'Find Leads', 'find')}
           ${renderNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
           ${renderNavBtn(opts.page, 'templates', 'Playbooks', 'templates')}
+          ${renderNavBtn(opts.page, 'momentum', 'Momentum', 'flame')}
           ${renderNavBtn(opts.page, 'settings', 'Settings', 'settings')}
         </nav>
 
@@ -87,6 +90,9 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <button class="btn btn-primary btn-sm" id="top-add-lead">
               ${iconSvg('plus', 14)} <span class="hide-mobile">Add Lead</span>
             </button>
+            <button class="btn btn-secondary btn-icon" id="top-sound" title="${isSoundEnabled() ? 'Mute tactile UI sounds' : 'Enable tactile UI sounds'}">
+              ${iconSvg(isSoundEnabled() ? 'soundOn' : 'soundOff', 15)}
+            </button>
             <button class="btn btn-secondary btn-icon" id="top-theme" title="Toggle light or dark mode">
               ${iconSvg(opts.settings.theme === 'dark' ? 'sun' : 'moon', 15)}
             </button>
@@ -120,7 +126,7 @@ function renderNavBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'templates' | 'settings',
+  icon: 'dashboard' | 'find' | 'pipeline' | 'templates' | 'flame' | 'settings',
 ): string {
   return `
     <button class="nav-item ${activePage === key ? 'active' : ''}" data-nav="${key}" title="${esc(label)}">

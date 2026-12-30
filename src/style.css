@@ -1184,6 +1184,125 @@ a {
   z-index: 1;
 }
 
+/* Dark-mode harmonized map tiles (no blinding white box on obsidian canvas) */
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%) saturate(85%);
+}
+
+[data-theme='dark'] .leaflet-control-attribution {
+  background: rgba(17, 17, 19, 0.85) !important;
+  color: #a1a1aa !important;
+}
+
+.marker-cluster {
+  border-radius: 999px;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.marker-cluster div {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #0f4c5c !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+}
+
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background-color: rgba(15, 76, 92, 0.25) !important;
+}
+
+/* 84-Day Proof-of-Work Heatmap & 7-Day Glance Strip */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hm-cell {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  transition: transform 0.12s;
+}
+
+.heatmap-grid .hm-cell {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+.hm-cell:hover {
+  transform: scale(1.18);
+}
+
+.hm-cell.lv-1 { background: rgba(15, 76, 92, 0.25); }
+.hm-cell.lv-2 { background: rgba(15, 76, 92, 0.5); }
+.hm-cell.lv-3 { background: rgba(15, 76, 92, 0.75); }
+.hm-cell.lv-4 { background: #0f4c5c; }
+
+[data-theme='dark'] .hm-cell.lv-1 { background: rgba(45, 212, 191, 0.2); }
+[data-theme='dark'] .hm-cell.lv-2 { background: rgba(45, 212, 191, 0.42); }
+[data-theme='dark'] .hm-cell.lv-3 { background: rgba(45, 212, 191, 0.68); }
+[data-theme='dark'] .hm-cell.lv-4 { background: #2dd4bf; }
+
+.hm-cell.today {
+  box-shadow: 0 0 0 2px var(--warm);
+}
+
+.week-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.week-strip:hover {
+  border-color: var(--accent);
+  background: var(--surface-subtle);
+}
+
+.week-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.week-dot-circle {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+}
+
+.week-dot-circle.done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.week-dot-circle.sun {
+  border-style: dashed;
+}
+
 /* Dashboard Focus Hero (Editorial hairline accent, zero card bloat) */
 .focus-hero {
   background: var(--surface);
