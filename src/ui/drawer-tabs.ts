@@ -2,8 +2,10 @@ import { BUSINESS_CATEGORIES, PIPELINE_STAGES, type getPrepKitForCategory } from
 import { QUICK_OBJECTIONS } from '../data/objections';
 import type { ScriptTone } from '../data/playbooks';
 import { esc, escAttr } from '../html-utils';
+import { getCoachWhisper } from '../services/game-feel';
 import { CALL_OUTCOME_PRESETS } from '../services/leads';
 import type { CallOutcome, Lead, LeadSource } from '../types';
+import { toDayKey } from './calendar';
 import { iconSvg } from './icons';
 
 const LEAD_SOURCES: LeadSource[] = ['osm', 'csv', 'smart-paste', 'manual', 'import'];
@@ -31,10 +33,24 @@ export function renderCallTab(
   mapsUrl: string,
 ): string {
   const recentLogs = (lead.callLog ?? []).slice(0, 5);
+  const whisper = getCoachWhisper(lead);
+  const nextDays: Array<{ key: string; label: string }> = [];
+  const base = new Date();
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+    nextDays.push({
+      key: toDayKey(d),
+      label: i === 0 ? 'Today' : i === 1 ? 'Tmrw' : d.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric' }),
+    });
+  }
 
   return `
     <div class="drawer-section">
-      <div class="section-label">1-Tap Call Outcome (Auto-Logs & Schedules Follow-Up)</div>
+      <div class="coach-whisper" style="margin-bottom:10px;">
+        <span class="coach-voice-tag">${esc(whisper.voice)}</span>
+        <span>${esc(whisper.cue)}</span>
+      </div>
+      <div class="section-label">1-Tap Call Outcome (Auto-Logs &amp; Schedules Follow-Up)</div>
       <div class="pill-group">
         ${CALL_OUTCOME_PRESETS.map(
           (preset) => `
@@ -43,6 +59,27 @@ export function renderCallTab(
             </button>
           `,
         ).join('')}
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="inline-book-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span class="section-label" style="margin:0; color:var(--success);">Inline Quick-Book (Stay On Call)</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <select class="select" id="drawer-book-day" style="flex:1; min-width:110px; padding:5px 8px; font-size:12px;">
+            ${nextDays.map((d) => `<option value="${escAttr(d.key)}">${esc(d.label)} (${esc(d.key.slice(5))})</option>`).join('')}
+          </select>
+          <select class="select" id="drawer-book-time" style="width:94px; padding:5px 8px; font-size:12px;">
+            <option value="10:00">10:00 AM</option>
+            <option value="11:30">11:30 AM</option>
+            <option value="14:00" selected>2:00 PM</option>
+            <option value="16:00">4:00 PM</option>
+            <option value="20:00">8:00 PM</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-xs" id="drawer-lock-appt">${iconSvg('calendar', 12)} Lock Appt</button>
+        </div>
       </div>
     </div>
 

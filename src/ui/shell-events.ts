@@ -3,6 +3,11 @@ import {
   handleJsonBackupFileInput,
   handleLeaderPackFileInput,
 } from '../services/io-actions';
+import {
+  toggleCockpitChip,
+  toggleRunnerVision,
+  type CockpitChips,
+} from '../services/game-feel';
 import { toggleSoundEnabled } from '../services/tactile';
 import {
   setContainerStyle,
@@ -26,6 +31,7 @@ export interface ShellEventHandlers {
   onExportJson: () => Promise<void>;
   onAfterBackupImport: () => Promise<void>;
   onAfterPackImport: () => Promise<void>;
+  onChipsChanged: () => void;
 }
 
 export function bindAppShellEvents(h: ShellEventHandlers): void {
@@ -34,6 +40,13 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
       const target = btn.dataset.nav as PageKey | undefined;
       if (target) h.onNavigate(target);
     });
+  });
+
+  const runnerBtn = h.root.querySelector<HTMLButtonElement>('#top-runner-btn');
+  runnerBtn?.addEventListener('click', () => {
+    const on = toggleRunnerVision();
+    runnerBtn.classList.toggle('active', on);
+    showToast(on ? 'Runner Vision ON - distractions dimmed' : 'Runner Vision OFF');
   });
 
   const soundBtn = h.root.querySelector<HTMLButtonElement>('#top-sound');
@@ -71,6 +84,15 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
       setContainerStyle(style);
       themePopover.querySelectorAll('[data-container-style]').forEach((b) => b.classList.toggle('active', b === btn));
       showToast(style === 'hairline' ? 'Container: Architectural Hairline' : 'Container: Soft Bento');
+    });
+  });
+
+  themePopover?.querySelectorAll<HTMLInputElement>('[data-cockpit-chip]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const key = cb.dataset.cockpitChip as keyof CockpitChips | undefined;
+      if (!key) return;
+      toggleCockpitChip(key);
+      h.onChipsChanged();
     });
   });
 

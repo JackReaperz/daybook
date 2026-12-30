@@ -1,4 +1,5 @@
 import { esc, escAttr } from '../html-utils';
+import { getCockpitChips, isRunnerVisionOn } from '../services/game-feel';
 import { isSoundEnabled } from '../services/tactile';
 import {
   formatTodayMalaysianDate,
@@ -10,7 +11,7 @@ import type { AdvisorSettings, Lead } from '../types';
 import { APP_VERSION } from '../version';
 import { iconSvg } from './icons';
 
-export type PageKey = 'today' | 'scout' | 'pipeline' | 'calendar' | 'studio' | 'settings';
+export type PageKey = 'today' | 'scout' | 'pipeline' | 'studio' | 'settings';
 
 export interface ShellRenderOptions {
   page: PageKey;
@@ -23,6 +24,8 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
   const activeCount = opts.leads.filter((l) => l.stage !== 'dead').length;
   const activePreset = getThemePreset(opts.settings.theme);
   const activeContainer = getContainerStyle();
+  const chips = getCockpitChips();
+  const runnerOn = isRunnerVisionOn();
   const todayLabel = formatTodayMalaysianDate();
 
   return `
@@ -42,7 +45,6 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             ${renderDockBtn(opts.page, 'today', 'Today', 'dashboard')}
             ${renderDockBtn(opts.page, 'scout', 'Scout', 'find')}
             ${renderDockBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline', activeCount)}
-            ${renderDockBtn(opts.page, 'calendar', 'Calendar', 'calendar')}
             ${renderDockBtn(opts.page, 'studio', 'Studio', 'templates')}
           </div>
         </nav>
@@ -57,6 +59,9 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <button type="button" class="btn btn-primary btn-xs" id="top-add-lead" style="padding:6px 12px;">
               ${iconSvg('plus', 14)} <span class="hide-mobile">Add</span>
             </button>
+            <button type="button" class="v4-icon-btn ${runnerOn ? 'active' : ''}" id="top-runner-btn" title="Runner Vision Focus Mode (dim distractions)">
+              ${iconSvg('flame', 15)}
+            </button>
             <button type="button" class="v4-icon-btn hide-mobile" id="top-export-json" title="Export JSON backup">
               ${iconSvg('download', 15)}
             </button>
@@ -67,7 +72,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
               ${iconSvg(isSoundEnabled() ? 'soundOn' : 'soundOff', 15)}
             </button>
             <div class="v4-theme-wrap">
-              <button type="button" class="v4-icon-btn" id="top-theme-btn" title="Choose color theme & container style">
+              <button type="button" class="v4-icon-btn" id="top-theme-btn" title="Theme, Container & Cockpit Plug-In Chips">
                 ${iconSvg('palette', 15)}
               </button>
               <div class="v4-theme-popover" id="theme-popover" role="menu">
@@ -94,6 +99,18 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
                     <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-container-style="bento" style="flex:1;">Soft Bento</button>
                   </div>
                 </div>
+                <div style="border-top:1px solid var(--border); padding-top:8px;">
+                  <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
+                    Cockpit Chips (Today)
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
+                    ${renderChipToggle('workdayWatch', 'Workday Chronometer', chips.workdayWatch)}
+                    ${renderChipToggle('inlineCalendar', 'Embedded Calendar', chips.inlineCalendar)}
+                    ${renderChipToggle('coachWhisper', 'Coach Whisper', chips.coachWhisper)}
+                    ${renderChipToggle('quickDrop', 'Quick Drop (3s)', chips.quickDrop)}
+                    ${renderChipToggle('momentumBar', 'Rejection Armor & Funnel', chips.momentumBar)}
+                  </div>
+                </div>
               </div>
             </div>
             <button type="button" class="v4-icon-btn ${opts.page === 'settings' ? 'active' : ''}" id="top-settings-btn" title="Advisor Settings & Data">
@@ -108,11 +125,10 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         <aside class="drawer" id="lead-drawer" aria-label="Lead inspector"></aside>
       </div>
 
-      <nav class="v4-mobile-dock" aria-label="Mobile navigation">
+      <nav class="v4-mobile-dock" style="grid-template-columns:repeat(4,minmax(0,1fr));" aria-label="Mobile navigation">
         ${renderMobileBtn(opts.page, 'today', 'Today', 'dashboard')}
         ${renderMobileBtn(opts.page, 'scout', 'Scout', 'find')}
         ${renderMobileBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
-        ${renderMobileBtn(opts.page, 'calendar', 'Calendar', 'calendar')}
         ${renderMobileBtn(opts.page, 'studio', 'Studio', 'templates')}
       </nav>
 
@@ -123,11 +139,20 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
   `;
 }
 
+function renderChipToggle(key: string, label: string, enabled: boolean): string {
+  return `
+    <label style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; padding:2px 4px;">
+      <span>${esc(label)}</span>
+      <input type="checkbox" data-cockpit-chip="${escAttr(key)}" ${enabled ? 'checked' : ''} />
+    </label>
+  `;
+}
+
 function renderDockBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'calendar' | 'templates',
+  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
   count?: number,
 ): string {
   return `
@@ -143,7 +168,7 @@ function renderMobileBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'calendar' | 'templates',
+  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
 ): string {
   return `
     <button type="button" class="v4-mobile-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">

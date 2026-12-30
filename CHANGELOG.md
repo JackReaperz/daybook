@@ -1,5 +1,18 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v5.0.0 (2026-12-30) - "Diegetic Game-Designer Cockpit (Inline Calendar, Workday Watch & Route Clipboard)"
+
+### New & Improved
+- **Zero-Context-Switch Calendar (Celia Hodent UX Law):** Removed the detached Calendar tab. Embedded a live **Calendar & Schedule** directly on `Today` next to your Focus Dossier, plus an **Inline Quick-Book Strip** inside the Lead Inspector Drawer so you can lock an appointment mid-call without ever leaving your script.
+- **Customizable Workday Chronometer (Metro 2033 Watch):** Live clock, Malaysian date, configurable Start/End workday hours (`09:00-18:00`), `% elapsed` progress bar, and time remaining paired with your daily call quota.
+- **Visual Route Clipboard (Metro 2033 Clipboard):** Upgraded `Today's Route` into a connected vertical mission timeline (`Stop 01` -> `+1.4 km · ~4 min` -> `Stop 02`) with a mission progress bar, active objective highlight, and physical **VISITED** stamps.
+- **Diegetic Lead Intelligence (Dead Space + Outer Wilds + Disco Elysium):** Added urgency-coded **RIG spines** on dossiers, `? Phone` / `? PIC` / `? Email` **Intel Gap chips**, and a 1-line contextual **Tactical Coach Whisper** (`VOSS`, `CHALLENGER`, `SANDLER`, `COMPOSURE`).
+- **Anti-Burnout Feedback Loops & Modularity (Hades + Balatro + Mirror's Edge + NieR):** Added **Rejection Armor** cycle tracking, **Flow Combo (`x2`, `x3`...)** with escalating Web Audio pitch ticks, 1-click **Runner Vision** focus mode (flame icon in Top Dock), and **Cockpit Plug-In Chips** inside the Palette menu to toggle `Today` modules on/off.
+
+*Under the Hood:* Added `src/services/game-feel.ts`, `src/styles/v5-diegetic.css`, and Wave 9 unit tests.
+
+---
+
 ## Patch v4.1.0 (2026-12-30) - "5-Theme Selector, Appointments Calendar, Resizable Scout HUD & Email Outreach"
 
 ### New & Improved

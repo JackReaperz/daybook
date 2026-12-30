@@ -1,7 +1,6 @@
 import { STAGE_MAP } from '../data';
 import { esc, escAttr } from '../html-utils';
 import { generateCalendarIcs, triggerFileDownload } from '../services/exports';
-import { formatTodayMalaysianDate } from '../services/theme';
 import type { AdvisorSettings, Lead } from '../types';
 import { iconSvg } from './icons';
 import { showToast } from './toast';
@@ -38,21 +37,22 @@ export function groupLeadsByCalendarDay(leads: Lead[]): Map<string, Lead[]> {
   return map;
 }
 
-export function renderCalendarPage(
+/** Compact live calendar embedded directly on the Today dashboard */
+export function renderEmbeddedCalendarWidget(
   container: HTMLElement,
   leads: Lead[],
-  settings: AdvisorSettings,
+  _settings: AdvisorSettings,
   handlers: CalendarHandlers,
 ): void {
   const byDay = groupLeadsByCalendarDay(leads);
   const todayKey = toDayKey(new Date());
   const firstOfMonth = new Date(viewYear, viewMonth, 1);
-  const startOffset = (firstOfMonth.getDay() + 6) % 7; // Monday = 0
+  const startOffset = (firstOfMonth.getDay() + 6) % 7;
   const gridStart = new Date(viewYear, viewMonth, 1 - startOffset);
-  const monthLabel = firstOfMonth.toLocaleDateString('en-MY', { month: 'long', year: 'numeric' });
+  const monthLabel = firstOfMonth.toLocaleDateString('en-MY', { month: 'short', year: 'numeric' });
 
   const cells: Array<{ key: string; dayNum: number; inMonth: boolean; items: Lead[] }> = [];
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 35; i++) {
     const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
     const key = toDayKey(d);
     cells.push({
@@ -64,171 +64,121 @@ export function renderCalendarPage(
   }
 
   const dayLeads = byDay.get(selectedDayKey) ?? [];
-  const activeLeads = leads.filter((l) => l.stage !== 'dead').slice(0, 60);
-  const upcomingAppts = leads
-    .filter((l) => l.stage === 'appt' || Boolean(l.nextFollowUpAt))
-    .sort((a, b) => Date.parse(a.nextFollowUpAt || a.createdAt) - Date.parse(b.nextFollowUpAt || b.createdAt))
-    .slice(0, 8);
+  const activeLeads = leads.filter((l) => l.stage !== 'dead').slice(0, 50);
 
   container.innerHTML = `
-    <div class="v4-canvas-inner">
-      <header class="studio-header">
+    <section class="rhythm-card" style="gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <div>
-          <h1 class="serif-title" style="font-size:26px;">Appointments &amp; Follow-Up Calendar</h1>
-          <p class="muted" style="font-size:13.5px; margin-top:2px;">Today is ${esc(formatTodayMalaysianDate())}. Click any date to view or book a follow-up.</p>
+          <div class="dossier-kicker" style="color:var(--text-muted);">Live Schedule</div>
+          <div class="serif-title" style="font-size:18px; margin-top:1px;">${esc(monthLabel)}</div>
         </div>
         <div class="row-actions">
-          <button type="button" class="btn btn-secondary btn-xs" id="cal-prev">&lt; Prev</button>
-          <button type="button" class="btn btn-secondary btn-xs" id="cal-today">Today</button>
-          <button type="button" class="btn btn-secondary btn-xs" id="cal-next">Next &gt;</button>
-          <strong class="mono" style="margin-left:8px; font-size:14px;">${esc(monthLabel)}</strong>
-        </div>
-      </header>
-
-      <div class="cal-layout">
-        <section class="panel" style="overflow:hidden;">
-          <div class="cal-grid">
-            ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-              .map((wd) => `<div class="cal-weekday">${wd}</div>`)
-              .join('')}
-            ${cells
-              .map(
-                (cell) => `
-                <button
-                  type="button"
-                  class="cal-cell ${cell.inMonth ? '' : 'other-month'} ${cell.key === todayKey ? 'today' : ''} ${cell.key === selectedDayKey ? 'selected' : ''}"
-                  data-cal-day="${escAttr(cell.key)}"
-                >
-                  <span class="cal-day-num">${esc(cell.dayNum)}</span>
-                  ${cell.items
-                    .slice(0, 3)
-                    .map(
-                      (l) => `
-                      <span class="cal-event-pill ${l.stage === 'appt' ? 'appt' : ''}">
-                        ${esc(l.businessName)}
-                      </span>
-                    `,
-                    )
-                    .join('')}
-                  ${cell.items.length > 3 ? `<span class="muted" style="font-size:10.5px;">+${esc(cell.items.length - 3)} more</span>` : ''}
-                </button>
-              `,
-              )
-              .join('')}
-          </div>
-        </section>
-
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <section class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title mono">${esc(selectedDayKey)} (${esc(dayLeads.length)})</h2>
-            </div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
-              ${
-                dayLeads.length === 0
-                  ? `<p class="muted" style="font-size:13px;">No follow-ups or appointments on this date yet.</p>`
-                  : dayLeads
-                      .map((l) => {
-                        const st = STAGE_MAP[l.stage];
-                        return `
-                          <div class="osm-card" style="cursor:pointer;" data-cal-lead="${escAttr(l.id)}">
-                            <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
-                              <strong style="font-size:13.5px;">${esc(l.businessName)}</strong>
-                              <span class="badge">${esc(st.shortLabel)}</span>
-                            </div>
-                            <div class="muted" style="font-size:12px; margin-top:3px;">${esc(l.area || 'Malaysia')} ${l.phone ? `· ${esc(l.phone)}` : ''}</div>
-                            <div class="row-actions" style="margin-top:8px;">
-                              <button type="button" class="btn btn-secondary btn-xs" data-cal-ics="${escAttr(l.id)}">${iconSvg('calendar', 12)} Export .ics</button>
-                            </div>
-                          </div>
-                        `;
-                      })
-                      .join('')
-              }
-
-              ${
-                activeLeads.length > 0
-                  ? `<form id="cal-book-form" style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
-                      <div style="font-weight:700; font-size:12.5px;">Schedule on ${esc(selectedDayKey)}</div>
-                      <select class="select" id="cal-lead-select">
-                        ${activeLeads.map((l) => `<option value="${escAttr(l.id)}">${esc(l.businessName)} (${esc(l.area || 'MY')})</option>`).join('')}
-                      </select>
-                      <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
-                        <input type="checkbox" id="cal-mark-appt" checked />
-                        <span>Mark stage as Appointed</span>
-                      </label>
-                      <button type="submit" class="btn btn-primary btn-xs">${iconSvg('plus', 13)} Book on Date</button>
-                    </form>`
-                  : ''
-              }
-            </div>
-          </section>
-
-          <section class="panel">
-            <div class="panel-head"><h2 class="panel-title">All Scheduled (${esc(upcomingAppts.length)})</h2></div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:6px;">
-              ${
-                upcomingAppts.length === 0
-                  ? `<p class="muted" style="font-size:12.5px;">Schedule a follow-up from any lead or above.</p>`
-                  : upcomingAppts
-                      .map(
-                        (l) => `
-                        <button type="button" class="dossier-peek-item" data-cal-lead="${escAttr(l.id)}" style="padding:8px 10px;">
-                          <div style="font-weight:700; font-size:13px;">${esc(l.businessName)}</div>
-                          <div class="muted mono" style="font-size:11px;">
-                            ${esc(l.nextFollowUpAt ? toDayKey(new Date(l.nextFollowUpAt)) : 'Appointed')} · ${esc(STAGE_MAP[l.stage].shortLabel)}
-                          </div>
-                        </button>
-                      `,
-                      )
-                      .join('')
-              }
-            </div>
-          </section>
+          <button type="button" class="btn btn-secondary btn-xs" id="ecal-prev">&lt;</button>
+          <button type="button" class="btn btn-secondary btn-xs" id="ecal-today">Today</button>
+          <button type="button" class="btn btn-secondary btn-xs" id="ecal-next">&gt;</button>
         </div>
       </div>
-    </div>
+
+      <div class="dash-cal-grid">
+        ${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w) => `<div class="dash-cal-wd">${w}</div>`).join('')}
+        ${cells
+          .map(
+            (c) => `
+            <button
+              type="button"
+              class="dash-cal-cell ${c.inMonth ? '' : 'other'} ${c.key === todayKey ? 'today' : ''} ${c.key === selectedDayKey ? 'selected' : ''}"
+              data-ecal-day="${escAttr(c.key)}"
+            >
+              <span class="mono" style="font-size:11px; font-weight:700;">${esc(c.dayNum)}</span>
+              <span class="dash-cal-dots">
+                ${c.items
+                  .slice(0, 4)
+                  .map((l) => `<span class="dash-cal-dot ${l.stage === 'appt' ? 'appt' : ''}" title="${escAttr(l.businessName)}"></span>`)
+                  .join('')}
+              </span>
+            </button>
+          `,
+          )
+          .join('')}
+      </div>
+
+      <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong class="mono" style="font-size:12px;">${esc(selectedDayKey)} (${esc(dayLeads.length)} scheduled)</strong>
+        </div>
+        ${
+          dayLeads.length === 0
+            ? `<div class="muted" style="font-size:12.5px;">Open slot - book an appointment below or directly while calling.</div>`
+            : dayLeads
+                .slice(0, 4)
+                .map((l) => {
+                  const st = STAGE_MAP[l.stage];
+                  return `
+                    <div class="attn-row" data-ecal-lead="${escAttr(l.id)}" style="padding:7px 10px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+                      <div style="min-width:0;">
+                        <div style="font-weight:700; font-size:13px;">${esc(l.businessName)}</div>
+                        <div class="muted" style="font-size:11.5px;">${esc(st.shortLabel)} · ${esc(l.area || 'Malaysia')}</div>
+                      </div>
+                      <button type="button" class="btn btn-secondary btn-xs" data-ecal-ics="${escAttr(l.id)}" title="Download .ics invite">${iconSvg('calendar', 12)}</button>
+                    </div>
+                  `;
+                })
+                .join('')
+        }
+        ${
+          activeLeads.length > 0
+            ? `<form id="ecal-book-form" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:2px;">
+                <select class="select" id="ecal-lead-sel" style="flex:1; min-width:150px; padding:6px 8px; font-size:12.5px;">
+                  ${activeLeads.map((l) => `<option value="${escAttr(l.id)}">${esc(l.businessName)}</option>`).join('')}
+                </select>
+                <button type="submit" class="btn btn-primary btn-xs">${iconSvg('plus', 12)} Book</button>
+              </form>`
+            : ''
+        }
+      </div>
+    </section>
   `;
 
-  container.querySelector('#cal-prev')?.addEventListener('click', () => {
+  container.querySelector('#ecal-prev')?.addEventListener('click', () => {
     viewMonth -= 1;
     if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
-    renderCalendarPage(container, leads, settings, handlers);
+    renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
   });
-  container.querySelector('#cal-next')?.addEventListener('click', () => {
+  container.querySelector('#ecal-next')?.addEventListener('click', () => {
     viewMonth += 1;
     if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
-    renderCalendarPage(container, leads, settings, handlers);
+    renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
   });
-  container.querySelector('#cal-today')?.addEventListener('click', () => {
+  container.querySelector('#ecal-today')?.addEventListener('click', () => {
     const now = new Date();
     viewYear = now.getFullYear();
     viewMonth = now.getMonth();
     selectedDayKey = toDayKey(now);
-    renderCalendarPage(container, leads, settings, handlers);
+    renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
   });
 
-  container.querySelectorAll<HTMLButtonElement>('[data-cal-day]').forEach((btn) => {
+  container.querySelectorAll<HTMLButtonElement>('[data-ecal-day]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.calDay) {
-        selectedDayKey = btn.dataset.calDay;
-        renderCalendarPage(container, leads, settings, handlers);
+      if (btn.dataset.ecalDay) {
+        selectedDayKey = btn.dataset.ecalDay;
+        renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
       }
     });
   });
 
-  container.querySelectorAll<HTMLElement>('[data-cal-lead]').forEach((el) => {
+  container.querySelectorAll<HTMLElement>('[data-ecal-lead]').forEach((el) => {
     el.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-cal-ics]')) return;
-      const id = el.dataset.calLead;
+      if ((e.target as HTMLElement).closest('[data-ecal-ics]')) return;
+      const id = el.dataset.ecalLead;
       if (id) handlers.onSelectLead(id);
     });
   });
 
-  container.querySelectorAll<HTMLButtonElement>('[data-cal-ics]').forEach((btn) => {
+  container.querySelectorAll<HTMLButtonElement>('[data-ecal-ics]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const lead = leads.find((l) => l.id === btn.dataset.calIcs);
+      const lead = leads.find((l) => l.id === btn.dataset.ecalIcs);
       if (!lead) return;
       const dt = lead.nextFollowUpAt ? new Date(lead.nextFollowUpAt) : new Date(`${selectedDayKey}T10:00:00`);
       const ics = generateCalendarIcs(lead, dt);
@@ -237,12 +187,10 @@ export function renderCalendarPage(
     });
   });
 
-  container.querySelector<HTMLFormElement>('#cal-book-form')?.addEventListener('submit', async (e) => {
+  container.querySelector<HTMLFormElement>('#ecal-book-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const leadId = container.querySelector<HTMLSelectElement>('#cal-lead-select')?.value;
-    const markAppt = Boolean(container.querySelector<HTMLInputElement>('#cal-mark-appt')?.checked);
+    const leadId = container.querySelector<HTMLSelectElement>('#ecal-lead-sel')?.value;
     if (!leadId) return;
-    const iso = new Date(`${selectedDayKey}T10:00:00`).toISOString();
-    await handlers.onScheduleLead(leadId, iso, markAppt);
+    await handlers.onScheduleLead(leadId, new Date(`${selectedDayKey}T10:00:00`).toISOString(), true);
   });
 }

@@ -27,12 +27,14 @@ import {
   bindGlobalTactileClicks,
   celebrateMilestone,
   playClickTick,
+  playComboTick,
 } from './services/tactile';
 import {
   applyAppearance,
   getContainerStyle,
   getThemePreset,
 } from './services/theme';
+import { isRunnerVisionOn } from './services/game-feel';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
 import {
   bindGlobalShortcuts,
@@ -44,8 +46,7 @@ import {
   launchTriageOverlay,
   type OverlayContext,
 } from './ui/app-overlays';
-import { renderCalendarPage } from './ui/calendar';
-import { renderDashboard } from './ui/dashboard';
+import { renderDashboard, stopDashboardClock } from './ui/dashboard';
 import { renderLeadDrawer, type DrawerTab } from './ui/drawer';
 import {
   createInitialFindState,
@@ -95,6 +96,7 @@ export class LeadMachineApp {
   private templateTab: TemplateTab = 'gatekeeper';
   private previewLeadId: string | null = null;
   private focusIndex = 0;
+  private sessionCombo = 0;
   private findState: FindState = createInitialFindState();
   private escBound = false;
 
@@ -147,6 +149,7 @@ export class LeadMachineApp {
 
   private applyTheme(): void {
     applyAppearance(getThemePreset(this.settings.theme), getContainerStyle());
+    document.documentElement.dataset.runner = isRunnerVisionOn() ? 'on' : 'off';
   }
 
   private rerenderAll(): void {
@@ -185,6 +188,7 @@ export class LeadMachineApp {
         this.rerenderAll();
       },
       onAfterPackImport: async () => { await this.reloadAndRender(); },
+      onChipsChanged: () => { if (this.page === 'today') this.renderCurrentPage(); },
     });
   }
 
@@ -231,22 +235,9 @@ export class LeadMachineApp {
     const content = this.root.querySelector<HTMLElement>('#page-content');
     if (!content) return;
 
+    if (this.page !== 'today') stopDashboardClock();
     if (this.page !== 'scout') destroyFindMap();
     if (this.page !== 'studio') destroyMomentumChart();
-
-    if (this.page === 'calendar') {
-      renderCalendarPage(content, this.leads, this.settings, {
-        onSelectLead: (id) => this.selectLead(id),
-        onScheduleLead: async (leadId, isoDate, markAppt) => {
-          await updateLead(leadId, { nextFollowUpAt: isoDate, ...(markAppt ? { stage: 'appt' } : {}) }, db);
-          if (markAppt) celebrateMilestone();
-          else playClickTick();
-          await this.reloadAndRender();
-          showToast(markAppt ? 'Appointment booked on calendar' : 'Follow-up scheduled');
-        },
-      });
-      return;
-    }
 
     if (this.page === 'scout') {
       renderScoutWorkspace(content, this.leads, this.findState, this.getFindHandlers());
@@ -256,6 +247,7 @@ export class LeadMachineApp {
     if (this.page === 'today') {
       renderDashboard(content, this.leads, this.templates, this.settings, {
         focusIndex: this.focusIndex,
+        sessionCombo: this.sessionCombo,
         onSkipFocus: () => { this.focusIndex += 1; this.renderCurrentPage(); },
         onSelectLead: (id) => this.selectLead(id),
         onNavigate: (target) => this.navigate(target),
@@ -266,6 +258,7 @@ export class LeadMachineApp {
         onOpenRoute: () => this.openRoute(),
         onOpenTriage: () => this.openTriage(),
         onQuickAddLead: (input) => this.saveSingleLeadWithPrompt(input),
+        onScheduleLead: (leadId, isoDate, markAppt) => this.scheduleLeadDate(leadId, isoDate, markAppt),
         onExportBackup: () => this.handleExportJson(),
       });
       return;
@@ -334,7 +327,7 @@ export class LeadMachineApp {
         onOpenCsvImport: () => this.openCsvImport(),
         onOpenTriage: () => this.openTriage(),
         onOpenAddLead: () => this.openAddLead(),
-        onOpenCalendar: () => this.navigate('calendar'),
+        onOpenCalendar: () => this.navigate('today'),
       });
       return;
     }
@@ -459,14 +452,16 @@ export class LeadMachineApp {
         await this.reloadAndRender();
         showToast('Stage updated');
       },
+      onScheduleLead: (leadId, isoDate, markAppt) => this.scheduleLeadDate(leadId, isoDate, markAppt),
       onLogOutcome: async (id, outcome) => {
         await logCallOutcome(id, outcome, { database: db });
+        this.sessionCombo += 1;
         await this.refreshData();
         const m = computeActivityMetrics(this.leads);
         if (outcome === 'booked' || m.callsToday === this.settings.dailyCallGoal) celebrateMilestone();
-        else playClickTick();
+        else playComboTick(this.sessionCombo);
         this.rerenderAll();
-        showToast('Call outcome logged');
+        showToast(`Call outcome logged · Combo x${this.sessionCombo}`);
       },
       onTogglePrepQuestion: async (id, rank) => {
         await togglePrepQuestion(id, rank, db);
@@ -560,6 +555,14 @@ export class LeadMachineApp {
   private openCmdPalette = () => launchCommandPaletteOverlay(this.getOverlayCtx());
   private openAddLead = () => launchAddLeadOverlay(this.getOverlayCtx());
   private openCsvImport = () => launchCsvImportOverlay(this.getOverlayCtx());
+
+  private async scheduleLeadDate(leadId: string, isoDate: string, markAppt: boolean): Promise<void> {
+    await updateLead(leadId, { nextFollowUpAt: isoDate, ...(markAppt ? { stage: 'appt' } : {}) }, db);
+    if (markAppt) celebrateMilestone();
+    else playClickTick();
+    await this.reloadAndRender();
+    showToast(markAppt ? 'Appointment locked on schedule' : 'Follow-up scheduled');
+  }
 
   private async handleExportJson(): Promise<void> {
     this.settings = await exportJsonBackupFile(this.settings);

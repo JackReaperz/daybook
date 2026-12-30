@@ -1,0 +1,380 @@
+/* v5.0.0 Diegetic Game-Designer UI: Dead Space RIG, Metro Watch/Clipboard, Outer Wilds Intel, Disco Whisper, Runner Vision */
+
+/* --- Metro 2033 Workday Chronometer --- */
+.workday-watch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--card-radius);
+}
+
+.watch-time-block {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.watch-clock {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.watch-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.watch-meter-wrap {
+  flex: 1;
+  min-width: 240px;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.watch-meter-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.watch-track {
+  height: 7px;
+  border-radius: 2px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.watch-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--brass));
+  transition: width 0.35s ease;
+}
+
+/* --- Dead Space RIG Status Spines --- */
+.rig-overdue {
+  border-left: 4px solid var(--brass) !important;
+  box-shadow: -4px 0 18px -6px var(--brass-soft);
+}
+
+.rig-hot {
+  border-left: 4px solid var(--success) !important;
+}
+
+.rig-ready {
+  border-left: 4px solid var(--accent) !important;
+}
+
+.rig-stale {
+  border-left: 4px solid var(--text-muted) !important;
+}
+
+/* --- Outer Wilds Intel Gap Markers --- */
+.intel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.intel-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid transparent;
+}
+
+.intel-chip.missing {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border-color: var(--border);
+}
+
+/* --- Disco Elysium Tactical Coach Whisper --- */
+.coach-whisper {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface-subtle);
+  border-left: 3px solid var(--brass);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.coach-voice-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--brass-soft);
+  color: var(--brass);
+  flex-shrink: 0;
+}
+
+/* --- Balatro Combo & Hades Rejection Armor --- */
+.combo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  color: var(--brass);
+  border: 1px solid var(--brass);
+}
+
+.today-v5-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.today-v5-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 16px;
+  margin-top: 16px;
+  align-items: stretch;
+}
+
+/* --- Compact Embedded Dashboard Calendar --- */
+.dash-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.dash-cal-wd {
+  padding: 5px 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-cal-cell {
+  min-height: 44px;
+  padding: 4px 5px;
+  background: var(--surface);
+  border: none;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.dash-cal-cell:hover {
+  background: var(--surface-subtle);
+}
+
+.dash-cal-cell.other {
+  opacity: 0.36;
+}
+
+.dash-cal-cell.today {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.dash-cal-cell.selected {
+  background: var(--accent-soft);
+}
+
+.dash-cal-dots {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.dash-cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.dash-cal-dot.appt {
+  background: var(--success);
+}
+
+/* --- Inline Drawer Quick-Book Strip --- */
+.inline-book-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* --- Metro 2033 Visual Route Clipboard --- */
+.route-mission-bar {
+  padding: 12px 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+
+.route-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.route-stop-node {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.route-spine-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.route-node-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.route-stop-node.active .route-node-badge {
+  border-color: var(--accent);
+  background: var(--cta-bg);
+  color: var(--cta-text);
+}
+
+.route-stop-node.visited .route-node-badge {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.route-connector {
+  width: 2px;
+  flex: 1;
+  min-height: 22px;
+  background: var(--border-strong);
+  margin: 4px 0;
+}
+
+.route-stop-node.visited .route-connector {
+  background: var(--success);
+}
+
+.route-stop-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  margin-bottom: 10px;
+}
+
+.route-stop-node.active .route-stop-card {
+  border-color: var(--accent);
+  border-left: 3px solid var(--accent);
+}
+
+.route-stop-node.visited .route-stop-card {
+  opacity: 0.62;
+}
+
+.route-leg-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brass);
+  margin-bottom: 6px;
+}
+
+.route-stamp {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border: 1px solid var(--success);
+  color: var(--success);
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+/* --- Mirror's Edge Runner Vision Focus Mode --- */
+[data-runner='on'] .today-v5-bottom,
+[data-runner='on'] .dossier-peek-list,
+[data-runner='on'] .v4-dock-left,
+[data-runner='on'] .rhythm-card,
+[data-runner='on'] .pipe-predict-strip {
+  opacity: 0.28;
+  transition: opacity 0.2s ease;
+}
+
+[data-runner='on'] .today-v5-bottom:hover,
+[data-runner='on'] .dossier-peek-list:hover,
+[data-runner='on'] .v4-dock-left:hover,
+[data-runner='on'] .rhythm-card:hover,
+[data-runner='on'] .pipe-predict-strip:hover {
+  opacity: 1;
+}
+
+[data-runner='on'] .dossier-card {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+@media (max-width: 1080px) {
+  .today-v5-grid,
+  .today-v5-bottom {
+    grid-template-columns: 1fr;
+  }
+}

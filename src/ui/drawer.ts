@@ -42,6 +42,7 @@ export interface DrawerHandlers {
   onClose: () => void;
   onSave: (leadId: string, patch: Partial<Omit<Lead, 'id' | 'createdAt'>>) => Promise<void>;
   onStageChange: (leadId: string, stage: LeadStage) => Promise<void>;
+  onScheduleLead: (leadId: string, isoDate: string, markAppt: boolean) => Promise<void>;
   onLogOutcome: (leadId: string, outcome: CallOutcome) => Promise<void>;
   onTogglePrepQuestion: (leadId: string, rank: number) => Promise<void>;
   onToggleDnc: (leadId: string, doNotCall: boolean) => Promise<void>;
@@ -283,6 +284,14 @@ function bindDrawerEvents(
       const tone = btn.dataset.drawerTone as ScriptTone | undefined;
       if (tone) handlers.onToneChange(tone);
     });
+  });
+
+  drawerEl.querySelector('#drawer-lock-appt')?.addEventListener('click', () => {
+    const day = drawerEl.querySelector<HTMLSelectElement>('#drawer-book-day')?.value;
+    const time = drawerEl.querySelector<HTMLSelectElement>('#drawer-book-time')?.value ?? '14:00';
+    if (!day) return;
+    const iso = new Date(`${day}T${time}:00`).toISOString();
+    void handlers.onScheduleLead(lead.id, iso, true);
   });
 
   drawerEl.querySelectorAll<HTMLButtonElement>('[data-drawer-stage]').forEach((btn) => {

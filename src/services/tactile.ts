@@ -32,13 +32,13 @@ export function toggleSoundEnabled(): boolean {
   return next;
 }
 
-function scheduleTick(ctx: AudioContext): void {
+function scheduleTick(ctx: AudioContext, freqStart = 680, freqEnd = 260): void {
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(680, now);
-  osc.frequency.exponentialRampToValueAtTime(260, now + 0.04);
+  osc.frequency.setValueAtTime(freqStart, now);
+  osc.frequency.exponentialRampToValueAtTime(freqEnd, now + 0.04);
   gain.gain.setValueAtTime(0.14, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
   osc.connect(gain);
@@ -54,6 +54,20 @@ export function playClickTick(): void {
     void ctx.resume().then(() => scheduleTick(ctx)).catch(() => undefined);
   } else {
     scheduleTick(ctx);
+  }
+}
+
+/** Balatro-inspired escalating pitch tick for consecutive flow combos */
+export function playComboTick(comboCount: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const step = Math.min(8, Math.max(1, comboCount));
+  const startFreq = Math.round(520 * Math.pow(1.075, step));
+  const endFreq = Math.round(startFreq * 0.45);
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(() => scheduleTick(ctx, startFreq, endFreq)).catch(() => undefined);
+  } else {
+    scheduleTick(ctx, startFreq, endFreq);
   }
 }
 

@@ -10,6 +10,20 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '5.0.0',
+    date: '2026-12-30',
+    title: 'Diegetic Game-Designer Cockpit (Inline Calendar, Workday Watch & Route Clipboard)',
+    added: [
+      'Zero-Tab-Switch Embedded Calendar & Inline Quick-Book: Removed the detached Calendar tab. Your live month grid & daily schedule now sit directly beside your Next Lead Dossier on Today, AND an Inline Quick-Book strip lives inside the Lead Inspector Drawer right above your scripts so you can lock appointments mid-call in 2 clicks.',
+      'Metro 2033 Customizable Workday Chronometer: Live Malaysian clock, date, customizable workday Start/End hours (default 09:00-18:00), % elapsed progress meter, and remaining time alongside your daily call quota.',
+      'Metro 2033 Visual Route Clipboard: Rebuilt Today\'s Route into a connected vertical mission timeline showing Stop 01 -> leg distance & est. drive minutes -> Stop 02, a mission progress bar, active stop spotlight, and physical VISITED ink-stamps.',
+      'Dead Space RIG Spines, Outer Wilds Intel Gaps & Disco Elysium Coach Whisper: Lead dossiers now show live urgency-colored RIG spines, ? Phone / ? PIC / ? Email gap chips, and a 1-line contextual Tactical Coach Whisper (VOSS, CHALLENGER, SANDLER, COMPOSURE).',
+      'Hades Rejection Armor, Balatro Flow Combo, Mirror\'s Edge Runner Vision & NieR Plug-In Chips: Every logged outcome advances your Rejection Armor cycle and builds a live Flow Combo with subtly escalating Web Audio pitch ticks; toggle Runner Vision (flame icon) to dim distractions or toggle Today modules on/off via Cockpit Chips in the Palette menu.',
+    ],
+    underTheHood:
+      'Added src/services/game-feel.ts, src/styles/v5-diegetic.css, and Wave 9 unit tests.',
+  },
+  {
     version: '4.1.0',
     date: '2026-12-30',
     title: '5-Theme Selector, Appointments Calendar, Resizable Scout HUD & Email Outreach',
