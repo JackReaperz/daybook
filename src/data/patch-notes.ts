@@ -10,6 +10,15 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '5.3.0',
+    date: '2026-12-30',
+    title: 'Daybook Custom Logo & Full-Width Settings Command Center',
+    added: [
+      'Custom Daybook Brand Logo: Installed your custom frosted-glass compass/target logo across the Top Dock emblem, browser favicon, Apple touch icon, and PWA manifest.',
+      'Full-Width 2-Column Settings Command Center: Rebuilt Settings to utilize 100% width and centralize Advisor Profile, 12-Palette Appearance Studio, Hairline/Bento toggle, Workday Hours, Tactile Audio (with Test Click), Runner Vision, 5 Cockpit Plug-In Chips, Auto-Update / Force Refresh controls, Backups, Leader Packs, and PDPA Wipe.',
+    ],
+  },
+  {
     version: '5.2.0',
     date: '2026-12-30',
     title: 'Auto-Update Detector, Force Refresh & Daybook Repo Migration',

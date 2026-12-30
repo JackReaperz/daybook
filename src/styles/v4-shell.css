@@ -61,6 +61,15 @@
   border-color: var(--border-strong);
 }
 
+.v4-brand-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid var(--border-strong);
+}
+
 .v4-brand-mark {
   width: 28px;
   height: 28px;

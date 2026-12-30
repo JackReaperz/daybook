@@ -57,6 +57,7 @@ import {
   type FindHandlers,
   type FindState,
 } from './ui/find';
+import { openPatchNotesModal } from './ui/modals';
 import { destroyMomentumChart } from './ui/momentum';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { stopRoleplayTimer } from './ui/roleplay';
@@ -404,6 +405,14 @@ export class LeadMachineApp {
         await db.settings.put(next);
         await this.reloadAndRender();
         showToast('Advisor settings saved locally');
+      },
+      onAppearanceChange: async (mode) => {
+        this.settings = { ...this.settings, theme: mode };
+        await db.settings.put(this.settings);
+      },
+      onOpenPatchNotes: () => {
+        const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
+        if (backdrop) openPatchNotesModal(backdrop);
       },
       onExportJson: () => this.handleExportJson(),
       onImportJson: () => this.root.querySelector<HTMLInputElement>('#json-import-input')?.click(),

@@ -33,7 +33,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
       <header class="v4-dock-bar">
         <div class="v4-dock-left">
           <button type="button" class="v4-brand-pill" id="top-version-btn" title="View patch notes">
-            <span class="v4-brand-mark">DB</span>
+            <img src="./daybook-logo.jpg" alt="Daybook" class="v4-brand-logo" />
             <span class="v4-brand-name">Daybook</span>
             <span class="v4-brand-ver">v${esc(APP_VERSION)}</span>
           </button>

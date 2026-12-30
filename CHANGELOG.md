@@ -1,5 +1,13 @@
 # Daybook - Patch Notes
 
+## Patch v5.3.0 (2026-12-30) - "Daybook Custom Logo & Full-Width Settings Command Center"
+
+### New & Improved
+- **Custom Daybook Logo:** Replaced the placeholder `DB` text emblem with your custom frosted-glass compass/target logo across the Top Dock, browser tab favicon, Apple touch icon, and PWA manifest.
+- **Full-Width 2-Column Settings Command Center:** Unified all controls in one clean 2-column cockpit: Advisor Profile & Goals, 12-Palette Appearance Studio, Hairline/Bento switcher, Workday Hours, Tactile Audio (with Test Click), Runner Vision, 5 Cockpit Plug-In Chips, Version & Force Refresh, Portability Backups, Leader Packs, and PDPA Shared-PC Wipe.
+
+---
+
 ## Patch v5.2.0 (2026-12-30) - "Auto-Update Detector, Force Refresh & Daybook Repo Migration"
 
 ### New & Improved
