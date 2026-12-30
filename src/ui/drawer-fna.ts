@@ -108,6 +108,31 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
       </div>
     </div>
 
+    <div class="drawer-section jpos-handoff-box ${readyCount >= 2 || lead.stage === 'appt' || lead.stage === 'info' ? 'ready' : ''}">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <span class="section-label" style="margin:0; color:var(--brass);">Proposal Step · Create Quotation Summary in JPOS</span>
+        <span class="badge" style="color:${fna.jposSent ? 'var(--success)' : fna.jposCreated ? 'var(--accent)' : 'var(--brass)'};">
+          ${fna.jposSent ? 'Sent to Client ✓' : fna.jposCreated ? 'Created in JPOS' : readyCount >= 2 ? 'Ready for JPOS ->' : 'After Fact-Find'}
+        </span>
+      </div>
+      <div class="muted" style="font-size:12px; margin-bottom:8px;">
+        Once Fact-Find is clear, copy this brief, open <strong>JPOS Studio</strong> to generate the clean quotation summary, and send it to the client.
+      </div>
+      <div class="pill-group" style="margin-bottom:8px;">
+        <button type="button" class="pill ${fna.jposCreated ? 'active' : ''}" data-fna-bool="jposCreated">
+          ${fna.jposCreated ? '✓ ' : ''}1. Created in JPOS
+        </button>
+        <button type="button" class="pill ${fna.jposSent ? 'active' : ''}" data-fna-bool="jposSent">
+          ${fna.jposSent ? '✓ ' : ''}2. Sent Quotation to Client
+        </button>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn btn-primary btn-xs" data-copy-script="${escAttr(fnaSummary)}">
+          ${iconSvg('copy', 12)} Copy Brief for JPOS
+        </button>
+      </div>
+    </div>
+
     <div class="drawer-section">
       <div class="section-label">Certificate Submission &amp; Referral Loop</div>
       <div class="pill-group" style="margin-bottom:12px;">

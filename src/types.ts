@@ -42,6 +42,8 @@ export interface FactFindData {
   gapAgreed: boolean;
   budgetCleared: boolean;
   decisionMakerAligned: boolean;
+  jposCreated?: boolean;
+  jposSent?: boolean;
   gapNote: string;
 }
 

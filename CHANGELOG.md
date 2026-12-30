@@ -1,5 +1,20 @@
 # Daybook - Patch Notes
 
+## Patch v6.4.0 (2026-12-30) - "Compact Top Dock, Schedule Modal Fix, Studio Learning Themes & JPOS Handoff"
+
+### New & Improved
+- **Studio Distinct Learning Color Themes:** Studio now has its own dedicated Learning & Practice Space tint and per-module color identities: **Playbooks** (Warm Amber), **Sales Frameworks** (Scholar Indigo), **Roleplay Dojo** (Coral), and **Momentum** (Emerald).
+- **JPOS Quotation Summary Handoff:** Inside Fact-Find & Lead Dossier, a dedicated proposal card guides you to **Create Quotation Summary in JPOS -> Send to Client**, with 1-click **Copy Brief for JPOS**, 2-step checkboxes, and live `JPOS Draft` / `JPOS Sent` badges in Pipeline.
+- **Scout Clear History:** Added a **Clear** button right next to recent Scout area pills.
+
+### Fixed
+- **Top Dock Overflow & Clipping:** Removed duplicate date pill and unused Runner Vision flame icon, stacked `v6.4.0` neatly under `Daybook`, stacked `Rookie | Pro` above `EN | BM | MY`, and scoped `Rookie | Pro` to `Today` so Palette & Settings never clip off-screen and Scout never remaps unnecessarily.
+- **Schedule Booking Modal Contrast:** Fixed floating transparent modal container by using `.modal-card` with proper surface background and crisp readable labels.
+
+*Under the Hood:* Added `src/__tests__/wave14-v64.test.ts` integration tests.
+
+---
+
 ## Patch v6.3.0 (2026-12-30) - "Full-Screen Schedule (@event-calendar/core), Custom Time-Blocks & Audio Audit"
 
 ### New & Improved

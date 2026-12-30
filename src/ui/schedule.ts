@@ -260,12 +260,12 @@ function openScheduleEventModal(
   const titleVal = existing?.title ?? opts.defaultTitle ?? '';
 
   backdrop.innerHTML = `
-    <div class="modal" style="max-width:460px;">
-      <div class="modal-head">
-        <h3>${existing ? 'Edit Schedule Block' : 'Book Custom Schedule Block'}</h3>
-        <button type="button" class="btn btn-secondary btn-icon" id="sched-modal-close">${iconSvg('close', 16)}</button>
+    <div class="modal-card" style="max-width:480px;">
+      <div class="panel-head">
+        <h2 class="panel-title">${existing ? 'Edit Schedule Block' : 'Book Custom Schedule Block'}</h2>
+        <button type="button" class="btn btn-secondary btn-icon" id="sched-modal-close" aria-label="Close">${iconSvg('close', 16)}</button>
       </div>
-      <form class="modal-body" id="sched-event-form" style="display:flex; flex-direction:column; gap:12px;">
+      <form class="panel-body" id="sched-event-form" style="display:flex; flex-direction:column; gap:12px;">
         <div class="form-field">
           <label class="field-label" for="se-title">Title *</label>
           <input class="input" id="se-title" required value="${escAttr(titleVal)}" placeholder="e.g. Morning Cold-Call Power Hour, Agency Meeting, Gym..." />

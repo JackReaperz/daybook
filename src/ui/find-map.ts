@@ -322,7 +322,7 @@ function updateControlsAndResults(
     </div>
     ${
       state.recentSweeps.length > 0
-        ? `<div class="pill-group" style="margin-top:2px;">
+        ? `<div class="pill-group" style="margin-top:2px; align-items:center;">
             ${state.recentSweeps
               .slice(0, 4)
               .map(
@@ -333,6 +333,9 @@ function updateControlsAndResults(
               `,
               )
               .join('')}
+            <button type="button" class="btn btn-secondary btn-xs" id="osm-clear-sweeps" title="Clear recent area search history">
+              Clear
+            </button>
           </div>`
         : ''
     }
@@ -479,15 +482,16 @@ function updateControlsAndResults(
     showToast(`Added ${res.added} new leads (${res.skipped} duplicates skipped)`);
   });
 
+  controlsSlot.querySelector('#osm-clear-sweeps')?.addEventListener('click', async () => {
+    await db.sweeps.clear().catch(() => undefined);
+    state.recentSweeps = []; rerenderSoft(); showToast('Scout search history cleared');
+  });
+
   controlsSlot.querySelectorAll<HTMLButtonElement>('[data-sweep-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const sw = state.recentSweeps.find((s) => s.id === btn.dataset.sweepId);
       if (!sw) return;
-      state.lat = sw.lat;
-      state.lng = sw.lng;
-      state.areaLabel = sw.areaLabel;
-      state.radiusMeters = sw.radiusMeters;
-      state.selectedCategories = [...sw.categories];
+      Object.assign(state, { lat: sw.lat, lng: sw.lng, areaLabel: sw.areaLabel, radiusMeters: sw.radiusMeters, selectedCategories: [...sw.categories] });
       activeMap?.setView([sw.lat, sw.lng], sw.radiusMeters <= 1000 ? 15 : 13);
       rerenderSoft();
     });

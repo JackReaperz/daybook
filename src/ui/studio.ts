@@ -44,17 +44,26 @@ export function renderStudioHub(container: HTMLElement, opts: StudioRenderOption
   const ui = getUiCopy();
 
   container.innerHTML = `
-    <div class="v4-canvas-inner">
-      <header class="studio-header">
+    <div class="v4-canvas-inner studio-learning-zone" data-studio-module="${opts.activeTab}">
+      <header class="studio-header studio-learning-banner">
         <div>
-          <h1 class="serif-title" style="font-size:26px;">${esc(ui.studioTitle)} · ${esc(meta.title)}</h1>
+          <span class="studio-mode-badge">Learning &amp; Practice Space · Distinct From Dialer</span>
+          <h1 class="serif-title" style="font-size:26px; margin-top:4px;">${esc(ui.studioTitle)} · ${esc(meta.title)}</h1>
           <p class="muted" style="font-size:13.5px; margin-top:2px;">${esc(ui.studioSub)}</p>
         </div>
         <div class="studio-subdock" role="tablist" aria-label="Studio modules">
-          <button type="button" class="studio-tab ${opts.activeTab === 'playbooks' ? 'active' : ''}" data-studio-tab="playbooks">${esc(ui.studioPlaybooks)}</button>
-          <button type="button" class="studio-tab ${opts.activeTab === 'frameworks' ? 'active' : ''}" data-studio-tab="frameworks">${esc(ui.studioFrameworks)}</button>
-          <button type="button" class="studio-tab ${opts.activeTab === 'roleplay' ? 'active' : ''}" data-studio-tab="roleplay">${esc(ui.studioRoleplay)}</button>
-          <button type="button" class="studio-tab ${opts.activeTab === 'momentum' ? 'active' : ''}" data-studio-tab="momentum">${esc(ui.studioMomentum)}</button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'playbooks' ? 'active' : ''}" data-studio-tab="playbooks">
+            <span class="dot" style="background:#d97706;"></span> ${esc(ui.studioPlaybooks)}
+          </button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'frameworks' ? 'active' : ''}" data-studio-tab="frameworks">
+            <span class="dot" style="background:#6366f1;"></span> ${esc(ui.studioFrameworks)}
+          </button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'roleplay' ? 'active' : ''}" data-studio-tab="roleplay">
+            <span class="dot" style="background:#e11d48;"></span> ${esc(ui.studioRoleplay)}
+          </button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'momentum' ? 'active' : ''}" data-studio-tab="momentum">
+            <span class="dot" style="background:#059669;"></span> ${esc(ui.studioMomentum)}
+          </button>
         </div>
       </header>
       <div id="studio-body-slot"></div>

@@ -10,6 +10,22 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '6.4.0',
+    date: '2026-12-30',
+    title: 'Compact Top Dock, Schedule Modal Fix, Studio Learning Themes & JPOS Handoff',
+    added: [
+      'Studio Distinct Learning Color Themes: Studio now visually shifts into a dedicated Learning & Practice Space with distinct module identities - Playbooks (Warm Amber), Sales Frameworks (Scholar Indigo), Roleplay Dojo (Coral), and Momentum (Emerald) - clearly separating learning from dialing.',
+      'JPOS Quotation Summary Handoff Step: Added a dedicated proposal step inside Fact-Find & Lead Dossier with 1-click Copy Brief for JPOS, 2-step tracking (1. Created in JPOS -> 2. Sent Quotation to Client), and live JPOS Draft / JPOS Sent badges on Pipeline rows.',
+      'Scout Clear History: Added a 1-click Clear button beside recent Scout area sweeps to wipe old map searches anytime.',
+    ],
+    fixed: [
+      'Top Dock Overflow Fix: Removed duplicate top date pill and unused Runner Vision icon, stacked Daybook version under brand name, stacked Rookie/Pro above EN/BM/MY, and scoped Rookie/Pro quick toggle to the Today page so Palette & Settings buttons are always 100% visible and Scout never remaps accidentally.',
+      'Schedule Custom Event Modal Fix: Upgraded modal container to .modal-card with crisp surface contrast and readable labels.',
+    ],
+    underTheHood:
+      'Added Wave 14 integration contract tests (68/68 passing) covering Dock layout, Rookie scoping, and JPOS Fact-Find badges.',
+  },
+  {
     version: '6.3.0',
     date: '2026-12-30',
     title: 'Full-Screen Schedule (@event-calendar/core), Custom Time-Blocks & Audio Audit',

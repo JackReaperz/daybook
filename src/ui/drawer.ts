@@ -402,7 +402,13 @@ function bindDrawerEvents(
 
   drawerEl.querySelectorAll<HTMLButtonElement>('[data-fna-bool]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const field = btn.dataset.fnaBool as 'gapAgreed' | 'budgetCleared' | 'decisionMakerAligned' | undefined;
+      const field = btn.dataset.fnaBool as
+        | 'gapAgreed'
+        | 'budgetCleared'
+        | 'decisionMakerAligned'
+        | 'jposCreated'
+        | 'jposSent'
+        | undefined;
       if (!field) return;
       const cur: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
       void handlers.onSave(lead.id, { fna: { ...cur, [field]: !cur[field] } });

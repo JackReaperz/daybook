@@ -83,6 +83,14 @@
   font-size: 13px;
 }
 
+.v4-brand-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+  gap: 1px;
+}
+
 .v4-brand-name {
   font-weight: 700;
   font-size: 13.5px;
@@ -92,19 +100,18 @@
 
 .v4-brand-ver {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 9.5px;
   color: var(--text-muted);
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--surface-subtle);
+  padding: 0;
+  background: transparent;
 }
 
 /* Central Floating Segmented Pill Dock */
 .v4-nav-dock {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px;
+  gap: 3px;
+  padding: 4px;
   border-radius: 999px;
   background: var(--glass-bg);
   backdrop-filter: blur(18px);
@@ -116,14 +123,15 @@
 .v4-dock-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 16px;
+  gap: 6px;
+  padding: 7px 12px;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
@@ -156,21 +164,24 @@
 /* Right Utility Capsule */
 .v4-quick-toggles {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
 }
 
 .mode-switch-compact {
-  padding: 2px;
+  padding: 1.5px;
   border-radius: 999px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-xs);
+  justify-content: center;
 }
 
 .mode-switch-compact .mode-switch-btn {
-  padding: 4px 8px;
-  font-size: 11px;
+  padding: 2px 7px;
+  font-size: 10px;
+  line-height: 1.25;
   border-radius: 999px;
 }
 

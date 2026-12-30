@@ -67,6 +67,8 @@ export function getLeadFnaSummaryBadges(lead: Lead): string[] {
   if (fna.comfortBudget) badges.push(`Bgt ${fna.comfortBudget}`);
   const ready = [fna.gapAgreed, fna.budgetCleared, fna.decisionMakerAligned].filter(Boolean).length;
   if (ready > 0) badges.push(`Ready ${ready}/3`);
+  if (fna.jposSent) badges.push('JPOS Sent ✓');
+  else if (fna.jposCreated) badges.push('JPOS Draft');
   return badges;
 }
 

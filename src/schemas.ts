@@ -67,6 +67,8 @@ export const FactFindSchema = v.object({
   gapAgreed: v.optional(v.boolean(), false),
   budgetCleared: v.optional(v.boolean(), false),
   decisionMakerAligned: v.optional(v.boolean(), false),
+  jposCreated: v.optional(v.boolean(), false),
+  jposSent: v.optional(v.boolean(), false),
   gapNote: v.optional(v.string(), ''),
 });
 
@@ -83,6 +85,8 @@ export const DEFAULT_FNA = {
   gapAgreed: false,
   budgetCleared: false,
   decisionMakerAligned: false,
+  jposCreated: false,
+  jposSent: false,
   gapNote: '',
 };
 

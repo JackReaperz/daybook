@@ -3,12 +3,10 @@ import {
   getCockpitChips,
   getCockpitMode,
   getGlobalLanguage,
-  isRunnerVisionOn,
 } from '../services/game-feel';
 import { getUiCopy } from '../services/i18n';
 import { isSoundEnabled } from '../services/tactile';
 import {
-  formatTodayMalaysianDate,
   getContainerStyle,
   getThemePreset,
   THEME_OPTIONS,
@@ -34,8 +32,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
   const cockpitMode = getCockpitMode();
   const lang = getGlobalLanguage();
   const ui = getUiCopy(lang);
-  const runnerOn = isRunnerVisionOn();
-  const todayLabel = formatTodayMalaysianDate();
+  const showRookieToggle = opts.page === 'today';
 
   return `
     <div class="v4-shell">
@@ -43,10 +40,11 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         <div class="v4-dock-left">
           <button type="button" class="v4-brand-pill" id="top-version-btn" title="View patch notes">
             <img src="./daybook-logo.jpg" alt="Daybook" class="v4-brand-logo" />
-            <span class="v4-brand-name">Daybook</span>
-            <span class="v4-brand-ver">v${esc(APP_VERSION)}</span>
+            <span class="v4-brand-stack">
+              <span class="v4-brand-name">Daybook</span>
+              <span class="v4-brand-ver">v${esc(APP_VERSION)}</span>
+            </span>
           </button>
-          <span class="v4-date-chip hide-mobile" title="Today's date">${esc(todayLabel)}</span>
         </div>
 
         <nav class="v4-dock-center" aria-label="Primary workspace navigation">
@@ -61,10 +59,14 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
 
         <div class="v4-dock-right">
           <div class="v4-quick-toggles hide-mobile" aria-label="Quick mode and language toggles">
-            <div class="mode-switch mode-switch-compact" title="${escAttr(ui.cockpitMode)}">
-              <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie">${esc(ui.rookieShort)}</button>
-              <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro">${esc(ui.proShort)}</button>
-            </div>
+            ${
+              showRookieToggle
+                ? `<div class="mode-switch mode-switch-compact" title="${escAttr(ui.cockpitMode)}">
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie">${esc(ui.rookieShort)}</button>
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro">${esc(ui.proShort)}</button>
+                  </div>`
+                : ''
+            }
             <div class="mode-switch mode-switch-compact" title="${escAttr(ui.appLanguage)}">
               <button type="button" class="mode-switch-btn ${lang === 'en' ? 'active' : ''}" data-global-lang="en">EN</button>
               <button type="button" class="mode-switch-btn ${lang === 'bm' ? 'active' : ''}" data-global-lang="bm">BM</button>
@@ -76,13 +78,9 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <button type="button" class="v4-cmd-pill" id="top-cmd-k" title="Search leads or run command (Ctrl+K)">
               ${iconSvg('search', 14)}
               <span>${esc(ui.jumpSearch)}</span>
-              <kbd>Ctrl K</kbd>
             </button>
-            <button type="button" class="btn btn-primary btn-xs" id="top-add-lead" style="padding:6px 12px;">
+            <button type="button" class="btn btn-primary btn-xs" id="top-add-lead" style="padding:6px 10px;">
               ${iconSvg('plus', 14)} <span class="hide-mobile">${esc(ui.addBtn)}</span>
-            </button>
-            <button type="button" class="v4-icon-btn ${runnerOn ? 'active' : ''}" id="top-runner-btn" title="Runner Vision Focus Mode (dim distractions)">
-              ${iconSvg('flame', 15)}
             </button>
             <button type="button" class="v4-icon-btn hide-mobile" id="top-export-json" title="Export JSON backup">
               ${iconSvg('download', 15)}
@@ -90,7 +88,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <button type="button" class="v4-icon-btn hide-mobile" id="top-import-json" title="Restore or merge JSON backup">
               ${iconSvg('upload', 15)}
             </button>
-            <button type="button" class="v4-icon-btn" id="top-sound" title="${isSoundEnabled() ? 'Mute tactile UI sounds' : 'Enable tactile UI sounds'}">
+            <button type="button" class="v4-icon-btn" id="top-sound" title="${isSoundEnabled() ? 'Mute outcome audio' : 'Enable outcome audio'}">
               ${iconSvg(isSoundEnabled() ? 'soundOn' : 'soundOff', 15)}
             </button>
             <div class="v4-theme-wrap">

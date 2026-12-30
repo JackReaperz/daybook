@@ -665,3 +665,67 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* v6.4 Studio Learning Space Distinct Color Identities & JPOS Handoff */
+.studio-learning-zone {
+  padding: 16px;
+  border-radius: var(--card-radius);
+  border: 1px solid var(--studio-tint-border, var(--border));
+  background: linear-gradient(180deg, var(--studio-tint-bg, transparent) 0%, transparent 260px);
+}
+
+.studio-learning-zone[data-studio-module='playbooks'] {
+  --studio-accent: #d97706;
+  --studio-tint-bg: rgba(217, 119, 6, 0.08);
+  --studio-tint-border: rgba(217, 119, 6, 0.28);
+}
+
+.studio-learning-zone[data-studio-module='frameworks'] {
+  --studio-accent: #6366f1;
+  --studio-tint-bg: rgba(99, 102, 241, 0.08);
+  --studio-tint-border: rgba(99, 102, 241, 0.28);
+}
+
+.studio-learning-zone[data-studio-module='roleplay'] {
+  --studio-accent: #e11d48;
+  --studio-tint-bg: rgba(225, 29, 72, 0.08);
+  --studio-tint-border: rgba(225, 29, 72, 0.28);
+}
+
+.studio-learning-zone[data-studio-module='momentum'] {
+  --studio-accent: #059669;
+  --studio-tint-bg: rgba(5, 150, 105, 0.08);
+  --studio-tint-border: rgba(5, 150, 105, 0.28);
+}
+
+.studio-learning-banner {
+  border-left: 4px solid var(--studio-accent, var(--accent));
+  padding-left: 14px;
+}
+
+.studio-mode-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--studio-accent, var(--accent));
+}
+
+.studio-learning-zone .studio-tab.active {
+  background: var(--studio-accent, var(--cta-bg));
+  color: #ffffff;
+}
+
+.jpos-handoff-box {
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.jpos-handoff-box.ready {
+  border-left-color: var(--brass);
+  background: var(--brass-soft);
+}
