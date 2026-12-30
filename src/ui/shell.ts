@@ -1,5 +1,10 @@
 import { esc, escAttr } from '../html-utils';
-import { getCockpitChips, isRunnerVisionOn } from '../services/game-feel';
+import {
+  getCockpitChips,
+  getCockpitMode,
+  getGlobalLanguage,
+  isRunnerVisionOn,
+} from '../services/game-feel';
 import { isSoundEnabled } from '../services/tactile';
 import {
   formatTodayMalaysianDate,
@@ -25,6 +30,8 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
   const activePreset = getThemePreset(opts.settings.theme);
   const activeContainer = getContainerStyle();
   const chips = getCockpitChips();
+  const cockpitMode = getCockpitMode();
+  const lang = getGlobalLanguage();
   const runnerOn = isRunnerVisionOn();
   const todayLabel = formatTodayMalaysianDate();
 
@@ -99,6 +106,20 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
                   <div class="mode-switch" style="width:100%;">
                     <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-container-style="hairline" style="flex:1;">Hairline</button>
                     <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-container-style="bento" style="flex:1;">Soft Bento</button>
+                  </div>
+                </div>
+                <div style="border-top:1px solid var(--border); padding-top:8px;">
+                  <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
+                    Script Language &amp; Cockpit Mode
+                  </div>
+                  <div class="mode-switch" style="width:100%; margin-bottom:6px;">
+                    <button type="button" class="mode-switch-btn ${lang === 'en' ? 'active' : ''}" data-global-lang="en" style="flex:1;">EN</button>
+                    <button type="button" class="mode-switch-btn ${lang === 'bm' ? 'active' : ''}" data-global-lang="bm" style="flex:1;">BM</button>
+                    <button type="button" class="mode-switch-btn ${lang === 'manglish' ? 'active' : ''}" data-global-lang="manglish" style="flex:1;">Manglish</button>
+                  </div>
+                  <div class="mode-switch" style="width:100%;">
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie" style="flex:1;">Rookie Simple</button>
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro" style="flex:1;">Pro Cockpit</button>
                   </div>
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:8px;">

@@ -6,8 +6,12 @@ import { buildDedupeKey, normalizeMyPhone } from './phone';
 import { findDuplicate } from './dedupe';
 import {
   getCockpitChips,
+  getCockpitMode,
+  getGlobalLanguage,
   getWorkdayConfig,
   saveWorkdayConfig,
+  setCockpitMode,
+  setGlobalLanguage,
 } from './game-feel';
 import {
   getContainerStyle,
@@ -35,6 +39,8 @@ export async function buildBackupBundle(
     uiPrefs: {
       themePreset: getThemePreset(settings.theme),
       containerStyle: getContainerStyle(),
+      language: getGlobalLanguage(),
+      cockpitMode: getCockpitMode(),
       workday: getWorkdayConfig(),
       cockpitChips: { ...getCockpitChips() },
     },
@@ -130,6 +136,12 @@ export async function importAndMergeBackup(
     }
     if (bundle.uiPrefs.containerStyle) {
       setContainerStyle(bundle.uiPrefs.containerStyle);
+    }
+    if (bundle.uiPrefs.language) {
+      setGlobalLanguage(bundle.uiPrefs.language);
+    }
+    if (bundle.uiPrefs.cockpitMode) {
+      setCockpitMode(bundle.uiPrefs.cockpitMode);
     }
     if (bundle.uiPrefs.workday) {
       saveWorkdayConfig(bundle.uiPrefs.workday);

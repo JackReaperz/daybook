@@ -10,6 +10,23 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '6.0.0',
+    date: '2026-12-30',
+    title: 'Global Language Lock, Teaching-First Prep Kit, Realistic FNA & Rookie/Pro Mode',
+    added: [
+      'Global Script Language Lock (EN | BM | Manglish): Switch language once in Top Dock, Settings, or Drawer and 100% of Walk-In, Gatekeeper, PIC, WhatsApp, Ghosting, Referral Ask, and Coach Whispers stay locked cleanly to that language - zero mixed BM/English surprises.',
+      '1-Click Rookie Simple vs Pro Cockpit Mode: New agents can switch to Rookie Simple Mode (shows only Next Lead, Calendar, and Quick Drop) and unlock Pro Cockpit whenever ready.',
+      'Chronological Drawer Flow & Teaching-First Prep Kit: Reordered Lead Inspector to 1. Prep Kit -> 2. Call & Scripts -> 3. Fact-Find -> 4. Edit. Prep Kit now teaches the Core Mental Model, hidden prospect fears, psychological "Why It Works" on every question, and a 1-click "Drill in Dojo" jump.',
+      'Realistic Malaysian Takaful Fact-Find: Added RM1.5k-2.5k, RM3k-4.5k, RM5k-8k, RM10k-15k, RM20k+ + Custom RM input, comfort budget from RM80-150, Age Band, Smoker, Health Status, #1 Protection Priority, and 1-click Copy Fact-Find Summary.',
+    ],
+    fixed: [
+      'Zero-Error Inline Paste & Fill: Replaced browser-blocked clipboard API with an instant inline Ctrl+V dropzone right inside the Lead Inspector that previews and fills only blank fields.',
+      'Pruned ~150 lines of retired v3.8 Bento & Map-Workspace CSS from src/style.css.',
+    ],
+    underTheHood:
+      'Extended FactFindSchema & BackupUiPrefsSchema with Wave 10 unit tests (58/58 passing).',
+  },
+  {
     version: '5.3.0',
     date: '2026-12-30',
     title: 'Daybook Custom Logo & Full-Width Settings Command Center',

@@ -1,11 +1,12 @@
 import { CATEGORY_MAP, DEFAULT_TEMPLATES, PIPELINE_STAGES, STAGE_MAP, renderScriptTemplate } from '../data';
-import { getDefaultTone, getPlaybookScripts } from '../data/playbooks';
+import { getPlaybookScripts } from '../data/playbooks';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import {
   computeRejectionArmor,
   computeWorkdaySnapshot,
   getCoachWhisper,
   getCockpitChips,
+  getGlobalLanguage,
   getLeadIntelGaps,
   getLeadRigState,
   getWorkdayConfig,
@@ -120,8 +121,8 @@ function buildLiveOpener(lead: Lead, templates: ScriptTemplate[], settings: Advi
     templates.find((t) => t.key === lead.category) ??
     templates.find((t) => t.key === 'general') ??
     DEFAULT_TEMPLATES[0]!;
-  const tone = getDefaultTone(lead.category);
-  const scripts = getPlaybookScripts(tone, tmpl, true, lead.category);
+  const tone = getGlobalLanguage();
+  const scripts = getPlaybookScripts(tone, tmpl, false, lead.category);
   const raw = lead.stage === 'cold' || lead.stage === 'gate' ? scripts.gatekeeper : scripts.pic;
   return renderScriptTemplate(raw, lead, settings);
 }

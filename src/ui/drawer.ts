@@ -1,8 +1,9 @@
 import { getPrepKitForCategory, renderScriptTemplate } from '../data';
 import { QUICK_OBJECTIONS } from '../data/objections';
-import { getDefaultTone, getPlaybookScripts, type ScriptTone } from '../data/playbooks';
+import { getPlaybookScripts, type ScriptTone } from '../data/playbooks';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { DEFAULT_FNA } from '../schemas';
+import { getGlobalLanguage } from '../services/game-feel';
 import {
   generateCalendarIcs,
   generateVCard,
@@ -48,6 +49,7 @@ export interface DrawerHandlers {
   onToggleDnc: (leadId: string, doNotCall: boolean) => Promise<void>;
   onFindNearbyWalkIns: (lead: Lead) => void;
   onAddReferral: (referredBy: string, name: string, phone: string, area: string) => Promise<void>;
+  onOpenDojo: () => void;
   onDelete: (leadId: string) => Promise<void>;
 }
 
@@ -72,8 +74,8 @@ export function renderLeadDrawer(
     templates.find((t) => t.key === 'other') ??
     templates[0];
 
-  const activeTone = handlers.scriptTone ?? getDefaultTone(lead.category);
-  const scripts = getPlaybookScripts(activeTone, tmpl, handlers.scriptTone === null, lead.category);
+  const activeTone = handlers.scriptTone ?? getGlobalLanguage();
+  const scripts = getPlaybookScripts(activeTone, tmpl, false, lead.category);
   const walkInScript = renderScriptTemplate(scripts.walkIn, lead, settings);
   const gateScript = renderScriptTemplate(scripts.gatekeeper, lead, settings);
   const picScript = renderScriptTemplate(scripts.pic, lead, settings);
@@ -153,16 +155,26 @@ export function renderLeadDrawer(
           `
       }
       <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Maps</a>
-      <button type="button" class="btn btn-secondary btn-sm" id="drawer-paste-enrich" title="Copy Google Maps listing then click to auto-fill blank fields">
-        ${iconSvg('copy', 14)} Paste & Enrich
+      <button type="button" class="btn btn-secondary btn-sm" id="drawer-paste-enrich" title="Paste any copied Google Maps or web listing to fill blank fields">
+        ${iconSvg('copy', 14)} Paste &amp; Fill
       </button>
     </div>
 
+    <div id="drawer-enrich-box" style="display:none; padding:10px 20px; border-bottom:1px solid var(--border); background:var(--surface-subtle);">
+      <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Press Ctrl+V below with copied Google Maps / Website text (fills blank fields only):</div>
+      <textarea class="textarea" id="drawer-enrich-input" style="min-height:66px; font-size:12.5px;" placeholder="Paste listing here..."></textarea>
+      <div id="drawer-enrich-preview" class="muted" style="font-size:12px; margin-top:6px;"></div>
+      <div class="row-actions" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-xs" id="drawer-enrich-apply" disabled>Apply Blank Fields</button>
+        <button type="button" class="btn btn-secondary btn-xs" id="drawer-enrich-cancel">Close</button>
+      </div>
+    </div>
+
     <div class="tab-bar">
-      <button class="tab-btn ${handlers.activeTab === 'call' ? 'active' : ''}" data-drawer-tab="call">Call &amp; Scripts</button>
-      <button class="tab-btn ${handlers.activeTab === 'fna' ? 'active' : ''}" data-drawer-tab="fna">Fact-Find</button>
-      <button class="tab-btn ${handlers.activeTab === 'prep' ? 'active' : ''}" data-drawer-tab="prep">Prep Kit</button>
-      <button class="tab-btn ${handlers.activeTab === 'edit' ? 'active' : ''}" data-drawer-tab="edit">Edit</button>
+      <button class="tab-btn ${handlers.activeTab === 'prep' ? 'active' : ''}" data-drawer-tab="prep">1. Prep Kit</button>
+      <button class="tab-btn ${handlers.activeTab === 'call' ? 'active' : ''}" data-drawer-tab="call">2. Call &amp; Scripts</button>
+      <button class="tab-btn ${handlers.activeTab === 'fna' ? 'active' : ''}" data-drawer-tab="fna">3. Fact-Find</button>
+      <button class="tab-btn ${handlers.activeTab === 'edit' ? 'active' : ''}" data-drawer-tab="edit">4. Edit</button>
     </div>
 
     <div class="drawer-body">
@@ -229,29 +241,57 @@ function bindDrawerEvents(
     void handlers.onToggleDnc(lead.id, !lead.doNotCall);
   });
 
-  drawerEl.querySelector('#drawer-paste-enrich')?.addEventListener('click', async () => {
-    try {
-      const clip = await navigator.clipboard?.readText();
-      if (!clip || !clip.trim()) {
-        showToast('Clipboard is empty - copy a Google Maps listing first');
-        return;
-      }
-      const parsed = parseSmartPaste(clip);
-      const patch: Partial<Omit<Lead, 'id' | 'createdAt'>> = {};
-      if (!lead.phone && parsed.phone) patch.phone = parsed.phone;
-      if (!lead.email && parsed.email) patch.email = parsed.email;
-      if (!lead.address && parsed.address) patch.address = parsed.address;
-      if (!lead.area && parsed.area) patch.area = parsed.area;
-      if (!lead.website && parsed.website) patch.website = parsed.website;
-      if (Object.keys(patch).length === 0) {
-        showToast('No new blank fields found in clipboard');
-        return;
-      }
-      await handlers.onSave(lead.id, patch);
-      showToast(`Enriched ${Object.keys(patch).join(', ')} from clipboard`);
-    } catch {
-      showToast('Clipboard access blocked - use Smart Paste tab instead');
+  const enrichBox = drawerEl.querySelector<HTMLElement>('#drawer-enrich-box');
+  const enrichInput = drawerEl.querySelector<HTMLTextAreaElement>('#drawer-enrich-input');
+  const enrichPreview = drawerEl.querySelector<HTMLElement>('#drawer-enrich-preview');
+  const enrichApply = drawerEl.querySelector<HTMLButtonElement>('#drawer-enrich-apply');
+  let pendingPatch: Partial<Omit<Lead, 'id' | 'createdAt'>> = {};
+
+  const computeEnrich = (raw: string) => {
+    const parsed = parseSmartPaste(raw);
+    const patch: Partial<Omit<Lead, 'id' | 'createdAt'>> = {};
+    if (!lead.phone && parsed.phone) patch.phone = parsed.phone;
+    if (!lead.email && parsed.email) patch.email = parsed.email;
+    if (!lead.address && parsed.address) patch.address = parsed.address;
+    if (!lead.area && parsed.area) patch.area = parsed.area;
+    if (!lead.website && parsed.website) patch.website = parsed.website;
+    pendingPatch = patch;
+    const keys = Object.keys(patch);
+    if (enrichPreview) {
+      enrichPreview.textContent =
+        keys.length > 0
+          ? `Ready to fill: ${keys.join(', ')}`
+          : raw.trim()
+            ? 'No new blank fields detected (existing fields are kept safe).'
+            : '';
     }
+    if (enrichApply) enrichApply.disabled = keys.length === 0;
+  };
+
+  drawerEl.querySelector('#drawer-paste-enrich')?.addEventListener('click', () => {
+    if (!enrichBox) return;
+    const opening = enrichBox.style.display === 'none';
+    enrichBox.style.display = opening ? 'block' : 'none';
+    if (opening) enrichInput?.focus();
+  });
+  enrichInput?.addEventListener('input', () => computeEnrich(enrichInput.value));
+  drawerEl.querySelector('#drawer-enrich-cancel')?.addEventListener('click', () => {
+    if (enrichBox) enrichBox.style.display = 'none';
+  });
+  enrichApply?.addEventListener('click', async () => {
+    const keys = Object.keys(pendingPatch);
+    if (keys.length === 0) return;
+    await handlers.onSave(lead.id, pendingPatch);
+    showToast(`Filled ${keys.join(', ')}`);
+  });
+
+  drawerEl.querySelector('#prep-drill-dojo')?.addEventListener('click', handlers.onOpenDojo);
+
+  drawerEl.querySelector('#fna-save-custom-income')?.addEventListener('click', () => {
+    const val = drawerEl.querySelector<HTMLInputElement>('#fna-custom-income')?.value.trim() ?? '';
+    if (!val) return;
+    const nextFna = { ...DEFAULT_FNA, ...(lead.fna ?? {}), monthlyProtect: val };
+    void handlers.onSave(lead.id, { fna: nextFna });
   });
 
   drawerEl.querySelectorAll<HTMLButtonElement>('[data-drawer-obj]').forEach((btn) => {

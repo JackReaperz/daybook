@@ -225,5 +225,10 @@ export const HUMAN_COACHING_FOCUS = [
   },
 ];
 
-export const WARM_REFERRAL_ASK_SCRIPT =
-  'Alhamdulillah [Nama], polisi dah lulus dan berkuat kuasa! Terima kasih atas kepercayaan. Saya kembangkan servis saya melalui cadangan klien yang berpuas hati - ada tak 2 orang kawan atau kenalan bisnes di [Area] yang mungkin perlukan semakan perlindungan pendapatan macam ni?';
+export const WARM_REFERRAL_ASK_BY_LANG = {
+  bm: 'Alhamdulillah [Nama], sijil Takaful dah lulus dan berkuat kuasa! Terima kasih atas kepercayaan. Saya kembangkan servis saya melalui cadangan klien yang berpuas hati - ada tak 2 orang kawan atau kenalan bisnes di [Area] yang mungkin perlukan semakan perlindungan pendapatan macam ni?',
+  en: 'Great news [Name], your Takaful certificate is officially approved and active! Thank you for your trust. I grow my practice through introductions from happy clients - who are 2 friends or business owners in [Area] who might value a quick income protection checkup like this?',
+  manglish: 'Great news [Nama], sijil Takaful dah approved and active! Thanks so much for your trust. Saya grow my service through intros from happy clients - ada tak 2 kawan atau business owners in [Area] yang mungkin nak buat quick protection checkup macam ni?',
+} as const;
+
+export const WARM_REFERRAL_ASK_SCRIPT = WARM_REFERRAL_ASK_BY_LANG.bm;

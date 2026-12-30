@@ -34,7 +34,7 @@ import {
   getContainerStyle,
   getThemePreset,
 } from './services/theme';
-import { isRunnerVisionOn } from './services/game-feel';
+import { isRunnerVisionOn, setGlobalLanguage } from './services/game-feel';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
 import {
   bindGlobalShortcuts,
@@ -76,7 +76,7 @@ export class LeadMachineApp {
   private page: PageKey = 'today';
   private studioTab: StudioTab = 'playbooks';
   private selectedLeadId: string | null = null;
-  private drawerTab: DrawerTab = 'call';
+  private drawerTab: DrawerTab = 'prep';
   private drawerTone: ScriptTone | null = null;
   private pipelineState: PipelineState = {
     searchQuery: '',
@@ -193,7 +193,7 @@ export class LeadMachineApp {
         this.rerenderAll();
       },
       onAfterPackImport: async () => { await this.reloadAndRender(); },
-      onChipsChanged: () => { if (this.page === 'today') this.renderCurrentPage(); },
+      onChipsChanged: () => { this.rerenderAll(); },
     });
   }
 
@@ -368,7 +368,7 @@ export class LeadMachineApp {
           onAudienceChange: (aud) => { this.playbookAudience = aud; this.playbookEditMode = false; this.renderCurrentPage(); },
           onSelectTemplate: (key) => { this.templateKey = key; this.playbookTone = null; this.renderCurrentPage(); },
           onSelectB2cKey: (key) => { this.b2cKey = key; this.renderCurrentPage(); },
-          onSelectTone: (tone) => { this.playbookTone = tone; this.renderCurrentPage(); },
+          onSelectTone: (tone) => { setGlobalLanguage(tone); this.playbookTone = tone; this.renderCurrentPage(); },
           onToggleEditMode: () => { this.playbookEditMode = !this.playbookEditMode; this.renderCurrentPage(); },
           onSelectTab: (tab) => { this.templateTab = tab; this.renderCurrentPage(); },
           onSelectPreviewLead: (leadId) => { this.previewLeadId = leadId; this.renderCurrentPage(); },
@@ -446,7 +446,7 @@ export class LeadMachineApp {
       hasNext: idx >= 0 && idx < this.leads.length - 1,
       isOverlayMode,
       onTabChange: (tab) => { this.drawerTab = tab; this.renderDrawer(); },
-      onToneChange: (tone) => { this.drawerTone = tone; this.renderDrawer(); },
+      onToneChange: (tone) => { setGlobalLanguage(tone); this.drawerTone = tone; this.rerenderAll(); },
       onPrevLead: () => { if (idx > 0) this.selectLead(this.leads[idx - 1]!.id); },
       onNextLead: () => { if (idx >= 0 && idx < this.leads.length - 1) this.selectLead(this.leads[idx + 1]!.id); },
       onClose: () => {
@@ -512,6 +512,11 @@ export class LeadMachineApp {
         this.selectedLeadId = res.lead.id;
         await this.reloadAndRender();
         showToast(`Referral "${name}" added`);
+      },
+      onOpenDojo: () => {
+        this.selectedLeadId = null;
+        this.studioTab = 'roleplay';
+        this.navigate('studio');
       },
       onDelete: async (id) => {
         const snapshot = this.leads.find((l) => l.id === id);

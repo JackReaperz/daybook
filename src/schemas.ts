@@ -60,6 +60,10 @@ export const FactFindSchema = v.object({
   existingCoverage: v.optional(v.string(), ''),
   comfortBudget: v.optional(v.string(), ''),
   decisionMaker: v.optional(v.string(), ''),
+  ageBand: v.optional(v.string(), ''),
+  smoker: v.optional(v.string(), ''),
+  healthFlag: v.optional(v.string(), ''),
+  primaryGoal: v.optional(v.string(), ''),
   gapAgreed: v.optional(v.boolean(), false),
   budgetCleared: v.optional(v.boolean(), false),
   decisionMakerAligned: v.optional(v.boolean(), false),
@@ -72,6 +76,10 @@ export const DEFAULT_FNA = {
   existingCoverage: '',
   comfortBudget: '',
   decisionMaker: '',
+  ageBand: '',
+  smoker: '',
+  healthFlag: '',
+  primaryGoal: '',
   gapAgreed: false,
   budgetCleared: false,
   decisionMakerAligned: false,
@@ -146,6 +154,8 @@ export const ScriptTemplateSchema = v.object({
 export const BackupUiPrefsSchema = v.object({
   themePreset: v.optional(v.string()),
   containerStyle: v.optional(v.picklist(['hairline', 'bento'])),
+  language: v.optional(v.picklist(['en', 'bm', 'manglish'])),
+  cockpitMode: v.optional(v.picklist(['rookie', 'pro'])),
   workday: v.optional(
     v.object({
       startHour: v.number(),

@@ -33,7 +33,7 @@ export function renderCallTab(
   mapsUrl: string,
 ): string {
   const recentLogs = (lead.callLog ?? []).slice(0, 5);
-  const whisper = getCoachWhisper(lead);
+  const whisper = getCoachWhisper(lead, activeTone);
   const nextDays: Array<{ key: string; label: string }> = [];
   const base = new Date();
   for (let i = 0; i < 5; i++) {
@@ -172,33 +172,71 @@ export function renderPrepTab(
   prep: ReturnType<typeof getPrepKitForCategory>,
 ): string {
   const usedSet = new Set(lead.usedPrepQuestions ?? []);
+  const coreConcept = prep.painPoints[0] ?? 'Protect monthly income and business overhead before hospital bills.';
+  const hiddenRisks = prep.painPoints.slice(1, 4);
 
   return `
     <div class="drawer-section">
-      <div class="section-label">Meeting Prep Kit · ${esc(prep.framework)}</div>
-      <p style="font-weight:600; font-size:12.5px; margin-bottom:6px;">Likely Pain Points</p>
-      <ul style="padding-left:18px; margin-bottom:14px; font-size:13px;">
-        ${prep.painPoints.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}
-      </ul>
-      <p style="font-weight:600; font-size:12.5px; margin-bottom:6px;">Product Angle</p>
-      <ul style="padding-left:18px; margin-bottom:14px; font-size:13px;">
-        ${prep.productAngle.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}
-      </ul>
-      <p style="font-weight:600; font-size:12.5px; margin-bottom:6px;">Ranked Questions (saved automatically when checked)</p>
-      ${prep.questions
-        .map(
-          (q) => `
-          <div class="prep-q ${usedSet.has(q.rank) ? 'used' : ''}" data-prep-rank="${escAttr(q.rank)}">
-            <div style="font-weight:600; font-size:13px;">#${esc(q.rank)} ${esc(q.text)}</div>
-            <div class="muted" style="margin-top:2px;">${esc(q.why)}</div>
-          </div>
-        `,
-        )
-        .join('')}
-      <p style="font-weight:600; font-size:12.5px; margin:14px 0 6px;">Objection Responses</p>
-      <ul style="padding-left:18px; font-size:13px;">
-        ${prep.objections.map((o) => `<li style="margin-bottom:4px;">${esc(o)}</li>`).join('')}
-      </ul>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <span class="section-label" style="margin:0;">1. Core Mental Model · ${esc(prep.framework)}</span>
+        <button type="button" class="btn btn-secondary btn-xs" id="prep-drill-dojo">Drill in Dojo -></button>
+      </div>
+
+      <div class="framework-rule" style="margin-bottom:12px;">
+        <strong>The Blind Spot You Must Help Them See:</strong><br/>
+        ${esc(coreConcept)}
+      </div>
+
+      ${
+        hiddenRisks.length > 0
+          ? `<div style="margin-bottom:14px;">
+              <div class="field-label" style="margin-bottom:5px;">Why This Prospect Feels Exposed (Behind the Scenes)</div>
+              <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary); line-height:1.55;">
+                ${hiddenRisks.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}
+              </ul>
+            </div>`
+          : ''
+      }
+
+      <div class="section-label" style="margin-top:4px;">2. High-Leverage Questions (Tap to Check Off)</div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+        ${prep.questions
+          .map(
+            (q) => `
+            <div class="prep-q ${usedSet.has(q.rank) ? 'used' : ''}" data-prep-rank="${escAttr(q.rank)}" style="padding:10px 12px; border:1px solid var(--border); border-left:3px solid ${usedSet.has(q.rank) ? 'var(--success)' : 'var(--accent)'}; border-radius:var(--radius-sm); background:var(--surface-subtle);">
+              <div style="font-weight:700; font-size:13.5px; color:var(--text); line-height:1.45;">
+                ${usedSet.has(q.rank) ? '✓ ' : `#${esc(q.rank)} `}"${esc(q.text)}"
+              </div>
+              <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
+                <strong>Why it works:</strong> ${esc(q.why)}
+              </div>
+            </div>
+          `,
+          )
+          .join('')}
+      </div>
+
+      <div class="section-label">3. Expected Pushback &amp; Calm Reframe</div>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">
+        ${prep.objections
+          .map(
+            (o) => `
+            <div style="padding:9px 11px; border:1px solid var(--border); border-left:3px solid var(--brass); border-radius:var(--radius-sm); background:var(--surface); font-size:13px; line-height:1.5;">
+              ${esc(o)}
+            </div>
+          `,
+          )
+          .join('')}
+      </div>
+
+      <details style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px; background:var(--surface-subtle);">
+        <summary style="cursor:pointer; font-size:12.5px; font-weight:700; color:var(--text);">
+          4. Takaful Product Positioning Angles (${esc(prep.productAngle.length)})
+        </summary>
+        <ul style="padding-left:18px; margin-top:8px; font-size:13px; color:var(--text-secondary); line-height:1.55;">
+          ${prep.productAngle.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}
+        </ul>
+      </details>
     </div>
   `;
 }

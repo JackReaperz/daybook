@@ -1,12 +1,18 @@
+import type { ScriptTone } from '../data/playbooks';
 import { esc, escAttr } from '../html-utils';
 import {
   getCockpitChips,
+  getCockpitMode,
+  getGlobalLanguage,
   getWorkdayConfig,
   isRunnerVisionOn,
   saveWorkdayConfig,
+  setCockpitMode,
+  setGlobalLanguage,
   toggleCockpitChip,
   toggleRunnerVision,
   type CockpitChips,
+  type CockpitMode,
 } from '../services/game-feel';
 import { isSoundEnabled, playClickTick, toggleSoundEnabled } from '../services/tactile';
 import {
@@ -51,6 +57,8 @@ export function renderSettings(
   const activeContainer = getContainerStyle();
   const wd = getWorkdayConfig();
   const chips = getCockpitChips();
+  const cockpitMode = getCockpitMode();
+  const lang = getGlobalLanguage();
   const soundOn = isSoundEnabled();
   const runnerOn = isRunnerVisionOn();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -133,6 +141,24 @@ export function renderSettings(
               <h2 class="panel-title">Workday Watch, Audio &amp; Cockpit Chips</h2>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:14px;">
+              <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+                <div>
+                  <div class="field-label" style="margin-bottom:5px;">Global Script Language</div>
+                  <div class="mode-switch">
+                    <button type="button" class="mode-switch-btn ${lang === 'en' ? 'active' : ''}" data-set-lang="en">English</button>
+                    <button type="button" class="mode-switch-btn ${lang === 'bm' ? 'active' : ''}" data-set-lang="bm">BM</button>
+                    <button type="button" class="mode-switch-btn ${lang === 'manglish' ? 'active' : ''}" data-set-lang="manglish">Manglish</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label" style="margin-bottom:5px;">Experience Mode</div>
+                  <div class="mode-switch">
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-set-mode="rookie">Rookie Simple</button>
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-set-mode="pro">Pro Cockpit</button>
+                  </div>
+                </div>
+              </div>
+
               <form id="set-workday-form" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span style="font-weight:600; font-size:13px;">Workday Hours:</span>
                 <input type="time" class="input" id="set-wd-start" value="${escAttr(`${pad(wd.startHour)}:${pad(wd.startMin)}`)}" style="width:116px; padding:5px 8px;" />
@@ -294,6 +320,26 @@ function bindSettingsEvents(
       setContainerStyle(style);
       renderSettings(container, settings, leadCount, handlers);
       showToast(style === 'hairline' ? 'Container: Hairline' : 'Container: Soft Bento');
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-set-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.setLang as ScriptTone | undefined;
+      if (!next) return;
+      setGlobalLanguage(next);
+      renderSettings(container, settings, leadCount, handlers);
+      showToast(`Script Language: ${next.toUpperCase()}`);
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-set-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.setMode as CockpitMode | undefined;
+      if (!next) return;
+      setCockpitMode(next);
+      renderSettings(container, settings, leadCount, handlers);
+      showToast(next === 'rookie' ? 'Rookie Simple Mode enabled' : 'Pro Cockpit enabled');
     });
   });
 

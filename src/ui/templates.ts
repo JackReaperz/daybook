@@ -2,11 +2,11 @@ import { DEFAULT_TEMPLATES, renderScriptTemplate } from '../data';
 import { B2C_PLAYBOOKS } from '../data/b2c-playbooks';
 import { SALES_FRAMEWORKS } from '../data/frameworks';
 import {
-  getDefaultTone,
   getPlaybookScripts,
   type ScriptTone,
 } from '../data/playbooks';
 import { esc, escAttr, safeUrl } from '../html-utils';
+import { getGlobalLanguage } from '../services/game-feel';
 import { buildWhatsAppUrl } from '../services/phone';
 import type { AdvisorSettings, CategoryKey, Lead, ScriptTemplate } from '../types';
 import { iconSvg } from './icons';
@@ -76,7 +76,7 @@ export function renderTemplates(
     templates.find((t) => t.key === state.selectedKey) ?? templates[0] ?? DEFAULT_TEMPLATES[0];
   if (!current) return;
 
-  const activeTone = state.tone ?? (state.audience === 'b2c' ? 'bm' : getDefaultTone(current.key as CategoryKey));
+  const activeTone = state.tone ?? getGlobalLanguage();
   const previewLead = leads.find((l) => l.id === state.previewLeadId) ?? leads[0] ?? null;
   const previewTarget = previewLead ?? SAMPLE_LEAD;
 
@@ -178,7 +178,7 @@ function renderB2bView(
   const scripts = getPlaybookScripts(
     activeTone,
     current,
-    state.tone === null,
+    false,
     current.key as CategoryKey,
   );
   const walkIn = renderScriptTemplate(scripts.walkIn, previewTarget, settings);

@@ -1,5 +1,8 @@
+import type { ScriptTone } from '../data/playbooks';
 import { normalizeMyPhone } from './phone';
 import type { Lead } from '../types';
+
+export type CockpitMode = 'rookie' | 'pro';
 
 export interface WorkdayConfig {
   startHour: number;
@@ -30,6 +33,16 @@ export type RigState = 'overdue' | 'hot' | 'ready' | 'stale' | 'dead';
 const WORKDAY_KEY = 'lm_workday_cfg';
 const CHIPS_KEY = 'lm_cockpit_chips';
 const RUNNER_KEY = 'lm_runner_vision';
+const LANG_KEY = 'lm_global_lang';
+const MODE_KEY = 'lm_cockpit_mode';
+
+export const ROOKIE_CHIPS: CockpitChips = {
+  workdayWatch: false,
+  inlineCalendar: true,
+  quickDrop: true,
+  momentumBar: false,
+  coachWhisper: false,
+};
 
 export const DEFAULT_WORKDAY: WorkdayConfig = {
   startHour: 9,
@@ -164,42 +177,103 @@ export function getLeadIntelGaps(lead: Lead): Array<{ label: string; found: bool
   ];
 }
 
-/** Disco Elysium Inner Coach: 1 sharp contextual tactical whisper */
-export function getCoachWhisper(lead: Lead): { voice: string; cue: string } {
+export function getGlobalLanguage(): ScriptTone {
+  if (typeof localStorage === 'undefined') return 'en';
+  const saved = localStorage.getItem(LANG_KEY);
+  if (saved === 'bm' || saved === 'en' || saved === 'manglish') return saved;
+  return 'en';
+}
+
+export function setGlobalLanguage(lang: ScriptTone): ScriptTone {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(LANG_KEY, lang);
+  }
+  return lang;
+}
+
+export function getCockpitMode(): CockpitMode {
+  if (typeof localStorage === 'undefined') return 'pro';
+  return localStorage.getItem(MODE_KEY) === 'rookie' ? 'rookie' : 'pro';
+}
+
+export function setCockpitMode(mode: CockpitMode): CockpitMode {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(MODE_KEY, mode);
+    localStorage.setItem(CHIPS_KEY, JSON.stringify(mode === 'rookie' ? ROOKIE_CHIPS : DEFAULT_CHIPS));
+    if (mode === 'rookie') {
+      localStorage.setItem(RUNNER_KEY, 'off');
+      if (typeof document !== 'undefined') document.documentElement.dataset.runner = 'off';
+    }
+  }
+  return mode;
+}
+
+/** Disco Elysium Inner Coach: 1 sharp contextual tactical whisper (language-locked) */
+export function getCoachWhisper(lead: Lead, lang: ScriptTone = getGlobalLanguage()): { voice: string; cue: string } {
   const norm = normalizeMyPhone(lead.phone);
   if (lead.stage === 'appt') {
     return {
       voice: 'PREP',
-      cue: 'Confirm the slot 2 hours prior via WhatsApp and review 1 SPIN Implication question before walking in.',
+      cue:
+        lang === 'bm'
+          ? 'Sahkan temujanji 2 jam awal melalui WhatsApp dan semak 1 soalan Implikasi SPIN sebelum masuk.'
+          : lang === 'manglish'
+            ? 'Confirm slot 2 jam awal via WhatsApp and review 1 SPIN Implication question before you walk in.'
+            : 'Confirm the slot 2 hours prior via WhatsApp and review 1 SPIN Implication question before walking in.',
     };
   }
   if (!lead.phone.trim()) {
     return {
       voice: 'INTEL',
-      cue: 'Missing phone - tap Maps, copy the Google listing, then hit Paste & Enrich in 10 seconds.',
+      cue:
+        lang === 'bm'
+          ? 'Tiada nombor - buka Maps, salin info kedai, kemudian klik Tampal & Lengkapkan di sini.'
+          : lang === 'manglish'
+            ? 'No phone yet - open Maps, copy the listing, then hit Paste & Enrich here in 10 seconds.'
+            : 'Missing phone - tap Maps, copy the Google listing, then hit Paste & Enrich in 10 seconds.',
     };
   }
   if (norm.telHref && !norm.isMobile) {
     return {
       voice: 'VOSS',
-      cue: 'Landline only - lower your pitch, never pitch the receptionist, ask for the 2pm window or owner email.',
+      cue:
+        lang === 'bm'
+          ? 'Talian pejabat sahaja - rendahkan nada suara, jangan jual kepada penyambut tetamu, minta masa jam 2 petang atau emel pemilik.'
+          : lang === 'manglish'
+            ? 'Landline only - lower your voice, never pitch the receptionist, ask for the 2pm window or boss email.'
+            : 'Landline only - lower your pitch, never pitch the receptionist, ask for the 2pm window or owner email.',
     };
   }
   if (lead.stage === 'info' || lead.stage === 'follow') {
     return {
       voice: 'SANDLER',
-      cue: 'Stop chasing politely - send the No-Oriented revival text ("Should I close your file for now?").',
+      cue:
+        lang === 'bm'
+          ? 'Berhenti kejar secara lembut - hantar soalan penutup ("Patut saya tutup fail ni buat masa sekarang?").'
+          : lang === 'manglish'
+            ? 'Stop chasing nicely - send the No-Oriented revival text ("Patut saya tutup file ni dulu ke?").'
+            : 'Stop chasing politely - send the No-Oriented revival text ("Should I close your file for now?").',
     };
   }
   if (lead.stage === 'pic') {
     return {
       voice: 'CHALLENGER',
-      cue: 'You already reached the PIC - reframe around business overhead or income continuity, then ask for 15 minutes.',
+      cue:
+        lang === 'bm'
+          ? 'Sudah berhubung dengan pembuat keputusan - fokus pada kos tetap bisnes atau penggantian pendapatan, kemudian minta 15 minit.'
+          : lang === 'manglish'
+            ? 'Already spoke to PIC - reframe around shop overhead or income backup, then ask for 15 minutes.'
+            : 'You already reached the PIC - reframe around business overhead or income continuity, then ask for 15 minutes.',
     };
   }
   return {
     voice: 'COMPOSURE',
-    cue: 'Drop your tone at the end of your first sentence. Aim for a calm 15-minute slot, not a full pitch on call 1.',
+    cue:
+      lang === 'bm'
+        ? 'Turunkan intonasi di hujung ayat pertama. Sasarkan slot 15 minit yang tenang, bukan bentang pelan penuh pada panggilan pertama.'
+        : lang === 'manglish'
+          ? 'Drop your pitch at the end of sentence 1. Aim for a chill 15-min slot, never pitch the whole plan on call 1.'
+          : 'Drop your tone at the end of your first sentence. Aim for a calm 15-minute slot, not a full pitch on call 1.',
   };
 }
 

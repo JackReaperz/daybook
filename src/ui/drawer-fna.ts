@@ -1,15 +1,20 @@
 import { renderScriptTemplate } from '../data';
-import { WARM_REFERRAL_ASK_SCRIPT } from '../data/roleplay';
+import { WARM_REFERRAL_ASK_BY_LANG } from '../data/roleplay';
 import { esc, escAttr } from '../html-utils';
 import { DEFAULT_FNA } from '../schemas';
+import { getGlobalLanguage } from '../services/game-feel';
 import type { AdvisorSettings, FactFindData, Lead, SubmissionStatus } from '../types';
 import { iconSvg } from './icons';
 
 const DEPENDANT_CHIPS = ['Single', 'Married', '1-2 Kids', '3+ Kids', 'Supporting Parents'];
-const PROTECT_CHIPS = ['RM5k/mo', 'RM10k/mo', 'RM20k/mo', 'RM30k+/mo'];
+const PROTECT_CHIPS = ['RM1.5k-2.5k', 'RM3k-4.5k', 'RM5k-8k', 'RM10k-15k', 'RM20k+'];
 const COVERAGE_CHIPS = ['None', 'Medical Only', 'Company Group', 'Has CI / Income'];
-const BUDGET_CHIPS = ['RM150-250', 'RM250-400', 'RM400-700', 'RM700+'];
+const BUDGET_CHIPS = ['RM80-150', 'RM150-250', 'RM250-400', 'RM400-700', 'RM700+'];
 const MAKER_CHIPS = ['Solo', 'With Spouse', 'Business Partner'];
+const AGE_CHIPS = ['20-29', '30-39', '40-49', '50+'];
+const SMOKER_CHIPS = ['Non-Smoker', 'Smoker / Vape'];
+const HEALTH_CHIPS = ['Healthy', 'Minor / Controlled', 'Check Underwriting'];
+const GOAL_CHIPS = ['Medical Card', 'Income / CI', 'Family Hibah', 'Mortgage MLTT', 'Education / Savings'];
 
 const SUBMISSION_OPTS: Array<{ key: SubmissionStatus; label: string }> = [
   { key: 'none', label: 'Not Submitted' },
@@ -18,24 +23,58 @@ const SUBMISSION_OPTS: Array<{ key: SubmissionStatus; label: string }> = [
   { key: 'approved', label: 'Approved / In-Force' },
 ];
 
+export function formatFactFindSummary(lead: Lead): string {
+  const fna: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
+  const lines = [
+    `*Fact-Find Summary: ${lead.businessName}${lead.picName ? ` (${lead.picName})` : ''}*`,
+    fna.primaryGoal ? `Priority: ${fna.primaryGoal}` : '',
+    fna.monthlyProtect ? `Income / Overhead: ${fna.monthlyProtect}` : '',
+    fna.comfortBudget ? `Comfort Budget: ${fna.comfortBudget}/mo` : '',
+    fna.dependants ? `Dependants: ${fna.dependants}` : '',
+    fna.ageBand || fna.smoker ? `Profile: ${[fna.ageBand, fna.smoker, fna.healthFlag].filter(Boolean).join(' · ')}` : '',
+    fna.existingCoverage ? `Existing: ${fna.existingCoverage}` : '',
+    fna.decisionMaker ? `Decision Maker: ${fna.decisionMaker}` : '',
+    fna.gapNote ? `Agreed Gap: ${fna.gapNote}` : '',
+  ].filter(Boolean);
+  return lines.join('\n');
+}
+
 export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string {
   const fna: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
   const readyCount = [fna.gapAgreed, fna.budgetCleared, fna.decisionMakerAligned].filter(Boolean).length;
-  const referralAsk = renderScriptTemplate(WARM_REFERRAL_ASK_SCRIPT, lead, settings);
+  const lang = getGlobalLanguage();
+  const referralAsk = renderScriptTemplate(WARM_REFERRAL_ASK_BY_LANG[lang], lead, settings);
+  const fnaSummary = formatFactFindSummary(lead);
+  const customProtectVal = PROTECT_CHIPS.includes(fna.monthlyProtect) ? '' : fna.monthlyProtect;
 
   return `
     <div class="drawer-section">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span class="section-label" style="margin:0;">1-Tap Mid-Call Fact-Find (Zero Typing)</span>
-        <span class="badge" style="color:${readyCount === 3 ? 'var(--success)' : 'var(--accent)'};">
-          Closing Readiness: ${esc(readyCount)} / 3
-        </span>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <span class="section-label" style="margin:0;">1-Tap Malaysian Takaful Fact-Find</span>
+        <div class="row-actions">
+          <button type="button" class="btn btn-secondary btn-xs" data-copy-script="${escAttr(fnaSummary)}">
+            ${iconSvg('copy', 12)} Copy Summary
+          </button>
+          <span class="badge" style="color:${readyCount === 3 ? 'var(--success)' : 'var(--accent)'};">
+            Readiness: ${esc(readyCount)} / 3
+          </span>
+        </div>
       </div>
 
-      ${renderChipRow('Dependants', 'dependants', DEPENDANT_CHIPS, fna.dependants)}
+      ${renderChipRow('#1 Protection Priority', 'primaryGoal', GOAL_CHIPS, fna.primaryGoal ?? '')}
       ${renderChipRow('Monthly Income / Overhead to Protect', 'monthlyProtect', PROTECT_CHIPS, fna.monthlyProtect)}
+
+      <div style="display:flex; gap:6px; margin:-4px 0 12px;">
+        <input class="input" id="fna-custom-income" value="${escAttr(customProtectVal)}" placeholder="Or exact custom amount (e.g. RM2,200/mo)" style="padding:5px 8px; font-size:12px;" />
+        <button type="button" class="btn btn-secondary btn-xs" id="fna-save-custom-income">Set</button>
+      </div>
+
+      ${renderChipRow('Comfort Contribution Budget / Month', 'comfortBudget', BUDGET_CHIPS, fna.comfortBudget)}
+      ${renderChipRow('Dependants', 'dependants', DEPENDANT_CHIPS, fna.dependants)}
       ${renderChipRow('Existing Coverage', 'existingCoverage', COVERAGE_CHIPS, fna.existingCoverage)}
-      ${renderChipRow('Comfort Budget / Month', 'comfortBudget', BUDGET_CHIPS, fna.comfortBudget)}
+      ${renderChipRow('Age Band', 'ageBand', AGE_CHIPS, fna.ageBand ?? '')}
+      ${renderChipRow('Smoking & Health (Underwriting)', 'smoker', SMOKER_CHIPS, fna.smoker ?? '')}
+      ${renderChipRow('Health Status', 'healthFlag', HEALTH_CHIPS, fna.healthFlag ?? '')}
       ${renderChipRow('Decision Maker', 'decisionMaker', MAKER_CHIPS, fna.decisionMaker)}
 
       <div style="margin-top:12px;">
@@ -56,14 +95,14 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
       <div class="form-field" style="margin-top:12px;">
         <label class="field-label" for="fna-gap-note">1-Line Agreed Gap / Client's Own Words</label>
         <div style="display:flex; gap:6px;">
-          <input class="input" id="fna-gap-note" value="${escAttr(fna.gapNote)}" placeholder="e.g. Wants RM10k/mo income cover if warded..." />
+          <input class="input" id="fna-gap-note" value="${escAttr(fna.gapNote)}" placeholder="e.g. Wants RM3k/mo income cover if warded..." />
           <button type="button" class="btn btn-primary btn-sm" id="fna-save-note">Save</button>
         </div>
       </div>
     </div>
 
     <div class="drawer-section">
-      <div class="section-label">Closed Client Submission &amp; Referral Loop</div>
+      <div class="section-label">Certificate Submission &amp; Referral Loop</div>
       <div class="pill-group" style="margin-bottom:12px;">
         ${SUBMISSION_OPTS.map(
           (opt) => `
@@ -76,7 +115,7 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
 
       <div style="margin-bottom:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-          <span style="font-size:12px; font-weight:600; color:var(--text-secondary);">Warm Referral Ask Script (Post-Approval)</span>
+          <span style="font-size:12px; font-weight:600; color:var(--text-secondary);">Warm Referral Ask (${esc(lang.toUpperCase())})</span>
           <button type="button" class="btn btn-secondary btn-xs" data-copy-script="${escAttr(referralAsk)}">
             ${iconSvg('copy', 12)} Copy
           </button>
@@ -84,10 +123,10 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
         <div class="script-box">${esc(referralAsk)}</div>
       </div>
 
-      <form id="drawer-add-referral-form" style="padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-subtle);">
+      <form id="drawer-add-referral-form" style="padding:10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-subtle);">
         <div class="field-label" style="margin-bottom:6px;">+ Add Referral from ${esc(lead.businessName)}</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <input class="input" id="ref-new-name" required placeholder="Referred friend / doctor name *" style="flex:1; min-width:140px;" />
+          <input class="input" id="ref-new-name" required placeholder="Referred friend / contact name *" style="flex:1; min-width:140px;" />
           <input class="input" id="ref-new-phone" placeholder="Phone (optional)" style="flex:1; min-width:120px;" />
           <button type="submit" class="btn btn-primary btn-sm">${iconSvg('plus', 14)} Add Referral</button>
         </div>

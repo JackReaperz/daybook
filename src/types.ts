@@ -35,6 +35,10 @@ export interface FactFindData {
   existingCoverage: string;
   comfortBudget: string;
   decisionMaker: string;
+  ageBand?: string;
+  smoker?: string;
+  healthFlag?: string;
+  primaryGoal?: string;
   gapAgreed: boolean;
   budgetCleared: boolean;
   decisionMakerAligned: boolean;
@@ -156,6 +160,8 @@ export interface PrepKit {
 export interface BackupUiPrefs {
   themePreset?: string;
   containerStyle?: 'hairline' | 'bento';
+  language?: 'en' | 'bm' | 'manglish';
+  cockpitMode?: 'rookie' | 'pro';
   workday?: { startHour: number; startMin: number; endHour: number; endMin: number };
   cockpitChips?: Record<string, boolean>;
 }

@@ -3,10 +3,14 @@ import {
   handleJsonBackupFileInput,
   handleLeaderPackFileInput,
 } from '../services/io-actions';
+import type { ScriptTone } from '../data/playbooks';
 import {
+  setCockpitMode,
+  setGlobalLanguage,
   toggleCockpitChip,
   toggleRunnerVision,
   type CockpitChips,
+  type CockpitMode,
 } from '../services/game-feel';
 import { toggleSoundEnabled } from '../services/tactile';
 import {
@@ -86,6 +90,26 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
       setContainerStyle(style);
       themePopover.querySelectorAll('[data-container-style]').forEach((b) => b.classList.toggle('active', b === btn));
       showToast(style === 'hairline' ? 'Container: Architectural Hairline' : 'Container: Soft Bento');
+    });
+  });
+
+  themePopover?.querySelectorAll<HTMLButtonElement>('[data-global-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lang = btn.dataset.globalLang as ScriptTone | undefined;
+      if (!lang) return;
+      setGlobalLanguage(lang);
+      h.onChipsChanged();
+      showToast(`Script Language locked: ${lang.toUpperCase()}`);
+    });
+  });
+
+  themePopover?.querySelectorAll<HTMLButtonElement>('[data-cockpit-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.cockpitMode as CockpitMode | undefined;
+      if (!mode) return;
+      setCockpitMode(mode);
+      h.onChipsChanged();
+      showToast(mode === 'rookie' ? 'Switched to Rookie Simple Mode' : 'Switched to Pro Cockpit');
     });
   });
 

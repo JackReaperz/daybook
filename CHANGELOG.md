@@ -1,5 +1,21 @@
 # Daybook - Patch Notes
 
+## Patch v6.0.0 (2026-12-30) - "Global Language Lock, Teaching-First Prep Kit, Realistic FNA & Rookie/Pro Mode"
+
+### New & Improved
+- **Global Script Language Lock (`EN` | `BM` | `Manglish`):** Standardizes 100% of Walk-In, Gatekeeper, PIC, WhatsApp, Ghosting, Warm Referral Ask, and Tactical Coach Whispers to one clean language everywhere.
+- **1-Click `Rookie Simple` vs `Pro Cockpit` Mode:** Switch in Settings or the Top Dock Palette menu between a calm 3-panel Rookie view and the full Pro instrument panel.
+- **Chronological Inspector Flow & Teaching-First Prep Kit:** Reordered the Lead Inspector to **`1. Prep Kit` -> `2. Call & Scripts` -> `3. Fact-Find` -> `4. Edit`**, upgraded Prep Kit to teach the Core Mental Model + psychological *Why It Works* + 1-click **Drill in Dojo**.
+- **Realistic Malaysian Fact-Find:** Expanded income brackets (`RM1.5k-2.5k` through `RM20k+` + Custom RM), comfort budget from `RM80-150`, Age Band, Smoker, Health Status, #1 Priority, and 1-click **Copy Summary**.
+
+### Fixed
+- **Zero-Error Inline `Paste & Fill`:** Replaced browser-blocked `navigator.clipboard.readText()` with an instant inline `Ctrl+V` dropzone showing a live preview of blank fields to fill.
+- **CSS De-Bloat:** Pruned retired `v3.8` Bento and Map-Workspace blocks from `src/style.css`.
+
+*Under the Hood:* Extended `FactFindSchema`, `BackupUiPrefsSchema`, and added Wave 10 tests.
+
+---
+
 ## Patch v5.3.0 (2026-12-30) - "Daybook Custom Logo & Full-Width Settings Command Center"
 
 ### New & Improved
