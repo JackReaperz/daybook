@@ -97,11 +97,11 @@ export function renderRoleplayDojo(body: HTMLElement): void {
 
   body.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:16px;">
-      <section class="panel" style="padding:16px 20px; border-left:3px solid var(--accent);">
+      <section class="dojo-hero">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
           <div>
-            <div class="focus-eyebrow" style="margin:0;">Standalone Practice Space · Step Away From The Dialer</div>
-            <h2 style="font-size:17px; margin:3px 0 4px;">15-Minute Buddy Roleplay Dojo</h2>
+            <div class="dossier-kicker">Standalone Practice Deck · Step Away From The Dialer</div>
+            <h2 class="serif-title" style="font-size:21px; margin:3px 0 4px;">15-Minute Buddy Roleplay Dojo</h2>
             <div class="muted" style="font-size:13px;">
               Practice face-to-face meetings, walk-ins, cold calls, and closing stalls with a partner. Score Self &amp; Buddy (1-5), then swap roles.
             </div>
@@ -146,7 +146,7 @@ export function renderRoleplayDojo(body: HTMLElement): void {
             <p style="font-size:13px; margin-top:6px;">${esc(scenario.buddyPrompt)}</p>
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:10px; border-top:1px solid var(--border); flex-wrap:wrap;">
-            <strong id="rp-timer-display" style="font-size:20px; font-family:'Manrope',sans-serif;">${esc(formatTimer(secondsLeft))}</strong>
+            <strong id="rp-timer-display" class="dojo-timer-big">${esc(formatTimer(secondsLeft))}</strong>
             <div class="row-actions">
               <button type="button" class="btn btn-primary btn-xs" id="rp-timer-start">${timerHandle ? 'Running' : 'Start 3:00'}</button>
               <button type="button" class="btn btn-secondary btn-xs" id="rp-timer-pause">Pause</button>

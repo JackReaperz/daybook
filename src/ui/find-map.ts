@@ -104,15 +104,13 @@ export function renderOsmTab(
   if (needsMount) {
     destroyFindMap();
     body.innerHTML = `
-      <div class="map-workspace">
-        <div class="map-rail">
-          <div class="map-rail-head" id="osm-controls-slot"></div>
-          <div class="map-rail-list" id="osm-results-slot"></div>
+      <div class="scout-map-stage">
+        <div class="map-box" id="osm-leaflet-map"></div>
+        <div class="scout-floating-rail">
+          <div class="scout-rail-head" id="osm-controls-slot"></div>
+          <div class="scout-rail-list" id="osm-results-slot"></div>
         </div>
-        <div class="map-stage">
-          <div class="map-box" id="osm-leaflet-map"></div>
-          <div class="map-stage-bar" id="osm-map-caption"></div>
-        </div>
+        <div class="scout-map-legend" id="osm-map-caption"></div>
       </div>
     `;
     mountedContainer = body;

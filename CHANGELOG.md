@@ -1,5 +1,18 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v4.0.0 (2026-12-30) - "Floating Top Dock, Warm Editorial Craft & Full-Bleed Scout HUD"
+
+### New & Improved
+- **Floating Top Pill Dock (Zero Left Sidebar):** Removed the permanent 228px left sidebar completely and replaced it with a centered frosted-glass **Floating Top Dock** (`Today` · `Scout` · `Pipeline` · `Studio`), plus a floating bottom pill dock on mobile.
+- **Warm Desk Paper & Smoked Obsidian & Brass Design System:** Replaced the generic grey/slate admin look with `Fraunces` editorial serif headings, `Plus Jakarta Sans` UI, `JetBrains Mono` metrics/timers, **Warm Desk Paper** (`#F4F1EA` / `#FFFDF9` / Deep Forest Teal `#0D4A43` / Burnished Amber `#C26D1F`) in Light mode, and **Smoked Obsidian & Brass** (`#121110` / `#1B1917` / Warm Brass Gold `#E5A93C` / Jade `#34D399`) in Dark mode.
+- **Today Morning Briefing Stage:** Editorial greeting header, physical **Index Card Focus Dossier** with live opening line and 3 peeking up-next cards, **Daily Rhythm** momentum & funnel column, and **Quick Drop** 3-second capture card.
+- **Full-Bleed Scout Map HUD:** Edge-to-edge interactive map with a floating frosted-glass search/results rail and bottom-right legend, plus 1-click switching to the 2-column **Capture Workbench** (Smart Paste · Warm Market · CSV).
+- **Studio Hub & Floating Inspector Drawer:** Unified **Playbooks**, **Printed-Manual Frameworks**, **Roleplay Dojo** (with big monospace `03:00` timer), and **Momentum** under one calm **Studio** sub-dock, paired with a floating rounded **Lead Inspector Drawer**.
+
+*Under the Hood:* Split the v4 styling into modular `src/styles/` sheets (`v4-tokens.css`, `v4-shell.css`, `v4-views.css`), introduced `src/ui/studio.ts`, and refactored `src/app.ts` cleanly under 500 lines.
+
+---
+
 ## Patch v3.8.0 (2026-12-30) - "Spatial Architecture Redesign, Bento Dashboard & B2C Playbooks"
 
 ### New & Improved

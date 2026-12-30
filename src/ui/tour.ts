@@ -4,43 +4,35 @@ import { driver } from 'driver.js';
 export function startGuidedTour(): void {
   const steps = [
     {
-      element: '.focus-hero',
+      element: '.v4-nav-dock',
       popover: {
-        title: '1. Zero-Decision Focus Cockpit',
+        title: '1. Floating Top Dock (4 Focused Workspaces)',
         description:
-          'Never wonder who to call next. Lead Machine automatically puts your highest-priority follow-up, cold call, or phone enrichment right here.',
+          'Zero cramped sidebar. Jump effortlessly between Today (Morning Briefing), Scout (Full-Screen Map & Capture), Pipeline, and Studio.',
+      },
+    },
+    {
+      element: '.dossier-card',
+      popover: {
+        title: '2. Next-Lead Index Card Dossier',
+        description:
+          'Your #1 highest-priority prospect sits front and center with a live opening line ready to dial or WhatsApp in 1 tap.',
       },
     },
     {
       element: '#dash-week-strip',
       popover: {
-        title: '2. Your 7-Day Momentum Strip',
+        title: '3. Daily Rhythm & Momentum Evidence',
         description:
-          'Glance at your week in half a second, or click it to open your dedicated Momentum & Evidence page with a 90-day heatmap and conversion proof.',
+          'Check your 7-day cadence at a glance, or click to jump straight into Studio > Momentum for your 84-day proof-of-work heatmap.',
       },
     },
     {
       element: '#top-cmd-k',
       popover: {
-        title: '3. Instant Command Bar (Ctrl+K)',
+        title: '4. Instant Command Bar (Ctrl+K)',
         description:
-          'Jump to any lead, start a 10-Call Sprint, open Today\'s Field Route, or copy your WhatsApp Scorecard without hunting through menus.',
-      },
-    },
-    {
-      element: '[data-nav="map"]',
-      popover: {
-        title: '4. Dedicated Territory Map & Capture Workbench',
-        description:
-          'Sweep Malaysian areas on the full-bleed Territory Map, or jump to Capture & Import for Smart Paste, 3-second Warm Market entry, and CSV imports.',
-      },
-    },
-    {
-      element: '[data-nav="roleplay"]',
-      popover: {
-        title: '5. Practice & Growth (Playbooks · Dojo · Momentum)',
-        description:
-          'Switch between B2B and B2C Playbooks, take a mental breather in the standalone Buddy Roleplay Dojo, or inspect your 84-day Momentum heatmap.',
+          'Search any Malaysian lead, start a 10-Call Sprint, open Today\'s Field Route, or copy your WhatsApp Scorecard from anywhere.',
       },
     },
   ].filter((step) => Boolean(document.querySelector(step.element)));

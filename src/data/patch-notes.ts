@@ -10,6 +10,20 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '4.0.0',
+    date: '2026-12-30',
+    title: 'Floating Top Dock, Warm Editorial Craft & Full-Bleed Scout HUD',
+    added: [
+      'Floating Top Pill Dock (Zero Left Sidebar): Replaced the legacy 228px admin sidebar with a centered frosted-glass Floating Top Dock (Today · Scout · Pipeline · Studio), reclaiming full-canvas breathing room on every screen.',
+      'Warm Desk Paper (Light) & Smoked Obsidian & Brass (Dark) Visual Identity: Paired Fraunces editorial serif headings, Plus Jakarta Sans UI controls, and JetBrains Mono metrics with warm stone-ivory / deep forest teal / burnished amber in Light mode and rich charcoal-obsidian / warm brass gold in Dark mode.',
+      'Today Morning Briefing Stage: Replaced generic KPI boxes with a personalized editorial greeting, a physical Index Card Focus Dossier (with live opening script and 3 peeking up-next cards), a Daily Rhythm column, and a 3-second Quick Drop capture card.',
+      'Full-Bleed Scout Map HUD: Edge-to-edge full-screen Leaflet map with a floating frosted-glass search/results rail, plus a 1-click toggle to the 2-column Capture Workbench (Smart Paste, 3s Warm Market, CSV).',
+      'Unified Studio Hub & Floating Rounded Inspector Drawer: Grouped Playbooks (B2B/B2C), Printed-Manual Frameworks, the standalone Roleplay Dojo (with large monospace 03:00 studio timer), and Momentum into one calm Studio workspace, with a floating rounded Lead Inspector Drawer.',
+    ],
+    underTheHood:
+      'Modularized v4 design system into src/styles/ (v4-tokens.css, v4-shell.css, v4-views.css), added src/ui/studio.ts, and slimmed src/app.ts well below the 600-line hygiene cap.',
+  },
+  {
     version: '3.8.0',
     date: '2026-12-30',
     title: 'Spatial Architecture Redesign, Bento Dashboard & B2C Playbooks',

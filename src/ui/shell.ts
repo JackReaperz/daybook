@@ -4,133 +4,77 @@ import type { AdvisorSettings, Lead } from '../types';
 import { APP_VERSION } from '../version';
 import { iconSvg } from './icons';
 
-export type PageKey =
-  | 'dashboard'
-  | 'map'
-  | 'capture'
-  | 'pipeline'
-  | 'templates'
-  | 'roleplay'
-  | 'momentum'
-  | 'settings';
-
-export const PAGE_TITLES: Record<PageKey, string> = {
-  dashboard: 'Dashboard',
-  map: 'Territory Map',
-  capture: 'Capture & Import',
-  pipeline: 'Pipeline',
-  templates: 'Playbooks & Frameworks',
-  roleplay: 'Buddy Roleplay Dojo',
-  momentum: 'Momentum & Evidence',
-  settings: 'Settings',
-};
+export type PageKey = 'today' | 'scout' | 'pipeline' | 'studio' | 'settings';
 
 export interface ShellRenderOptions {
   page: PageKey;
-  sidebarCollapsed: boolean;
   leads: Lead[];
   settings: AdvisorSettings;
+  isFullBleed?: boolean;
 }
 
 export function renderAppShellHtml(opts: ShellRenderOptions): string {
-  const apptCount = opts.leads.filter((l) => l.stage === 'appt').length;
-  const goalPct = Math.min(
-    100,
-    Math.round((apptCount / Math.max(1, opts.settings.weeklyGoal)) * 100),
-  );
+  const activeCount = opts.leads.filter((l) => l.stage !== 'dead').length;
 
   return `
-    <div class="app-shell">
-      <aside class="sidebar ${opts.sidebarCollapsed ? 'collapsed' : ''}" id="lm-sidebar">
-        <div class="sidebar-head">
-          <div class="brand">
-            <div class="brand-mark">LM</div>
-            <div class="sb-hide">
-              <div class="brand-title">Lead Machine</div>
-              <button type="button" class="brand-sub" id="sb-version-btn" title="View patch notes" style="background:none; border:none; padding:0; cursor:pointer; text-align:left; text-decoration:underline;">
-                v${esc(APP_VERSION)} · Patch Notes
-              </button>
-            </div>
-          </div>
-          <button class="btn btn-secondary btn-icon" id="btn-collapse" title="Toggle sidebar">
-            ${iconSvg(opts.sidebarCollapsed ? 'expand' : 'collapse', 15)}
+    <div class="v4-shell">
+      <header class="v4-dock-bar">
+        <div class="v4-dock-left">
+          <button type="button" class="v4-brand-pill" id="top-version-btn" title="View patch notes">
+            <span class="v4-brand-mark">LM</span>
+            <span class="v4-brand-name">Lead Machine</span>
+            <span class="v4-brand-ver">v${esc(APP_VERSION)}</span>
           </button>
         </div>
 
-        <nav class="sidebar-nav" aria-label="Main navigation">
-          <div class="nav-group-label sb-hide">Daily Work</div>
-          ${renderNavBtn(opts.page, 'dashboard', 'Dashboard', 'dashboard')}
-          ${renderNavBtn(opts.page, 'map', 'Territory Map', 'find')}
-          ${renderNavBtn(opts.page, 'capture', 'Capture & Import', 'inbox')}
-          ${renderNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
-
-          <div class="nav-group-label sb-hide">Practice &amp; Growth</div>
-          ${renderNavBtn(opts.page, 'templates', 'Playbooks', 'templates')}
-          ${renderNavBtn(opts.page, 'roleplay', 'Roleplay Dojo', 'roleplay')}
-          ${renderNavBtn(opts.page, 'momentum', 'Momentum', 'flame')}
-
-          <div class="nav-group-label sb-hide">System</div>
-          ${renderNavBtn(opts.page, 'settings', 'Settings', 'settings')}
+        <nav class="v4-dock-center" aria-label="Primary workspace navigation">
+          <div class="v4-nav-dock">
+            ${renderDockBtn(opts.page, 'today', 'Today', 'dashboard')}
+            ${renderDockBtn(opts.page, 'scout', 'Scout', 'find')}
+            ${renderDockBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline', activeCount)}
+            ${renderDockBtn(opts.page, 'studio', 'Studio', 'templates')}
+          </div>
         </nav>
 
-        <div class="sidebar-footer sb-hide">
-          <div class="goal-row">
-            <span>Weekly Goal</span>
-            <strong>${esc(apptCount)} / ${esc(opts.settings.weeklyGoal)}</strong>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${goalPct}%"></div>
-          </div>
-        </div>
-      </aside>
-
-      <div class="main-col">
-        <header class="topbar">
-          <div class="topbar-left">
-            <h1 class="topbar-title" id="topbar-title">${esc(PAGE_TITLES[opts.page])}</h1>
-            <button type="button" class="badge" id="top-version-btn" title="View patch notes" style="cursor:pointer;">
-              v${esc(APP_VERSION)}
-            </button>
-          </div>
-          <div class="topbar-actions">
-            <button class="cmd-trigger" id="top-cmd-k" title="Search leads or run command (Ctrl+K)">
+        <div class="v4-dock-right">
+          <div class="v4-util-capsule">
+            <button type="button" class="v4-cmd-pill" id="top-cmd-k" title="Search leads or run command (Ctrl+K)">
               ${iconSvg('search', 14)}
-              <span>Search leads or jump...</span>
-              <span class="cmd-kbd">Ctrl K</span>
+              <span>Jump...</span>
+              <kbd>Ctrl K</kbd>
             </button>
-            <button class="btn btn-secondary btn-sm" id="top-export-json" title="Backup all leads & scripts to a file for phone transfer">
-              ${iconSvg('download', 14)} <span class="hide-mobile">Backup</span>
+            <button type="button" class="btn btn-primary btn-xs" id="top-add-lead" style="padding:6px 12px;">
+              ${iconSvg('plus', 14)} <span class="hide-mobile">Add</span>
             </button>
-            <button class="btn btn-secondary btn-sm" id="top-import-json" title="Restore or merge a backup file from PC or phone">
-              ${iconSvg('upload', 14)} <span class="hide-mobile">Restore</span>
+            <button type="button" class="v4-icon-btn hide-mobile" id="top-export-json" title="Export JSON backup">
+              ${iconSvg('download', 15)}
             </button>
-            <button class="btn btn-primary btn-sm" id="top-add-lead">
-              ${iconSvg('plus', 14)} <span class="hide-mobile">Add Lead</span>
+            <button type="button" class="v4-icon-btn hide-mobile" id="top-import-json" title="Restore or merge JSON backup">
+              ${iconSvg('upload', 15)}
             </button>
-            <button class="btn btn-secondary btn-icon" id="top-sound" title="${isSoundEnabled() ? 'Mute tactile UI sounds' : 'Enable tactile UI sounds'}">
+            <button type="button" class="v4-icon-btn" id="top-sound" title="${isSoundEnabled() ? 'Mute tactile UI sounds' : 'Enable tactile UI sounds'}">
               ${iconSvg(isSoundEnabled() ? 'soundOn' : 'soundOff', 15)}
             </button>
-            <button class="btn btn-secondary btn-icon" id="top-theme" title="Toggle light or dark mode">
+            <button type="button" class="v4-icon-btn" id="top-theme" title="Toggle Warm Paper / Obsidian Brass mode">
               ${iconSvg(opts.settings.theme === 'dark' ? 'sun' : 'moon', 15)}
             </button>
-            <button class="btn btn-secondary btn-icon" id="top-settings-mobile" title="Settings">
+            <button type="button" class="v4-icon-btn ${opts.page === 'settings' ? 'active' : ''}" id="top-settings-btn" title="Advisor Settings & Data">
               ${iconSvg('settings', 15)}
             </button>
           </div>
-        </header>
-
-        <div class="workspace-wrap">
-          <main class="content-scroll ${opts.page === 'map' ? 'content-map-mode' : ''}" id="page-content"></main>
-          <aside class="drawer" id="lead-drawer" aria-label="Lead details"></aside>
         </div>
+      </header>
+
+      <div class="v4-workspace">
+        <main class="v4-canvas ${opts.isFullBleed ? 'v4-canvas-fullbleed' : ''}" id="page-content"></main>
+        <aside class="drawer" id="lead-drawer" aria-label="Lead inspector"></aside>
       </div>
 
-      <nav class="mobile-nav" aria-label="Mobile navigation">
-        ${renderMobileNavBtn(opts.page, 'dashboard', 'Home', 'dashboard')}
-        ${renderMobileNavBtn(opts.page, 'map', 'Map', 'find')}
-        ${renderMobileNavBtn(opts.page, 'capture', 'Capture', 'inbox')}
-        ${renderMobileNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
-        ${renderMobileNavBtn(opts.page, 'templates', 'Playbooks', 'templates')}
+      <nav class="v4-mobile-dock" aria-label="Mobile navigation">
+        ${renderMobileBtn(opts.page, 'today', 'Today', 'dashboard')}
+        ${renderMobileBtn(opts.page, 'scout', 'Scout', 'find')}
+        ${renderMobileBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
+        ${renderMobileBtn(opts.page, 'studio', 'Studio', 'templates')}
       </nav>
 
       <div class="modal-backdrop" id="modal-backdrop"></div>
@@ -140,29 +84,31 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
   `;
 }
 
-function renderNavBtn(
+function renderDockBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'inbox' | 'pipeline' | 'templates' | 'roleplay' | 'flame' | 'settings',
+  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
+  count?: number,
 ): string {
   return `
-    <button class="nav-item ${activePage === key ? 'active' : ''}" data-nav="${key}" title="${esc(label)}">
-      ${iconSvg(icon, 16)}
-      <span class="sb-hide">${esc(label)}</span>
+    <button type="button" class="v4-dock-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">
+      ${iconSvg(icon, 15)}
+      <span>${esc(label)}</span>
+      ${typeof count === 'number' && count > 0 ? `<span class="v4-dock-badge">${esc(count)}</span>` : ''}
     </button>
   `;
 }
 
-function renderMobileNavBtn(
+function renderMobileBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'inbox' | 'pipeline' | 'templates',
+  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
 ): string {
   return `
-    <button class="mobile-nav-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">
-      ${iconSvg(icon, 18)}
+    <button type="button" class="v4-mobile-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">
+      ${iconSvg(icon, 17)}
       <span>${esc(label)}</span>
     </button>
   `;

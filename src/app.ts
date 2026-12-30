@@ -43,24 +43,18 @@ import {
   createInitialFindState,
   destroyFindMap,
   invalidateFindMapSize,
-  renderCaptureWorkspace,
-  renderTerritoryMap,
+  renderScoutWorkspace,
   runOsmSearch,
   type FindHandlers,
   type FindState,
 } from './ui/find';
 import { openPatchNotesModal } from './ui/modals';
-import { destroyMomentumChart, renderMomentumPage } from './ui/momentum';
+import { destroyMomentumChart } from './ui/momentum';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
-import { renderRoleplayDojo } from './ui/roleplay';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
-import {
-  renderTemplates,
-  type PlaybookAudience,
-  type PlaybookSection,
-  type TemplateTab,
-} from './ui/templates';
+import { renderStudioHub, type StudioTab } from './ui/studio';
+import type { PlaybookAudience, PlaybookSection, TemplateTab } from './ui/templates';
 import { showToast } from './ui/toast';
 
 export class LeadMachineApp {
@@ -68,8 +62,8 @@ export class LeadMachineApp {
   private leads: Lead[] = [];
   private templates: ScriptTemplate[] = [];
   private settings!: AdvisorSettings;
-  private page: PageKey = 'dashboard';
-  private sidebarCollapsed = false;
+  private page: PageKey = 'today';
+  private studioTab: StudioTab = 'playbooks';
   private selectedLeadId: string | null = null;
   private drawerTab: DrawerTab = 'call';
   private drawerTone: ScriptTone | null = null;
@@ -105,9 +99,7 @@ export class LeadMachineApp {
     await this.refreshData();
     this.applyTheme();
     this.bindGlobalKeys();
-    this.renderShell();
-    this.renderCurrentPage();
-    this.renderDrawer();
+    this.rerenderAll();
   }
 
   private bindGlobalKeys(): void {
@@ -162,9 +154,9 @@ export class LeadMachineApp {
   private renderShell(): void {
     this.root.innerHTML = renderAppShellHtml({
       page: this.page,
-      sidebarCollapsed: this.sidebarCollapsed,
       leads: this.leads,
       settings: this.settings,
+      isFullBleed: this.page === 'scout' && this.findState.scoutMode === 'map',
     });
     this.bindShellEvents();
   }
@@ -175,12 +167,6 @@ export class LeadMachineApp {
         const target = btn.dataset.nav as PageKey | undefined;
         if (target) this.navigate(target);
       });
-    });
-
-    this.root.querySelector('#btn-collapse')?.addEventListener('click', () => {
-      this.sidebarCollapsed = !this.sidebarCollapsed;
-      this.rerenderAll();
-      invalidateFindMapSize();
     });
 
     this.root.querySelector('#top-sound')?.addEventListener('click', () => {
@@ -196,17 +182,15 @@ export class LeadMachineApp {
       this.rerenderAll();
     });
 
-    this.root.querySelector('#top-settings-mobile')?.addEventListener('click', () => this.navigate('settings'));
+    this.root.querySelector('#top-settings-btn')?.addEventListener('click', () => this.navigate('settings'));
     this.root.querySelector('#top-add-lead')?.addEventListener('click', () => this.openAddLead());
     this.root.querySelector('#top-cmd-k')?.addEventListener('click', () => this.openCmdPalette());
     this.root.querySelector('#top-export-json')?.addEventListener('click', () => void this.handleExportJson());
 
-    const openNotes = () => {
+    this.root.querySelector('#top-version-btn')?.addEventListener('click', () => {
       const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
       if (backdrop) openPatchNotesModal(backdrop);
-    };
-    this.root.querySelector('#top-version-btn')?.addEventListener('click', openNotes);
-    this.root.querySelector('#sb-version-btn')?.addEventListener('click', openNotes);
+    });
 
     const jsonInput = this.root.querySelector<HTMLInputElement>('#json-import-input');
     this.root.querySelector('#top-import-json')?.addEventListener('click', () => jsonInput?.click());
@@ -251,7 +235,11 @@ export class LeadMachineApp {
 
   private getFindHandlers(): FindHandlers {
     return {
-      onStateChange: () => this.renderCurrentPage(),
+      onStateChange: () => {
+        const canvas = this.root.querySelector<HTMLElement>('#page-content');
+        canvas?.classList.toggle('v4-canvas-fullbleed', this.page === 'scout' && this.findState.scoutMode === 'map');
+        this.renderCurrentPage();
+      },
       onAddSingleLead: (input) => this.saveSingleLeadWithPrompt(input),
       onBulkAddLeads: async (inputs) => {
         const res = await bulkImportLeads(inputs, db);
@@ -269,20 +257,22 @@ export class LeadMachineApp {
     const content = this.root.querySelector<HTMLElement>('#page-content');
     if (!content) return;
 
-    if (this.page !== 'map') destroyFindMap();
-    if (this.page !== 'momentum') destroyMomentumChart();
+    if (this.page !== 'scout') destroyFindMap();
+    if (this.page !== 'studio') destroyMomentumChart();
 
-    if (this.page === 'momentum') { renderMomentumPage(content, this.leads, this.settings, () => this.openSprint()); return; }
-    if (this.page === 'roleplay') { renderRoleplayDojo(content); return; }
-    if (this.page === 'map') { renderTerritoryMap(content, this.leads, this.findState, this.getFindHandlers()); return; }
-    if (this.page === 'capture') { renderCaptureWorkspace(content, this.leads, this.findState, this.getFindHandlers()); return; }
+    if (this.page === 'scout') {
+      renderScoutWorkspace(content, this.leads, this.findState, this.getFindHandlers());
+      return;
+    }
 
-    if (this.page === 'dashboard') {
+    if (this.page === 'today') {
       renderDashboard(content, this.leads, this.templates, this.settings, {
         focusIndex: this.focusIndex,
         onSkipFocus: () => { this.focusIndex += 1; this.renderCurrentPage(); },
         onSelectLead: (id) => this.selectLead(id),
         onNavigate: (target) => this.navigate(target),
+        onOpenMomentum: () => { this.studioTab = 'momentum'; this.navigate('studio'); },
+        onOpenCapture: () => { this.findState.scoutMode = 'capture'; this.navigate('scout'); },
         onAutoFind: () => this.runAutoFind(),
         onStartSprint: () => this.openSprint(),
         onOpenRoute: () => this.openRoute(),
@@ -294,17 +284,17 @@ export class LeadMachineApp {
     }
 
     if (this.page === 'pipeline') {
+      content.innerHTML = `<div class="v4-canvas-inner"><div id="pipe-slot"></div></div>`;
+      const pipeSlot = content.querySelector<HTMLElement>('#pipe-slot');
+      if (!pipeSlot) return;
       this.pipelineState.selectedLeadId = this.selectedLeadId;
-      renderPipeline(content, this.leads, this.pipelineState, {
+      renderPipeline(pipeSlot, this.leads, this.pipelineState, {
         onSelectLead: (id) => this.selectLead(id),
         onSearchChange: (q) => {
           this.pipelineState.searchQuery = q;
           this.renderCurrentPage();
           const input = this.root.querySelector<HTMLInputElement>('#pipe-search-input');
-          if (input) {
-            input.focus();
-            input.setSelectionRange(q.length, q.length);
-          }
+          if (input) { input.focus(); input.setSelectionRange(q.length, q.length); }
         },
         onStageFilterChange: (stage) => { this.pipelineState.stageFilter = stage; this.renderCurrentPage(); },
         onPhoneFilterChange: (phoneFilter) => { this.pipelineState.phoneFilter = phoneFilter; this.renderCurrentPage(); },
@@ -360,13 +350,15 @@ export class LeadMachineApp {
       return;
     }
 
-    if (this.page === 'templates') {
-      renderTemplates(
-        content,
-        this.templates,
-        this.leads,
-        this.settings,
-        {
+    if (this.page === 'studio') {
+      renderStudioHub(content, {
+        activeTab: this.studioTab,
+        leads: this.leads,
+        templates: this.templates,
+        settings: this.settings,
+        onTabChange: (tab) => { this.studioTab = tab; this.renderCurrentPage(); },
+        onStartSprint: () => this.openSprint(),
+        templatesState: {
           section: this.playbookSection,
           audience: this.playbookAudience,
           selectedKey: this.templateKey,
@@ -376,8 +368,12 @@ export class LeadMachineApp {
           activeTab: this.templateTab,
           previewLeadId: this.previewLeadId ?? this.selectedLeadId,
         },
-        {
-          onSectionChange: (sec) => { this.playbookSection = sec; this.renderCurrentPage(); },
+        templatesHandlers: {
+          onSectionChange: (sec) => {
+            this.playbookSection = sec;
+            this.studioTab = sec === 'frameworks' ? 'frameworks' : 'playbooks';
+            this.renderCurrentPage();
+          },
           onAudienceChange: (aud) => { this.playbookAudience = aud; this.playbookEditMode = false; this.renderCurrentPage(); },
           onSelectTemplate: (key) => { this.templateKey = key; this.playbookTone = null; this.renderCurrentPage(); },
           onSelectB2cKey: (key) => { this.b2cKey = key; this.renderCurrentPage(); },
@@ -406,11 +402,14 @@ export class LeadMachineApp {
             showToast('Default playbooks restored');
           },
         },
-      );
+      });
       return;
     }
 
-    renderSettings(content, this.settings, this.leads.length, {
+    content.innerHTML = `<div class="v4-canvas-inner"><div id="settings-slot"></div></div>`;
+    const settingsSlot = content.querySelector<HTMLElement>('#settings-slot');
+    if (!settingsSlot) return;
+    renderSettings(settingsSlot, this.settings, this.leads.length, {
       onSaveSettings: async (next) => {
         await db.settings.put(next);
         await this.reloadAndRender();
@@ -439,7 +438,7 @@ export class LeadMachineApp {
     if (!drawerEl) return;
     const idx = this.leads.findIndex((l) => l.id === this.selectedLeadId);
     const lead = idx >= 0 ? (this.leads[idx] ?? null) : null;
-    const isOverlayMode = this.page === 'map' || window.innerWidth <= 1280;
+    const isOverlayMode = this.page === 'scout' || window.innerWidth <= 1280;
 
     renderLeadDrawer(drawerEl, lead, this.templates, this.settings, {
       activeTab: this.drawerTab,
@@ -493,13 +492,14 @@ export class LeadMachineApp {
       onFindNearbyWalkIns: (leadItem) => {
         if (leadItem.lat === null || leadItem.lng === null) return;
         Object.assign(this.findState, {
+          scoutMode: 'map',
           lat: leadItem.lat,
           lng: leadItem.lng,
           areaLabel: leadItem.area || leadItem.businessName,
           radiusMeters: 1000,
         });
         this.selectedLeadId = null;
-        this.navigate('map');
+        this.navigate('scout');
         void runOsmSearch(this.findState, () => this.renderCurrentPage());
       },
       onAddReferral: async (referredBy, name, phone, area) => {
@@ -534,11 +534,6 @@ export class LeadMachineApp {
   private selectLead(id: string): void {
     this.selectedLeadId = id;
     this.drawerTone = null;
-    if (window.innerWidth <= 1440 && !this.sidebarCollapsed) {
-      this.sidebarCollapsed = true;
-      this.renderShell();
-      this.renderCurrentPage();
-    }
     this.renderDrawer();
     if (this.page === 'pipeline') this.renderCurrentPage();
   }
@@ -565,7 +560,8 @@ export class LeadMachineApp {
     this.leads.forEach((l) => counts.set(l.category, (counts.get(l.category) ?? 0) + 1));
     const bestCat = osmCats.find((c) => (counts.get(c.key) ?? 0) === 0) ?? osmCats[0];
     if (bestCat) this.findState.selectedCategories = [bestCat.key];
-    this.navigate('map');
+    this.findState.scoutMode = 'map';
+    this.navigate('scout');
     void runOsmSearch(this.findState, () => this.renderCurrentPage());
   }
 

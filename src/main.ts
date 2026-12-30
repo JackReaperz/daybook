@@ -1,4 +1,7 @@
 import './style.css';
+import './styles/v4-tokens.css';
+import './styles/v4-shell.css';
+import './styles/v4-views.css';
 import { LeadMachineApp } from './app';
 
 async function start(): Promise<void> {
