@@ -16,11 +16,14 @@ import {
   Kanban,
   LayoutDashboard,
   List,
+  Mail,
   MessageCircle,
   MessageSquare,
   Moon,
+  Palette,
   Phone,
   Plus,
+  RotateCcw,
   Search,
   Settings,
   Sun,
@@ -68,6 +71,9 @@ const ICONS: Record<string, IconNode> = {
   inbox: Inbox as unknown as IconNode,
   roleplay: MessageSquare as unknown as IconNode,
   sort: ArrowUpDown as unknown as IconNode,
+  palette: Palette as unknown as IconNode,
+  mail: Mail as unknown as IconNode,
+  reset: RotateCcw as unknown as IconNode,
 };
 
 export function iconSvg(name: keyof typeof ICONS, size = 16): string {

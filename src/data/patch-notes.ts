@@ -10,6 +10,24 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '4.1.0',
+    date: '2026-12-30',
+    title: '5-Theme Selector, Appointments Calendar, Resizable Scout HUD & Email Outreach',
+    added: [
+      '5-Theme Palette & Container Style Switcher: Pick live between Icon Legacy Teal, Obsidian Brass, Midnight Slate, Warm Paper, and Swiss Crisp, plus toggle Architectural Hairline (sharp 4px borders, zero box fatigue) vs Soft Bento right from the Top Dock palette button.',
+      'Sharp Open-Source Cockpit Typography: Upgraded to Space Grotesk (headings), DM Sans (UI/tables), and JetBrains Mono (phones, dates, timers).',
+      'Full-Width Workspace + Resizable Scout Rail: Removed the 1360px center cap so every page uses 100% of your monitor width, and added a drag-to-resize handle + 1-click Reset Width button on the Scout Map rail.',
+      'Today\'s Date & Built-In Appointments Calendar: Live Malaysian date chip in the Top Dock plus a full monthly Calendar page showing all scheduled follow-ups and appointments, inline booking, and .ics export.',
+      '8 More High-Density Malaysian Categories + Landline/Email Outreach Lane: Added Hardware/Reno, Bakery/Cafe, Furniture/Interior, IT Shop, Printing/Signage, Logistics/Courier, Laundry/Car Wash, and Pet Shop, plus 1-click pre-written Intro Email (mailto:) and Pipeline Predictive Next-Move Strip.',
+    ],
+    fixed: [
+      'Zero-Flash Sound Toggle & Audible Tactile Clicks: Toggling sound no longer rerenders the page or flashes the Leaflet map, and Web Audio clicks are now crisp and audible on purposeful UI actions.',
+      'Simpler Plain-English Capture Workbench labels.',
+    ],
+    underTheHood:
+      'Added src/services/theme.ts, src/ui/calendar.ts, and Wave 8 unit tests.',
+  },
+  {
     version: '4.0.0',
     date: '2026-12-30',
     title: 'Floating Top Dock, Warm Editorial Craft & Full-Bleed Scout HUD',

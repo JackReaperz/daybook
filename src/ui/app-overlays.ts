@@ -145,6 +145,7 @@ export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
       { id: 'cmd-nav-today', label: 'Go to Today (Morning Briefing)', meta: 'Workspace', run: () => ctx.onNavigate('today') },
       { id: 'cmd-nav-scout', label: 'Go to Scout (Map HUD & Capture)', meta: 'Workspace', run: () => ctx.onNavigate('scout') },
       { id: 'cmd-nav-pipe', label: 'Go to Pipeline (Table & Board)', meta: 'Workspace', run: () => ctx.onNavigate('pipeline') },
+      { id: 'cmd-nav-cal', label: 'Go to Calendar (Appointments & Follow-Ups)', meta: 'Workspace', run: () => ctx.onNavigate('calendar') },
       { id: 'cmd-nav-studio', label: 'Go to Studio (Playbooks · Dojo · Momentum)', meta: 'Workspace', run: () => ctx.onNavigate('studio') },
       { id: 'cmd-nav-settings', label: 'Go to Advisor Settings', meta: 'System', run: () => ctx.onNavigate('settings') },
     ],

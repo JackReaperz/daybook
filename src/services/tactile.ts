@@ -3,6 +3,7 @@ import { animate } from 'motion';
 
 const SOUND_KEY = 'lm_tactile_sound';
 let audioCtx: AudioContext | null = null;
+let clickListenerBound = false;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -13,9 +14,6 @@ function getAudioContext(): AudioContext | null {
   if (!Ctor) return null;
   if (!audioCtx) {
     audioCtx = new Ctor();
-  }
-  if (audioCtx.state === 'suspended') {
-    void audioCtx.resume().catch(() => undefined);
   }
   return audioCtx;
 }
@@ -34,39 +32,76 @@ export function toggleSoundEnabled(): boolean {
   return next;
 }
 
-export function playClickTick(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
+function scheduleTick(ctx: AudioContext): void {
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(520, now);
-  osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
-  gain.gain.setValueAtTime(0.045, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+  osc.frequency.setValueAtTime(680, now);
+  osc.frequency.exponentialRampToValueAtTime(260, now + 0.04);
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
-  osc.stop(now + 0.045);
+  osc.stop(now + 0.05);
+}
+
+export function playClickTick(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(() => scheduleTick(ctx)).catch(() => undefined);
+  } else {
+    scheduleTick(ctx);
+  }
+}
+
+export function bindGlobalTactileClicks(): void {
+  if (clickListenerBound || typeof document === 'undefined') return;
+  clickListenerBound = true;
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!isSoundEnabled()) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('#top-sound')) return;
+      if (
+        target.closest(
+          '.v4-dock-btn, .v4-mobile-btn, .studio-tab, .mode-switch-btn, .btn-primary, .pill, .pipe-predict-card, .cal-cell',
+        )
+      ) {
+        playClickTick();
+      }
+    },
+    { passive: true },
+  );
 }
 
 export function playSuccessChime(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
-  const now = ctx.currentTime;
-  [523.25, 659.25].forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now + i * 0.06);
-    gain.gain.setValueAtTime(0.05, now + i * 0.06);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.16);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now + i * 0.06);
-    osc.stop(now + i * 0.06 + 0.18);
-  });
+  const play = () => {
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.065);
+      gain.gain.setValueAtTime(0.12, now + i * 0.065);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.065);
+      osc.stop(now + i * 0.065 + 0.2);
+    });
+  };
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(play).catch(() => undefined);
+  } else {
+    play();
+  }
 }
 
 export function celebrateMilestone(): void {
@@ -77,7 +112,7 @@ export function celebrateMilestone(): void {
     particleCount: 55,
     spread: 62,
     origin: { y: 0.65 },
-    colors: ['#0f4c5c', '#14b8a6', '#f59e0b', '#10b981'],
+    colors: ['#00A9B5', '#E5A93C', '#34D399', '#60A5FA'],
   });
 }
 

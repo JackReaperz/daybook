@@ -1,5 +1,22 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v4.1.0 (2026-12-30) - "5-Theme Selector, Appointments Calendar, Resizable Scout HUD & Email Outreach"
+
+### New & Improved
+- **5-Theme Selector & Container Geometry Toggle:** Switch live from the Top Dock palette menu between **Icon Legacy Teal**, **Obsidian Brass**, **Midnight Slate**, **Warm Paper**, and **Swiss Crisp**, plus toggle **Architectural Hairline** (sharp 4px flat dividers) vs **Soft Bento** (rounded cards).
+- **Sharper Open-Source Typography:** Switched to `Space Grotesk` (headings), `DM Sans` (body/tables), and `JetBrains Mono` (phones/dates/timers).
+- **Full-Width Layout & Resizable Scout Rail:** Reclaimed 100% full viewport width across all pages and added a drag-to-resize handle + 1-click **Reset Width** button to the Scout Map rail.
+- **Today's Date & Built-In Appointments Calendar:** Added a live Malaysian date chip in the Top Dock and a dedicated **Calendar** page with monthly grid, daily agenda, inline scheduling, and `.ics` download.
+- **8 More Malaysian Categories + Landline/Email Lane:** Added *Hardware / Reno*, *Bakery / Cafe*, *Furniture / Interior*, *IT / Computer Shop*, *Printing / Signage*, *Logistics / Courier*, *Laundry / Car Wash*, and *Pet Shop*, plus 1-click pre-written **Send Email** (`mailto:`) and a **Predictive Next-Move Strip** on Pipeline.
+
+### Fixed
+- **Zero-Flash Sound Toggle & Audible Tactile Audio:** Fixed the map flash when toggling mute by updating the icon in-place, and boosted Web Audio click feedback with `AudioContext.resume()` across primary dock/button actions.
+- **Simpler Capture Workbench Language:** Simplified Capture headings and instructions into plain everyday English.
+
+*Under the Hood:* Added `src/services/theme.ts`, `src/ui/calendar.ts`, and Wave 8 unit tests.
+
+---
+
 ## Patch v4.0.0 (2026-12-30) - "Floating Top Dock, Warm Editorial Craft & Full-Bleed Scout HUD"
 
 ### New & Improved

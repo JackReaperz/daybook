@@ -26,6 +26,14 @@ export const CategoryKeySchema = v.picklist([
   'workshop',
   'restaurant',
   'retail',
+  'hardware',
+  'bakery',
+  'printing',
+  'itshop',
+  'furniture',
+  'logistics',
+  'laundry',
+  'petshop',
   'other',
 ]);
 

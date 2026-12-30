@@ -123,7 +123,7 @@ function renderCaptureWorkbench(
       <div class="capture-grid">
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">Smart Paste (Google Maps / Web / Facebook)</h2>
+            <h2 class="panel-title">Paste From Google Maps or Website</h2>
           </div>
           <div class="panel-body" id="capture-paste-slot"></div>
         </section>
@@ -131,21 +131,21 @@ function renderCaptureWorkbench(
         <div class="capture-stack">
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Warm Market &amp; Referrals (3-Second Entry)</h2>
+              <h2 class="panel-title">Add a Friend or Referral (3 Seconds)</h2>
             </div>
             <div class="panel-body" id="capture-warm-slot"></div>
           </section>
 
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">CSV Directory &amp; Manual Entry</h2>
+              <h2 class="panel-title">Upload a Spreadsheet or Add Manually</h2>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
               <p class="muted" style="font-size:13px;">
-                Import MOH/CKAPS clinic CSVs, Foursquare extracts, or personal spreadsheets with automatic duplicate checks, or log a walk-in lead manually.
+                Upload any clinic or business CSV list (duplicates are skipped automatically), or type in a single walk-in contact.
               </p>
               <div class="row-actions">
-                <button class="btn btn-primary btn-sm" id="capture-open-csv">${iconSvg('csv', 14)} Upload CSV File</button>
+                <button class="btn btn-primary btn-sm" id="capture-open-csv">${iconSvg('csv', 14)} Upload CSV</button>
                 <button class="btn btn-secondary btn-sm" id="capture-open-manual">${iconSvg('plus', 14)} Add Manually</button>
               </div>
             </div>

@@ -6,8 +6,6 @@ import {
   exportJsonBackupFile,
   exportPlaybookPackFile,
   exportTerritoryPackFile,
-  handleJsonBackupFileInput,
-  handleLeaderPackFileInput,
 } from './services/io-actions';
 import {
   addLeadWithDedupe,
@@ -25,7 +23,16 @@ import {
 } from './services/leads';
 import { wipeAllLocalData } from './services/packs';
 import { computeActivityMetrics } from './services/reports';
-import { celebrateMilestone, playClickTick, toggleSoundEnabled } from './services/tactile';
+import {
+  bindGlobalTactileClicks,
+  celebrateMilestone,
+  playClickTick,
+} from './services/tactile';
+import {
+  applyAppearance,
+  getContainerStyle,
+  getThemePreset,
+} from './services/theme';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
 import {
   bindGlobalShortcuts,
@@ -37,6 +44,7 @@ import {
   launchTriageOverlay,
   type OverlayContext,
 } from './ui/app-overlays';
+import { renderCalendarPage } from './ui/calendar';
 import { renderDashboard } from './ui/dashboard';
 import { renderLeadDrawer, type DrawerTab } from './ui/drawer';
 import {
@@ -48,11 +56,11 @@ import {
   type FindHandlers,
   type FindState,
 } from './ui/find';
-import { openPatchNotesModal } from './ui/modals';
 import { destroyMomentumChart } from './ui/momentum';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
+import { bindAppShellEvents } from './ui/shell-events';
 import { renderStudioHub, type StudioTab } from './ui/studio';
 import type { PlaybookAudience, PlaybookSection, TemplateTab } from './ui/templates';
 import { showToast } from './ui/toast';
@@ -98,6 +106,7 @@ export class LeadMachineApp {
     await ensureSeedData(db);
     await this.refreshData();
     this.applyTheme();
+    bindGlobalTactileClicks();
     this.bindGlobalKeys();
     this.rerenderAll();
   }
@@ -137,7 +146,7 @@ export class LeadMachineApp {
   }
 
   private applyTheme(): void {
-    document.documentElement.dataset.theme = this.settings.theme;
+    applyAppearance(getThemePreset(this.settings.theme), getContainerStyle());
   }
 
   private rerenderAll(): void {
@@ -162,55 +171,20 @@ export class LeadMachineApp {
   }
 
   private bindShellEvents(): void {
-    this.root.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.nav as PageKey | undefined;
-        if (target) this.navigate(target);
-      });
-    });
-
-    this.root.querySelector('#top-sound')?.addEventListener('click', () => {
-      const enabled = toggleSoundEnabled();
-      this.rerenderAll();
-      showToast(enabled ? 'Tactile UI sounds enabled' : 'Tactile UI sounds muted');
-    });
-
-    this.root.querySelector('#top-theme')?.addEventListener('click', async () => {
-      this.settings = { ...this.settings, theme: this.settings.theme === 'dark' ? 'light' : 'dark' };
-      await db.settings.put(this.settings);
-      this.applyTheme();
-      this.rerenderAll();
-    });
-
-    this.root.querySelector('#top-settings-btn')?.addEventListener('click', () => this.navigate('settings'));
-    this.root.querySelector('#top-add-lead')?.addEventListener('click', () => this.openAddLead());
-    this.root.querySelector('#top-cmd-k')?.addEventListener('click', () => this.openCmdPalette());
-    this.root.querySelector('#top-export-json')?.addEventListener('click', () => void this.handleExportJson());
-
-    this.root.querySelector('#top-version-btn')?.addEventListener('click', () => {
-      const backdrop = this.root.querySelector<HTMLElement>('#modal-backdrop');
-      if (backdrop) openPatchNotesModal(backdrop);
-    });
-
-    const jsonInput = this.root.querySelector<HTMLInputElement>('#json-import-input');
-    this.root.querySelector('#top-import-json')?.addEventListener('click', () => jsonInput?.click());
-    jsonInput?.addEventListener('change', async () => {
-      const file = jsonInput.files?.[0];
-      if (!file) return;
-      await handleJsonBackupFileInput(file, async () => {
+    bindAppShellEvents({
+      root: this.root,
+      getSettings: () => this.settings,
+      setSettings: (next) => { this.settings = next; },
+      onNavigate: (page) => this.navigate(page),
+      onOpenAddLead: () => this.openAddLead(),
+      onOpenCmdPalette: () => this.openCmdPalette(),
+      onExportJson: () => this.handleExportJson(),
+      onAfterBackupImport: async () => {
         await this.refreshData();
         this.applyTheme();
         this.rerenderAll();
-      });
-      jsonInput.value = '';
-    });
-
-    const packInput = this.root.querySelector<HTMLInputElement>('#pack-import-input');
-    packInput?.addEventListener('change', async () => {
-      const file = packInput.files?.[0];
-      if (!file) return;
-      await handleLeaderPackFileInput(file, async () => { await this.reloadAndRender(); });
-      packInput.value = '';
+      },
+      onAfterPackImport: async () => { await this.reloadAndRender(); },
     });
   }
 
@@ -259,6 +233,20 @@ export class LeadMachineApp {
 
     if (this.page !== 'scout') destroyFindMap();
     if (this.page !== 'studio') destroyMomentumChart();
+
+    if (this.page === 'calendar') {
+      renderCalendarPage(content, this.leads, this.settings, {
+        onSelectLead: (id) => this.selectLead(id),
+        onScheduleLead: async (leadId, isoDate, markAppt) => {
+          await updateLead(leadId, { nextFollowUpAt: isoDate, ...(markAppt ? { stage: 'appt' } : {}) }, db);
+          if (markAppt) celebrateMilestone();
+          else playClickTick();
+          await this.reloadAndRender();
+          showToast(markAppt ? 'Appointment booked on calendar' : 'Follow-up scheduled');
+        },
+      });
+      return;
+    }
 
     if (this.page === 'scout') {
       renderScoutWorkspace(content, this.leads, this.findState, this.getFindHandlers());
@@ -346,6 +334,7 @@ export class LeadMachineApp {
         onOpenCsvImport: () => this.openCsvImport(),
         onOpenTriage: () => this.openTriage(),
         onOpenAddLead: () => this.openAddLead(),
+        onOpenCalendar: () => this.navigate('calendar'),
       });
       return;
     }

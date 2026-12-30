@@ -92,6 +92,14 @@ export async function runOsmSearch(
 }
 
 let catPickerOpen = false;
+const RAIL_WIDTH_KEY = 'lm_scout_rail_w';
+const DEFAULT_RAIL_WIDTH = 360;
+
+function getSavedRailWidth(): number {
+  if (typeof localStorage === 'undefined') return DEFAULT_RAIL_WIDTH;
+  const n = Number(localStorage.getItem(RAIL_WIDTH_KEY));
+  return Number.isFinite(n) && n >= 280 && n <= 620 ? n : DEFAULT_RAIL_WIDTH;
+}
 
 export function renderOsmTab(
   body: HTMLElement,
@@ -103,21 +111,52 @@ export function renderOsmTab(
 
   if (needsMount) {
     destroyFindMap();
+    const initialW = getSavedRailWidth();
     body.innerHTML = `
       <div class="scout-map-stage">
         <div class="map-box" id="osm-leaflet-map"></div>
-        <div class="scout-floating-rail">
+        <div class="scout-floating-rail" id="scout-floating-rail" style="width:${initialW}px;">
           <div class="scout-rail-head" id="osm-controls-slot"></div>
           <div class="scout-rail-list" id="osm-results-slot"></div>
+          <div class="scout-resize-handle" id="scout-resize-handle" title="Drag to resize panel"></div>
         </div>
         <div class="scout-map-legend" id="osm-map-caption"></div>
       </div>
     `;
     mountedContainer = body;
+    bindRailResize(body);
   }
 
   updateControlsAndResults(body, existingLeads, state, handlers);
   void syncLeafletLayers(body, state, handlers, needsMount);
+}
+
+function bindRailResize(body: HTMLElement): void {
+  const rail = body.querySelector<HTMLElement>('#scout-floating-rail');
+  const handle = body.querySelector<HTMLElement>('#scout-resize-handle');
+  if (!rail || !handle) return;
+
+  handle.addEventListener('pointerdown', (startEvt) => {
+    startEvt.preventDefault();
+    const startX = startEvt.clientX;
+    const startW = rail.getBoundingClientRect().width;
+    handle.classList.add('dragging');
+
+    const onMove = (moveEvt: PointerEvent) => {
+      const nextW = Math.min(620, Math.max(280, Math.round(startW + (moveEvt.clientX - startX))));
+      rail.style.width = `${nextW}px`;
+    };
+    const onUp = () => {
+      handle.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      const finalW = Math.round(rail.getBoundingClientRect().width);
+      if (typeof localStorage !== 'undefined') localStorage.setItem(RAIL_WIDTH_KEY, String(finalW));
+      invalidateFindMapSize();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
 }
 
 function updateControlsAndResults(
@@ -147,6 +186,9 @@ function updateControlsAndResults(
       />
       <button type="submit" class="btn btn-secondary btn-sm">
         ${iconSvg('search', 14)} Go
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" id="osm-reset-rail" title="Reset panel width to default">
+        ${iconSvg('reset', 13)}
       </button>
     </form>
 
@@ -324,6 +366,14 @@ function updateControlsAndResults(
   controlsSlot.querySelector<HTMLInputElement>('#osm-phone-only')?.addEventListener('change', (e) => {
     state.hasPhoneOnly = (e.target as HTMLInputElement).checked;
     rerenderSoft();
+  });
+
+  controlsSlot.querySelector('#osm-reset-rail')?.addEventListener('click', () => {
+    const rail = body.querySelector<HTMLElement>('#scout-floating-rail');
+    if (rail) rail.style.width = `${DEFAULT_RAIL_WIDTH}px`;
+    if (typeof localStorage !== 'undefined') localStorage.setItem(RAIL_WIDTH_KEY, String(DEFAULT_RAIL_WIDTH));
+    invalidateFindMapSize();
+    showToast('Panel width reset');
   });
 
   controlsSlot.querySelector('#osm-toggle-cats')?.addEventListener('click', () => {

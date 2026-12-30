@@ -1,10 +1,16 @@
-import { esc } from '../html-utils';
+import { esc, escAttr } from '../html-utils';
 import { isSoundEnabled } from '../services/tactile';
+import {
+  formatTodayMalaysianDate,
+  getContainerStyle,
+  getThemePreset,
+  THEME_OPTIONS,
+} from '../services/theme';
 import type { AdvisorSettings, Lead } from '../types';
 import { APP_VERSION } from '../version';
 import { iconSvg } from './icons';
 
-export type PageKey = 'today' | 'scout' | 'pipeline' | 'studio' | 'settings';
+export type PageKey = 'today' | 'scout' | 'pipeline' | 'calendar' | 'studio' | 'settings';
 
 export interface ShellRenderOptions {
   page: PageKey;
@@ -15,6 +21,9 @@ export interface ShellRenderOptions {
 
 export function renderAppShellHtml(opts: ShellRenderOptions): string {
   const activeCount = opts.leads.filter((l) => l.stage !== 'dead').length;
+  const activePreset = getThemePreset(opts.settings.theme);
+  const activeContainer = getContainerStyle();
+  const todayLabel = formatTodayMalaysianDate();
 
   return `
     <div class="v4-shell">
@@ -25,6 +34,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <span class="v4-brand-name">Lead Machine</span>
             <span class="v4-brand-ver">v${esc(APP_VERSION)}</span>
           </button>
+          <span class="v4-date-chip hide-mobile" title="Today's date">${esc(todayLabel)}</span>
         </div>
 
         <nav class="v4-dock-center" aria-label="Primary workspace navigation">
@@ -32,6 +42,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             ${renderDockBtn(opts.page, 'today', 'Today', 'dashboard')}
             ${renderDockBtn(opts.page, 'scout', 'Scout', 'find')}
             ${renderDockBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline', activeCount)}
+            ${renderDockBtn(opts.page, 'calendar', 'Calendar', 'calendar')}
             ${renderDockBtn(opts.page, 'studio', 'Studio', 'templates')}
           </div>
         </nav>
@@ -55,9 +66,36 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <button type="button" class="v4-icon-btn" id="top-sound" title="${isSoundEnabled() ? 'Mute tactile UI sounds' : 'Enable tactile UI sounds'}">
               ${iconSvg(isSoundEnabled() ? 'soundOn' : 'soundOff', 15)}
             </button>
-            <button type="button" class="v4-icon-btn" id="top-theme" title="Toggle Warm Paper / Obsidian Brass mode">
-              ${iconSvg(opts.settings.theme === 'dark' ? 'sun' : 'moon', 15)}
-            </button>
+            <div class="v4-theme-wrap">
+              <button type="button" class="v4-icon-btn" id="top-theme-btn" title="Choose color theme & container style">
+                ${iconSvg('palette', 15)}
+              </button>
+              <div class="v4-theme-popover" id="theme-popover" role="menu">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">
+                  Color Theme
+                </div>
+                <div style="display:flex; flex-direction:column; gap:3px;">
+                  ${THEME_OPTIONS.map(
+                    (opt) => `
+                    <button type="button" class="v4-theme-opt ${opt.id === activePreset ? 'active' : ''}" data-theme-preset="${escAttr(opt.id)}">
+                      <span class="v4-theme-swatch" style="background:${escAttr(opt.swatch)};"></span>
+                      <span>${esc(opt.label)}</span>
+                      <span class="muted" style="margin-left:auto; font-size:10.5px;">${esc(opt.mode)}</span>
+                    </button>
+                  `,
+                  ).join('')}
+                </div>
+                <div style="border-top:1px solid var(--border); padding-top:8px;">
+                  <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
+                    Container Style
+                  </div>
+                  <div class="mode-switch" style="width:100%;">
+                    <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-container-style="hairline" style="flex:1;">Hairline</button>
+                    <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-container-style="bento" style="flex:1;">Soft Bento</button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <button type="button" class="v4-icon-btn ${opts.page === 'settings' ? 'active' : ''}" id="top-settings-btn" title="Advisor Settings & Data">
               ${iconSvg('settings', 15)}
             </button>
@@ -74,6 +112,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         ${renderMobileBtn(opts.page, 'today', 'Today', 'dashboard')}
         ${renderMobileBtn(opts.page, 'scout', 'Scout', 'find')}
         ${renderMobileBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
+        ${renderMobileBtn(opts.page, 'calendar', 'Calendar', 'calendar')}
         ${renderMobileBtn(opts.page, 'studio', 'Studio', 'templates')}
       </nav>
 
@@ -88,7 +127,7 @@ function renderDockBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
+  icon: 'dashboard' | 'find' | 'pipeline' | 'calendar' | 'templates',
   count?: number,
 ): string {
   return `
@@ -104,7 +143,7 @@ function renderMobileBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
+  icon: 'dashboard' | 'find' | 'pipeline' | 'calendar' | 'templates',
 ): string {
   return `
     <button type="button" class="v4-mobile-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">

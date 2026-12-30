@@ -25,6 +25,14 @@ export const DEFAULT_TONE_BY_CATEGORY: Record<CategoryKey, ScriptTone> = {
   workshop: 'bm',
   restaurant: 'bm',
   retail: 'manglish',
+  hardware: 'bm',
+  bakery: 'bm',
+  printing: 'manglish',
+  itshop: 'en',
+  furniture: 'manglish',
+  logistics: 'manglish',
+  laundry: 'bm',
+  petshop: 'manglish',
   other: 'manglish',
 };
 

@@ -10,6 +10,7 @@ import {
 } from '../services/exports';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import { parseSmartPaste } from '../services/smart-paste';
+import { buildColdEmailMailto } from '../services/theme';
 import type {
   AdvisorSettings,
   CallOutcome,
@@ -131,8 +132,22 @@ export function renderLeadDrawer(
               normPhone.isMobile && waHref
                 ? `<a class="btn btn-success btn-sm" href="${escAttr(safeUrl(waHref))}" target="_blank" rel="noopener noreferrer">${iconSvg('whatsapp', 14)} WhatsApp</a>`
                 : normPhone.telHref
-                  ? `<span class="badge" title="03/landline numbers rarely have WhatsApp - call and ask for PIC mobile">Landline (Ask for WA)</span>`
+                  ? `<span class="badge" title="Call 10:30-11:45am or 2:30-4:00pm and ask for PIC WhatsApp or email">Landline · Ask PIC WA/Email</span>`
                   : `<button class="btn btn-secondary btn-sm" disabled>${iconSvg('whatsapp', 14)} WhatsApp</button>`
+            }
+            ${
+              lead.email.trim()
+                ? `<a class="btn btn-secondary btn-sm" href="${escAttr(
+                    buildColdEmailMailto({
+                      email: lead.email,
+                      businessName: lead.businessName,
+                      picName: lead.picName,
+                      advisorName: settings.advisorName,
+                      advisorPhone: settings.advisorPhone,
+                      agencyName: settings.agencyName,
+                    }),
+                  )}" title="Open pre-written 3-month seed email">${iconSvg('mail', 14)} Send Email</a>`
+                : `<a class="btn btn-secondary btn-sm" href="${escAttr(googleEmailUrl)}" target="_blank" rel="noopener noreferrer" title="Find business email on Google">${iconSvg('mail', 14)} Find Email</a>`
             }
           `
       }

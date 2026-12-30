@@ -15,6 +15,14 @@ export type CategoryKey =
   | 'workshop'
   | 'restaurant'
   | 'retail'
+  | 'hardware'
+  | 'bakery'
+  | 'printing'
+  | 'itshop'
+  | 'furniture'
+  | 'logistics'
+  | 'laundry'
+  | 'petshop'
   | 'other';
 
 export type LeadSource = 'osm' | 'csv' | 'smart-paste' | 'manual' | 'import' | 'warm' | 'referral';

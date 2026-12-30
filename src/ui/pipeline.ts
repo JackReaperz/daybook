@@ -6,7 +6,7 @@ import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import type { Lead, LeadStage } from '../types';
 import { iconSvg } from './icons';
 
-export type PhoneFilter = 'all' | 'has_phone' | 'no_phone';
+export type PhoneFilter = 'all' | 'has_phone' | 'no_phone' | 'landline' | 'has_email';
 export type PipelineSortField = 'createdAt' | 'businessName' | 'category' | 'stage' | 'follow_up' | 'calls';
 export type SortDirection = 'asc' | 'desc';
 export type PipelineGroupBy = 'flat' | 'area' | 'stage';
@@ -41,6 +41,7 @@ export interface PipelineHandlers {
   onOpenCsvImport: () => void;
   onOpenTriage: () => void;
   onOpenAddLead: () => void;
+  onOpenCalendar?: () => void;
 }
 
 const STAGE_ORDER = new Map<LeadStage, number>(
@@ -105,7 +106,14 @@ export function renderPipeline(
       ? searched
       : state.phoneFilter === 'has_phone'
         ? searched.filter((l) => Boolean(l.phone.trim()))
-        : searched.filter((l) => !l.phone.trim());
+        : state.phoneFilter === 'no_phone'
+          ? searched.filter((l) => !l.phone.trim())
+          : state.phoneFilter === 'landline'
+            ? searched.filter((l) => {
+                const n = normalizeMyPhone(l.phone);
+                return Boolean(n.telHref) && !n.isMobile;
+              })
+            : searched.filter((l) => Boolean(l.email.trim()));
   const stageFiltered =
     state.stageFilter === 'all'
       ? byPhone
@@ -116,7 +124,51 @@ export function renderPipeline(
   const checkedVisible = visibleIds.filter((id) => state.checkedIds.has(id));
   const allVisibleChecked = visibleIds.length > 0 && checkedVisible.length === visibleIds.length;
 
+  const missingPhoneCount = leads.filter((l) => l.stage !== 'dead' && !l.phone.trim()).length;
+  const landlineCount = leads.filter((l) => {
+    if (l.stage === 'dead') return false;
+    const n = normalizeMyPhone(l.phone);
+    return Boolean(n.telHref) && !n.isMobile;
+  }).length;
+  const emailReadyCount = leads.filter((l) => l.stage !== 'dead' && Boolean(l.email.trim())).length;
+  const staleInfoCount = leads.filter((l) => {
+    if (l.stage !== 'info' && l.stage !== 'follow') return false;
+    return !l.lastContact || Date.now() - Date.parse(l.lastContact) > 2 * 86_400_000;
+  }).length;
+  const apptCount = leads.filter((l) => l.stage === 'appt').length;
+
   container.innerHTML = `
+    <div class="pipe-predict-strip">
+      <button type="button" class="pipe-predict-card ${missingPhoneCount > 0 ? 'warn' : ''}" id="predict-missing-phones">
+        <div>
+          <div style="font-weight:700; font-size:13px;">${esc(missingPhoneCount)} Missing Phone</div>
+          <div class="muted" style="font-size:11.5px;">Grab numbers fast via Maps</div>
+        </div>
+        <span class="mono" style="font-size:11px; color:var(--brass);">Enrich -></span>
+      </button>
+      <button type="button" class="pipe-predict-card" id="predict-landlines">
+        <div>
+          <div style="font-weight:700; font-size:13px;">${esc(landlineCount)} Landline Only · ${esc(emailReadyCount)} Email</div>
+          <div class="muted" style="font-size:11.5px;">Call 10:30-11:45am or plant email seed</div>
+        </div>
+        <span class="mono" style="font-size:11px; color:var(--accent);">Filter -></span>
+      </button>
+      <button type="button" class="pipe-predict-card ${staleInfoCount > 0 ? 'warn' : ''}" id="predict-stale-fu">
+        <div>
+          <div style="font-weight:700; font-size:13px;">${esc(staleInfoCount)} Need Follow-Up</div>
+          <div class="muted" style="font-size:11.5px;">Info sent 2+ days ago</div>
+        </div>
+        <span class="mono" style="font-size:11px; color:var(--brass);">Focus -></span>
+      </button>
+      <button type="button" class="pipe-predict-card good" id="predict-appts">
+        <div>
+          <div style="font-weight:700; font-size:13px;">${esc(apptCount)} Appointed</div>
+          <div class="muted" style="font-size:11.5px;">View schedule &amp; prep kit</div>
+        </div>
+        <span class="mono" style="font-size:11px; color:var(--success);">Calendar -></span>
+      </button>
+    </div>
+
     <div class="panel">
       <div class="toolbar">
         <input
@@ -126,10 +178,12 @@ export function renderPipeline(
           placeholder="Search business, PIC, phone, area..."
           value="${escAttr(state.searchQuery)}"
         />
-        <select class="select" id="pipe-phone-filter" style="width:132px;">
-          <option value="all" ${state.phoneFilter === 'all' ? 'selected' : ''}>All Phones</option>
+        <select class="select" id="pipe-phone-filter" style="width:144px;">
+          <option value="all" ${state.phoneFilter === 'all' ? 'selected' : ''}>All Contacts</option>
           <option value="has_phone" ${state.phoneFilter === 'has_phone' ? 'selected' : ''}>Phone Ready</option>
           <option value="no_phone" ${state.phoneFilter === 'no_phone' ? 'selected' : ''}>Needs Phone</option>
+          <option value="landline" ${state.phoneFilter === 'landline' ? 'selected' : ''}>Landline Only</option>
+          <option value="has_email" ${state.phoneFilter === 'has_email' ? 'selected' : ''}>Has Email</option>
         </select>
 
         ${
@@ -417,6 +471,18 @@ function bindPipelineEvents(
   state: PipelineState,
   handlers: PipelineHandlers,
 ): void {
+  container.querySelector('#predict-missing-phones')?.addEventListener('click', handlers.onOpenTriage);
+  container.querySelector('#predict-landlines')?.addEventListener('click', () => {
+    handlers.onPhoneFilterChange(state.phoneFilter === 'landline' ? 'has_email' : 'landline');
+  });
+  container.querySelector('#predict-stale-fu')?.addEventListener('click', () => {
+    handlers.onStageFilterChange('info');
+  });
+  container.querySelector('#predict-appts')?.addEventListener('click', () => {
+    if (handlers.onOpenCalendar) handlers.onOpenCalendar();
+    else handlers.onStageFilterChange('appt');
+  });
+
   const searchInput = container.querySelector<HTMLInputElement>('#pipe-search-input');
   searchInput?.addEventListener('input', () => handlers.onSearchChange(searchInput.value));
 

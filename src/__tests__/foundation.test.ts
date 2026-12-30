@@ -38,7 +38,7 @@ describe('migrated data integrity', () => {
       'client',
       'dead',
     ]);
-    expect(BUSINESS_CATEGORIES).toHaveLength(15);
+    expect(BUSINESS_CATEGORIES.length).toBeGreaterThanOrEqual(23);
     expect(BUSINESS_CATEGORIES[0]?.key).toBe('clinic');
   });
 

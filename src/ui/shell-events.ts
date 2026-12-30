@@ -1,0 +1,109 @@
+import { db } from '../db';
+import {
+  handleJsonBackupFileInput,
+  handleLeaderPackFileInput,
+} from '../services/io-actions';
+import { toggleSoundEnabled } from '../services/tactile';
+import {
+  setContainerStyle,
+  setThemePreset,
+  type ContainerStyle,
+  type ThemePreset,
+} from '../services/theme';
+import type { AdvisorSettings } from '../types';
+import { iconSvg } from './icons';
+import { openPatchNotesModal } from './modals';
+import type { PageKey } from './shell';
+import { showToast } from './toast';
+
+export interface ShellEventHandlers {
+  root: HTMLElement;
+  getSettings: () => AdvisorSettings;
+  setSettings: (next: AdvisorSettings) => void;
+  onNavigate: (page: PageKey) => void;
+  onOpenAddLead: () => void;
+  onOpenCmdPalette: () => void;
+  onExportJson: () => Promise<void>;
+  onAfterBackupImport: () => Promise<void>;
+  onAfterPackImport: () => Promise<void>;
+}
+
+export function bindAppShellEvents(h: ShellEventHandlers): void {
+  h.root.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.nav as PageKey | undefined;
+      if (target) h.onNavigate(target);
+    });
+  });
+
+  const soundBtn = h.root.querySelector<HTMLButtonElement>('#top-sound');
+  soundBtn?.addEventListener('click', () => {
+    const enabled = toggleSoundEnabled();
+    soundBtn.innerHTML = iconSvg(enabled ? 'soundOn' : 'soundOff', 15);
+    soundBtn.title = enabled ? 'Mute tactile UI sounds' : 'Enable tactile UI sounds';
+    showToast(enabled ? 'Tactile UI sounds enabled' : 'Tactile UI sounds muted');
+  });
+
+  const themePopover = h.root.querySelector<HTMLElement>('#theme-popover');
+  h.root.querySelector('#top-theme-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    themePopover?.classList.toggle('open');
+  });
+
+  themePopover?.querySelectorAll<HTMLButtonElement>('[data-theme-preset]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const preset = btn.dataset.themePreset as ThemePreset | undefined;
+      if (!preset) return;
+      const opt = setThemePreset(preset);
+      const nextSettings: AdvisorSettings = { ...h.getSettings(), theme: opt.mode };
+      h.setSettings(nextSettings);
+      await db.settings.put(nextSettings);
+      themePopover.querySelectorAll('[data-theme-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+      themePopover.classList.remove('open');
+      showToast(`Theme: ${opt.label}`);
+    });
+  });
+
+  themePopover?.querySelectorAll<HTMLButtonElement>('[data-container-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const style = btn.dataset.containerStyle as ContainerStyle | undefined;
+      if (!style) return;
+      setContainerStyle(style);
+      themePopover.querySelectorAll('[data-container-style]').forEach((b) => b.classList.toggle('active', b === btn));
+      showToast(style === 'hairline' ? 'Container: Architectural Hairline' : 'Container: Soft Bento');
+    });
+  });
+
+  document.addEventListener('click', (evt) => {
+    if (themePopover?.classList.contains('open') && !(evt.target as HTMLElement)?.closest('.v4-theme-wrap')) {
+      themePopover.classList.remove('open');
+    }
+  });
+
+  h.root.querySelector('#top-settings-btn')?.addEventListener('click', () => h.onNavigate('settings'));
+  h.root.querySelector('#top-add-lead')?.addEventListener('click', h.onOpenAddLead);
+  h.root.querySelector('#top-cmd-k')?.addEventListener('click', h.onOpenCmdPalette);
+  h.root.querySelector('#top-export-json')?.addEventListener('click', () => void h.onExportJson());
+
+  h.root.querySelector('#top-version-btn')?.addEventListener('click', () => {
+    const backdrop = h.root.querySelector<HTMLElement>('#modal-backdrop');
+    if (backdrop) openPatchNotesModal(backdrop);
+  });
+
+  const jsonInput = h.root.querySelector<HTMLInputElement>('#json-import-input');
+  h.root.querySelector('#top-import-json')?.addEventListener('click', () => jsonInput?.click());
+  jsonInput?.addEventListener('change', async () => {
+    const file = jsonInput.files?.[0];
+    if (!file) return;
+    await handleJsonBackupFileInput(file, h.onAfterBackupImport);
+    jsonInput.value = '';
+  });
+
+  const packInput = h.root.querySelector<HTMLInputElement>('#pack-import-input');
+  packInput?.addEventListener('change', async () => {
+    const file = packInput.files?.[0];
+    if (!file) return;
+    await handleLeaderPackFileInput(file, h.onAfterPackImport);
+    packInput.value = '';
+  });
+}
