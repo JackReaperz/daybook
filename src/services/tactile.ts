@@ -3,7 +3,6 @@ import { animate } from 'motion';
 
 const SOUND_KEY = 'lm_tactile_sound';
 let audioCtx: AudioContext | null = null;
-let clickListenerBound = false;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -71,26 +70,13 @@ export function playComboTick(comboCount: number): void {
   }
 }
 
+/**
+ * Audio Notification Audit (v6.3):
+ * Silence mundane UI navigation clicks. Reserve audio strictly for meaningful wins
+ * (logged calls, saved fact-finds, booked appointments, closed clients, daily goals).
+ */
 export function bindGlobalTactileClicks(): void {
-  if (clickListenerBound || typeof document === 'undefined') return;
-  clickListenerBound = true;
-  document.addEventListener(
-    'click',
-    (e) => {
-      if (!isSoundEnabled()) return;
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      if (target.closest('#top-sound')) return;
-      if (
-        target.closest(
-          '.v4-dock-btn, .v4-mobile-btn, .studio-tab, .mode-switch-btn, .btn-primary, .pill, .pipe-predict-card, .cal-cell',
-        )
-      ) {
-        playClickTick();
-      }
-    },
-    { passive: true },
-  );
+  // Intentionally silent on mundane clicks; audio fires only on meaningful outcomes & wins.
 }
 
 export function playSuccessChime(): void {

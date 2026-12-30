@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { DEFAULT_FNA } from './schemas';
-import type { AdvisorSettings, Lead, ScriptTemplate, TerritorySweep } from './types';
+import type { AdvisorSettings, Lead, ScheduleEvent, ScriptTemplate, TerritorySweep } from './types';
 import { DEFAULT_TEMPLATES } from './data/templates';
 
 export const DEFAULT_ADVISOR_SETTINGS: AdvisorSettings = {
@@ -19,6 +19,7 @@ export class LeadMachineDB extends Dexie {
   templates!: EntityTable<ScriptTemplate, 'key'>;
   settings!: EntityTable<AdvisorSettings, 'id'>;
   sweeps!: EntityTable<TerritorySweep, 'id'>;
+  events!: EntityTable<ScheduleEvent, 'id'>;
 
   constructor(name = 'LeadMachineV3') {
     super(name);
@@ -87,6 +88,14 @@ export class LeadMachineDB extends Dexie {
             if (lead.submissionStatus === undefined) lead.submissionStatus = 'none';
           }),
       );
+
+    this.version(5).stores({
+      leads: 'id, businessName, phoneNormalized, dedupeKey, category, stage, area, source, lastContact, nextFollowUpAt, doNotCall, referredBy, createdAt',
+      templates: 'key, name',
+      settings: 'id',
+      sweeps: 'id, sweptAt, areaLabel',
+      events: 'id, start, end, kind, leadId',
+    });
   }
 }
 

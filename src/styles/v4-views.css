@@ -603,3 +603,65 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* v6.3 Full-Screen @event-calendar/core Schedule Workspace */
+.schedule-page-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.schedule-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.schedule-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.schedule-grid-host {
+  padding: 12px;
+  overflow: hidden;
+}
+
+.schedule-grid-host .ec {
+  --ec-bg-color: var(--surface);
+  --ec-border-color: var(--border);
+  --ec-text-color: var(--text);
+  --ec-today-bg-color: var(--accent-soft);
+  --ec-highlight-color: var(--brass-soft);
+  --ec-button-bg-color: var(--surface-subtle);
+  --ec-button-border-color: var(--border);
+  --ec-button-text-color: var(--text);
+  --ec-button-active-bg-color: var(--cta-bg);
+  --ec-button-active-border-color: var(--cta-bg);
+  --ec-button-active-text-color: var(--cta-text);
+  --ec-now-indicator-color: var(--danger);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.schedule-grid-host .ec-toolbar {
+  margin-bottom: 10px;
+}
+
+.schedule-grid-host .ec-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.schedule-grid-host .ec-event {
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}

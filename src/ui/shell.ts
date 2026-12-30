@@ -17,7 +17,7 @@ import type { AdvisorSettings, Lead } from '../types';
 import { APP_VERSION } from '../version';
 import { iconSvg } from './icons';
 
-export type PageKey = 'today' | 'scout' | 'pipeline' | 'studio' | 'settings';
+export type PageKey = 'today' | 'schedule' | 'scout' | 'pipeline' | 'studio' | 'settings';
 
 export interface ShellRenderOptions {
   page: PageKey;
@@ -52,6 +52,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         <nav class="v4-dock-center" aria-label="Primary workspace navigation">
           <div class="v4-nav-dock">
             ${renderDockBtn(opts.page, 'today', ui.navToday, 'dashboard')}
+            ${renderDockBtn(opts.page, 'schedule', ui.navSchedule, 'calendar')}
             ${renderDockBtn(opts.page, 'scout', ui.navScout, 'find')}
             ${renderDockBtn(opts.page, 'pipeline', ui.navPipeline, 'pipeline', activeCount)}
             ${renderDockBtn(opts.page, 'studio', ui.navStudio, 'templates')}
@@ -163,8 +164,9 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         <aside class="drawer" id="lead-drawer" aria-label="Lead inspector"></aside>
       </div>
 
-      <nav class="v4-mobile-dock" style="grid-template-columns:repeat(4,minmax(0,1fr));" aria-label="Mobile navigation">
+      <nav class="v4-mobile-dock" style="grid-template-columns:repeat(5,minmax(0,1fr));" aria-label="Mobile navigation">
         ${renderMobileBtn(opts.page, 'today', ui.navToday, 'dashboard')}
+        ${renderMobileBtn(opts.page, 'schedule', ui.navSchedule, 'calendar')}
         ${renderMobileBtn(opts.page, 'scout', ui.navScout, 'find')}
         ${renderMobileBtn(opts.page, 'pipeline', ui.navPipeline, 'pipeline')}
         ${renderMobileBtn(opts.page, 'studio', ui.navStudio, 'templates')}
@@ -206,7 +208,7 @@ function renderDockBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
+  icon: 'dashboard' | 'calendar' | 'find' | 'pipeline' | 'templates',
   count?: number,
 ): string {
   return `
@@ -222,7 +224,7 @@ function renderMobileBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
+  icon: 'dashboard' | 'calendar' | 'find' | 'pipeline' | 'templates',
 ): string {
   return `
     <button type="button" class="v4-mobile-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">

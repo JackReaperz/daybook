@@ -158,6 +158,19 @@ export interface PrepKit {
   objections: string[];
 }
 
+export type ScheduleEventKind = 'call_block' | 'agency' | 'personal' | 'meeting';
+
+export interface ScheduleEvent {
+  id: string;
+  title: string;
+  kind: ScheduleEventKind;
+  start: string;
+  end: string;
+  notes: string;
+  leadId?: string;
+  createdAt: string;
+}
+
 export interface BackupUiPrefs {
   themePreset?: string;
   containerStyle?: 'hairline' | 'bento' | 'glass';
@@ -172,6 +185,7 @@ export interface BackupBundle {
   exportedAt: string;
   leads: Lead[];
   templates: ScriptTemplate[];
+  events?: ScheduleEvent[];
   settings?: AdvisorSettings;
   uiPrefs?: BackupUiPrefs;
 }

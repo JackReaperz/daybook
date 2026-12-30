@@ -168,11 +168,30 @@ export const BackupUiPrefsSchema = v.object({
   cockpitChips: v.optional(v.record(v.string(), v.boolean())),
 });
 
+export const ScheduleEventKindSchema = v.picklist([
+  'call_block',
+  'agency',
+  'personal',
+  'meeting',
+]);
+
+export const ScheduleEventSchema = v.object({
+  id: v.pipe(v.string(), v.minLength(1)),
+  title: v.pipe(v.string(), v.trim(), v.minLength(1)),
+  kind: v.optional(ScheduleEventKindSchema, 'personal'),
+  start: v.pipe(v.string(), v.minLength(1)),
+  end: v.pipe(v.string(), v.minLength(1)),
+  notes: v.optional(v.string(), ''),
+  leadId: v.optional(v.string()),
+  createdAt: v.optional(v.string(), () => new Date().toISOString()),
+});
+
 export const BackupBundleSchema = v.object({
   version: v.literal(3),
   exportedAt: v.pipe(v.string(), v.minLength(1)),
   leads: v.array(LeadSchema),
   templates: v.optional(v.array(ScriptTemplateSchema), []),
+  events: v.optional(v.array(ScheduleEventSchema), []),
   settings: v.optional(AdvisorSettingsSchema),
   uiPrefs: v.optional(BackupUiPrefsSchema),
 });

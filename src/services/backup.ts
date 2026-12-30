@@ -24,9 +24,10 @@ import {
 export async function buildBackupBundle(
   database: LeadMachineDB = db,
 ): Promise<BackupBundle> {
-  const [leads, templates, settings] = await Promise.all([
+  const [leads, templates, events, settings] = await Promise.all([
     database.leads.toArray(),
     database.templates.toArray(),
+    database.events.toArray().catch(() => []),
     getAdvisorSettings(database),
   ]);
 
@@ -35,6 +36,7 @@ export async function buildBackupBundle(
     exportedAt: new Date().toISOString(),
     leads,
     templates,
+    events,
     settings,
     uiPrefs: {
       themePreset: getThemePreset(settings.theme),
@@ -119,6 +121,10 @@ export async function importAndMergeBackup(
   if (bundle.templates.length > 0) {
     await database.templates.bulkPut(bundle.templates);
     templatesMerged = bundle.templates.length;
+  }
+
+  if (bundle.events && bundle.events.length > 0) {
+    await database.events.bulkPut(bundle.events);
   }
 
   if (bundle.settings) {

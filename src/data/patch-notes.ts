@@ -10,6 +10,21 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '6.3.0',
+    date: '2026-12-30',
+    title: 'Full-Screen Schedule (@event-calendar/core), Custom Time-Blocks & Audio Audit',
+    added: [
+      '5th Top Dock Tab (Schedule): Powered by open-source @event-calendar/core (MIT, lazy-loaded) with interactive Week, Day, Month, and Agenda time-grids adapted to all 12 Daybook themes.',
+      'Custom Personal & Agency Time-Blocks (Dexie v5): Click any empty slot or quick preset (+ Call Block, + Agency / Training, + Client Meeting, + Personal / Busy) to block your own schedule alongside auto-synced Lead Appointments. Supports drag-and-drop rescheduling, resize, .ics download, and full JSON backup sync.',
+      'Today Mini-Calendar Upgrade: Shows both Lead Appointments and your Custom Blocks with a 1-click "Full Screen ->" button.',
+    ],
+    fixed: [
+      'Audio Notification Audit: Silenced noisy mundane UI clicks so Daybook stays calm and plays intentional audio only on meaningful wins (logged calls, saved blocks, booked appointments, closed clients, and daily goals).',
+    ],
+    underTheHood:
+      'Added @event-calendar/core, Dexie v5 events store, src/services/schedule.ts, src/ui/schedule.ts, and Wave 13 unit tests.',
+  },
+  {
     version: '6.2.0',
     date: '2026-12-30',
     title: 'Full-App EN / BM / Manglish UI Translation',

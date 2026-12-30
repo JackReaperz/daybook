@@ -1,13 +1,15 @@
 import { STAGE_MAP } from '../data';
 import { esc, escAttr } from '../html-utils';
 import { generateCalendarIcs, triggerFileDownload } from '../services/exports';
-import type { AdvisorSettings, Lead } from '../types';
+import { SCHEDULE_KIND_META } from '../services/schedule';
+import type { AdvisorSettings, Lead, ScheduleEvent } from '../types';
 import { iconSvg } from './icons';
 import { showToast } from './toast';
 
 export interface CalendarHandlers {
   onSelectLead: (leadId: string) => void;
   onScheduleLead: (leadId: string, isoDate: string, markAppt: boolean) => Promise<void>;
+  onOpenFullSchedule?: () => void;
 }
 
 let viewYear = new Date().getFullYear();
@@ -65,14 +67,26 @@ export function renderEmbeddedCalendarWidget(
   leads: Lead[],
   _settings: AdvisorSettings,
   handlers: CalendarHandlers,
+  customEvents: ScheduleEvent[] = [],
 ): void {
   const byDay = groupLeadsByCalendarDay(leads);
+  const customByDay = new Map<string, ScheduleEvent[]>();
+  for (const ev of customEvents) {
+    const dt = new Date(ev.start);
+    if (Number.isNaN(dt.getTime())) continue;
+    const key = toDayKey(dt);
+    const list = customByDay.get(key) ?? [];
+    list.push(ev);
+    customByDay.set(key, list);
+  }
   const todayKey = toDayKey(new Date());
   const firstOfMonth = new Date(viewYear, viewMonth, 1);
   const monthLabel = firstOfMonth.toLocaleDateString('en-MY', { month: 'short', year: 'numeric' });
   const cells = buildCalendarMonthCells(viewYear, viewMonth, byDay);
 
   const dayLeads = byDay.get(selectedDayKey) ?? [];
+  const dayCustom = customByDay.get(selectedDayKey) ?? [];
+  const totalOnDay = dayLeads.length + dayCustom.length;
   const activeLeads = leads.filter((l) => l.stage !== 'dead').slice(0, 50);
 
   container.innerHTML = `
@@ -86,6 +100,7 @@ export function renderEmbeddedCalendarWidget(
           <button type="button" class="btn btn-secondary btn-xs" id="ecal-prev">&lt;</button>
           <button type="button" class="btn btn-secondary btn-xs" id="ecal-today">Today</button>
           <button type="button" class="btn btn-secondary btn-xs" id="ecal-next">&gt;</button>
+          ${handlers.onOpenFullSchedule ? `<button type="button" class="btn btn-primary btn-xs" id="ecal-open-full">Full Screen -></button>` : ''}
         </div>
       </div>
 
@@ -93,7 +108,9 @@ export function renderEmbeddedCalendarWidget(
         ${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w) => `<div class="dash-cal-wd">${w}</div>`).join('')}
         ${cells
           .map(
-            (c) => `
+            (c) => {
+              const cCustom = customByDay.get(c.key) ?? [];
+              return `
             <button
               type="button"
               class="dash-cal-cell ${c.inMonth ? '' : 'other'} ${c.key === todayKey ? 'today' : ''} ${c.key === selectedDayKey ? 'selected' : ''}"
@@ -102,25 +119,44 @@ export function renderEmbeddedCalendarWidget(
               <span class="mono" style="font-size:11px; font-weight:700;">${esc(c.dayNum)}</span>
               <span class="dash-cal-dots">
                 ${c.items
-                  .slice(0, 4)
+                  .slice(0, 3)
                   .map((l) => `<span class="dash-cal-dot ${l.stage === 'appt' ? 'appt' : ''}" title="${escAttr(l.businessName)}"></span>`)
+                  .join('')}
+                ${cCustom
+                  .slice(0, 2)
+                  .map((ev) => `<span class="dash-cal-dot" style="background:${escAttr(SCHEDULE_KIND_META[ev.kind].color)};" title="${escAttr(ev.title)}"></span>`)
                   .join('')}
               </span>
             </button>
-          `,
+          `;
+            },
           )
           .join('')}
       </div>
 
       <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong class="mono" style="font-size:12px;">${esc(selectedDayKey)} (${esc(dayLeads.length)} scheduled)</strong>
+          <strong class="mono" style="font-size:12px;">${esc(selectedDayKey)} (${esc(totalOnDay)} scheduled)</strong>
         </div>
         ${
-          dayLeads.length === 0
-            ? `<div class="muted" style="font-size:12.5px;">Open slot - book an appointment below or directly while calling.</div>`
-            : dayLeads
-                .slice(0, 4)
+          totalOnDay === 0
+            ? `<div class="muted" style="font-size:12.5px;">Open slot - book a lead below or open Full Screen to block personal time.</div>`
+            : `${dayCustom
+                .slice(0, 3)
+                .map((ev) => {
+                  const meta = SCHEDULE_KIND_META[ev.kind];
+                  const tStr = new Date(ev.start).toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' });
+                  return `
+                    <div class="attn-row" style="padding:7px 10px; border:1px solid var(--border); border-left:3px solid ${escAttr(meta.color)}; border-radius:var(--radius-sm);">
+                      <div style="min-width:0;">
+                        <div style="font-weight:700; font-size:13px;">${esc(ev.title)}</div>
+                        <div class="muted" style="font-size:11.5px;">${esc(tStr)} · ${esc(meta.label)}</div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}${dayLeads
+                .slice(0, 3)
                 .map((l) => {
                   const st = STAGE_MAP[l.stage];
                   return `
@@ -133,7 +169,7 @@ export function renderEmbeddedCalendarWidget(
                     </div>
                   `;
                 })
-                .join('')
+                .join('')}`
         }
         ${
           activeLeads.length > 0
@@ -152,26 +188,29 @@ export function renderEmbeddedCalendarWidget(
   container.querySelector('#ecal-prev')?.addEventListener('click', () => {
     viewMonth -= 1;
     if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
-    renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
+    renderEmbeddedCalendarWidget(container, leads, _settings, handlers, customEvents);
   });
   container.querySelector('#ecal-next')?.addEventListener('click', () => {
     viewMonth += 1;
     if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
-    renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
+    renderEmbeddedCalendarWidget(container, leads, _settings, handlers, customEvents);
   });
   container.querySelector('#ecal-today')?.addEventListener('click', () => {
     const now = new Date();
     viewYear = now.getFullYear();
     viewMonth = now.getMonth();
     selectedDayKey = toDayKey(now);
-    renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
+    renderEmbeddedCalendarWidget(container, leads, _settings, handlers, customEvents);
+  });
+  container.querySelector('#ecal-open-full')?.addEventListener('click', () => {
+    handlers.onOpenFullSchedule?.();
   });
 
   container.querySelectorAll<HTMLButtonElement>('[data-ecal-day]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.ecalDay) {
         selectedDayKey = btn.dataset.ecalDay;
-        renderEmbeddedCalendarWidget(container, leads, _settings, handlers);
+        renderEmbeddedCalendarWidget(container, leads, _settings, handlers, customEvents);
       }
     });
   });

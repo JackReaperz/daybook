@@ -7,6 +7,7 @@ export type UiLang = ScriptTone;
 export interface UiCopy {
   // Navigation & Dock
   navToday: string;
+  navSchedule: string;
   navScout: string;
   navPipeline: string;
   navStudio: string;
@@ -172,6 +173,7 @@ export interface UiCopy {
 
 const EN_COPY: UiCopy = {
   navToday: 'Today',
+  navSchedule: 'Schedule',
   navScout: 'Scout',
   navPipeline: 'Pipeline',
   navStudio: 'Studio',

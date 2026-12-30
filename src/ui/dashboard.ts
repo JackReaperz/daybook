@@ -22,7 +22,7 @@ import {
   formatWhatsAppScorecard,
 } from '../services/reports';
 import { parseSmartPaste } from '../services/smart-paste';
-import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from '../types';
+import type { AdvisorSettings, Lead, LeadStage, ScheduleEvent, ScriptTemplate } from '../types';
 import { renderEmbeddedCalendarWidget } from './calendar';
 import { renderRookieDashboard } from './dashboard-rookie';
 import { iconSvg } from './icons';
@@ -134,6 +134,7 @@ export function renderDashboard(
   templates: ScriptTemplate[],
   settings: AdvisorSettings,
   handlers: DashboardHandlers,
+  customEvents: ScheduleEvent[] = [],
 ): void {
   stopDashboardClock();
   const metrics = computeActivityMetrics(leads);
@@ -384,7 +385,8 @@ export function renderDashboard(
     renderEmbeddedCalendarWidget(calSlot, leads, settings, {
       onSelectLead: handlers.onSelectLead,
       onScheduleLead: handlers.onScheduleLead,
-    });
+      onOpenFullSchedule: () => handlers.onNavigate('schedule'),
+    }, customEvents);
   }
 
   if (chips.workdayWatch) {

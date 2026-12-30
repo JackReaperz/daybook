@@ -1,5 +1,19 @@
 # Daybook - Patch Notes
 
+## Patch v6.3.0 (2026-12-30) - "Full-Screen Schedule (@event-calendar/core), Custom Time-Blocks & Audio Audit"
+
+### New & Improved
+- **5th Top Dock Tab (`Schedule`):** Full-screen interactive Week, Day, Month, and Agenda calendar powered by MIT open-source **`@event-calendar/core`** (lazy-loaded), inheriting all 12 Daybook palettes cleanly.
+- **Custom Personal & Agency Time-Blocks (Dexie v5):** Book your own `Call Block / Power Hour`, `Agency / Training`, `Client / Custom Meeting`, or `Personal / Busy` slots right alongside auto-synced Lead Appointments. Click any time slot to book, drag-and-drop to reschedule, resize blocks, export `.ics`, and sync automatically in JSON backups.
+- **Upgraded `Today` Mini-Calendar:** Now displays custom time-blocks alongside lead appointments plus a 1-click **`Full Screen ->`** expand button.
+
+### Fixed
+- **Audio Notification Audit:** Removed noisy mundane UI button clicks. Daybook now plays crisp, intentional sound only when a meaningful outcome happens (logged call, saved block, booked appointment, closed client, or daily goal).
+
+*Under the Hood:* Installed `@event-calendar/core`, upgraded Dexie to `v5` with `events` table, added `src/services/schedule.ts`, `src/ui/schedule.ts`, and `src/__tests__/wave13-schedule.test.ts`.
+
+---
+
 ## Patch v6.2.0 (2026-12-30) - "Full-App EN / BM / Manglish UI Translation"
 
 ### New & Improved

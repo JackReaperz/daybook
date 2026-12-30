@@ -2,6 +2,7 @@ import type { UiCopy } from './i18n';
 
 export const BM_COPY: UiCopy = {
   navToday: 'Hari Ini',
+  navSchedule: 'Jadual',
   navScout: 'Cari Prospek',
   navPipeline: 'Senarai',
   navStudio: 'Latihan',
@@ -162,6 +163,7 @@ export const BM_COPY: UiCopy = {
 
 export const MANGLISH_COPY: UiCopy = {
   navToday: 'Today',
+  navSchedule: 'Schedule',
   navScout: 'Scout',
   navPipeline: 'Pipeline',
   navStudio: 'Studio',

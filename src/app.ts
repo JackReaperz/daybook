@@ -35,7 +35,8 @@ import {
   getThemePreset,
 } from './services/theme';
 import { isRunnerVisionOn, setGlobalLanguage } from './services/game-feel';
-import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from './types';
+import { deleteScheduleEvent, listScheduleEvents, saveScheduleEvent } from './services/schedule';
+import type { AdvisorSettings, Lead, LeadStage, ScheduleEvent, ScriptTemplate } from './types';
 import {
   bindGlobalShortcuts,
   launchAddLeadOverlay,
@@ -62,6 +63,7 @@ import { openPatchNotesModal } from './ui/modals';
 import { destroyMomentumChart } from './ui/momentum';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { stopRoleplayTimer } from './ui/roleplay';
+import { destroyScheduleCalendar, renderSchedulePage } from './ui/schedule';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
 import { bindAppShellEvents } from './ui/shell-events';
@@ -73,6 +75,7 @@ export class LeadMachineApp {
   private root: HTMLElement;
   private leads: Lead[] = [];
   private templates: ScriptTemplate[] = [];
+  private events: ScheduleEvent[] = [];
   private settings!: AdvisorSettings;
   private page: PageKey = 'today';
   private studioTab: StudioTab = 'playbooks';
@@ -138,16 +141,12 @@ export class LeadMachineApp {
   }
 
   private async refreshData(): Promise<void> {
-    const [leads, templates, settings, sweeps] = await Promise.all([
-      listLeads(db),
-      db.templates.toArray(),
-      getAdvisorSettings(db),
-      db.sweeps.orderBy('sweptAt').reverse().limit(6).toArray().catch(() => []),
+    const [leads, templates, settings, sweeps, events] = await Promise.all([
+      listLeads(db), db.templates.toArray(), getAdvisorSettings(db),
+      db.sweeps.orderBy('sweptAt').reverse().limit(6).toArray().catch(() => []), listScheduleEvents(db),
     ]);
-    this.leads = leads;
-    this.templates = templates;
-    this.settings = settings;
-    this.findState.recentSweeps = sweeps;
+    this.leads = leads; this.templates = templates; this.settings = settings;
+    this.findState.recentSweeps = sweeps; this.events = events;
   }
 
   private applyTheme(): void {
@@ -242,10 +241,18 @@ export class LeadMachineApp {
     if (!content) return;
 
     if (this.page !== 'today') stopDashboardClock();
+    if (this.page !== 'schedule') destroyScheduleCalendar();
     if (this.page !== 'scout') destroyFindMap();
-    if (this.page !== 'studio') {
-      destroyMomentumChart();
-      stopRoleplayTimer();
+    if (this.page !== 'studio') { destroyMomentumChart(); stopRoleplayTimer(); }
+
+    if (this.page === 'schedule') {
+      renderSchedulePage(content, this.leads, this.events, {
+        onSelectLead: (id) => this.selectLead(id),
+        onRescheduleLead: async (leadId, isoStart) => { await this.scheduleLeadDate(leadId, isoStart, false); },
+        onSaveEvent: async (evt) => { await saveScheduleEvent(evt, db); playClickTick(); await this.reloadAndRender(); showToast('Schedule block saved'); },
+        onDeleteEvent: async (id) => { await deleteScheduleEvent(id, db); await this.reloadAndRender(); showToast('Schedule block removed'); },
+      });
+      return;
     }
 
     if (this.page === 'scout') {
@@ -270,7 +277,7 @@ export class LeadMachineApp {
         onQuickAddLead: (input) => this.saveSingleLeadWithPrompt(input),
         onScheduleLead: (leadId, isoDate, markAppt) => this.scheduleLeadDate(leadId, isoDate, markAppt),
         onExportBackup: () => this.handleExportJson(),
-      });
+      }, this.events);
       return;
     }
 
