@@ -10,6 +10,23 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '3.8.0',
+    date: '2026-12-30',
+    title: 'Spatial Architecture Redesign, Bento Dashboard & B2C Playbooks',
+    added: [
+      'Grouped Mental-Workspace Navigation: Sidebar is now organized by headspace into Daily Work (Dashboard, Territory Map, Capture & Import, Pipeline), Practice & Growth (Playbooks, Roleplay Dojo, Momentum), and System (Settings).',
+      '12-Column Asymmetric Bento Command Dashboard: Focus Now now shows your live rendered opening line and last note right on Home; Today\'s Pulse pairs your daily progress with 1-tap Sprint and Route; Quick Capture lets you log Warm contacts or Smart Paste listings directly from Dashboard.',
+      'Dedicated Full-Bleed Territory Map & Unified 2-Column Capture Workbench: Promoted the map to its own full-height page with a compact Category dropdown (2x more results space), and merged Smart Paste, Warm Market, and CSV/Manual into one balanced 2-column Capture page with zero empty tabs.',
+      'Upgraded Pipeline Table: Click any column header (Business, Category, Stage, Follow-Up, Calls) to sort with directional arrows, change stages inline right in the row without opening the drawer, and switch between Flat, By Area, and By Stage grouping.',
+      'B2B + B2C Playbooks & Standalone Face-to-Face Roleplay Dojo: Added 5 Malaysian B2C playbooks (Young Professional, New Parents / Family Hibah, Homebuyer MRTT vs MLTT, Corporate Medical Top-Up, Warm Friend / Referral) in BM/English/Manglish, promoted Roleplay Dojo to its own standalone space with new Face-to-Face / Cafe scenarios, and rebuilt Sales Frameworks as high-contrast editorial reading cards.',
+    ],
+    fixed: [
+      'High-Contrast Light & Dark Reading Palette: Replaced dim grey secondary text and muddy tinted framework boxes with crisp readable ink (#111827 on Light, #f3f4f6 / #b4bcc8 on Dark) and clean 3px left-border callouts.',
+    ],
+    underTheHood:
+      'Refactored app routing, pipeline sorting/grouping helpers, and B2C playbook data with Wave 7 unit tests.',
+  },
+  {
     version: '3.7.0',
     date: '2026-12-30',
     title: 'Momentum Evidence Page, Marker Clustering, Tactile Sound & 30s Tour',

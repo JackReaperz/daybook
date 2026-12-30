@@ -4,13 +4,23 @@ import type { AdvisorSettings, Lead } from '../types';
 import { APP_VERSION } from '../version';
 import { iconSvg } from './icons';
 
-export type PageKey = 'dashboard' | 'find' | 'pipeline' | 'templates' | 'momentum' | 'settings';
+export type PageKey =
+  | 'dashboard'
+  | 'map'
+  | 'capture'
+  | 'pipeline'
+  | 'templates'
+  | 'roleplay'
+  | 'momentum'
+  | 'settings';
 
 export const PAGE_TITLES: Record<PageKey, string> = {
   dashboard: 'Dashboard',
-  find: 'Find & Import Leads',
+  map: 'Territory Map',
+  capture: 'Capture & Import',
   pipeline: 'Pipeline',
-  templates: 'Playbooks',
+  templates: 'Playbooks & Frameworks',
+  roleplay: 'Buddy Roleplay Dojo',
   momentum: 'Momentum & Evidence',
   settings: 'Settings',
 };
@@ -47,12 +57,19 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
           </button>
         </div>
 
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Main navigation">
+          <div class="nav-group-label sb-hide">Daily Work</div>
           ${renderNavBtn(opts.page, 'dashboard', 'Dashboard', 'dashboard')}
-          ${renderNavBtn(opts.page, 'find', 'Find Leads', 'find')}
+          ${renderNavBtn(opts.page, 'map', 'Territory Map', 'find')}
+          ${renderNavBtn(opts.page, 'capture', 'Capture & Import', 'inbox')}
           ${renderNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
+
+          <div class="nav-group-label sb-hide">Practice &amp; Growth</div>
           ${renderNavBtn(opts.page, 'templates', 'Playbooks', 'templates')}
+          ${renderNavBtn(opts.page, 'roleplay', 'Roleplay Dojo', 'roleplay')}
           ${renderNavBtn(opts.page, 'momentum', 'Momentum', 'flame')}
+
+          <div class="nav-group-label sb-hide">System</div>
           ${renderNavBtn(opts.page, 'settings', 'Settings', 'settings')}
         </nav>
 
@@ -103,14 +120,15 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         </header>
 
         <div class="workspace-wrap">
-          <main class="content-scroll" id="page-content"></main>
+          <main class="content-scroll ${opts.page === 'map' ? 'content-map-mode' : ''}" id="page-content"></main>
           <aside class="drawer" id="lead-drawer" aria-label="Lead details"></aside>
         </div>
       </div>
 
       <nav class="mobile-nav" aria-label="Mobile navigation">
-        ${renderMobileNavBtn(opts.page, 'dashboard', 'Dashboard', 'dashboard')}
-        ${renderMobileNavBtn(opts.page, 'find', 'Find', 'find')}
+        ${renderMobileNavBtn(opts.page, 'dashboard', 'Home', 'dashboard')}
+        ${renderMobileNavBtn(opts.page, 'map', 'Map', 'find')}
+        ${renderMobileNavBtn(opts.page, 'capture', 'Capture', 'inbox')}
         ${renderMobileNavBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
         ${renderMobileNavBtn(opts.page, 'templates', 'Playbooks', 'templates')}
       </nav>
@@ -126,7 +144,7 @@ function renderNavBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'templates' | 'flame' | 'settings',
+  icon: 'dashboard' | 'find' | 'inbox' | 'pipeline' | 'templates' | 'roleplay' | 'flame' | 'settings',
 ): string {
   return `
     <button class="nav-item ${activePage === key ? 'active' : ''}" data-nav="${key}" title="${esc(label)}">
@@ -140,7 +158,7 @@ function renderMobileNavBtn(
   activePage: PageKey,
   key: PageKey,
   label: string,
-  icon: 'dashboard' | 'find' | 'pipeline' | 'templates',
+  icon: 'dashboard' | 'find' | 'inbox' | 'pipeline' | 'templates',
 ): string {
   return `
     <button class="mobile-nav-btn ${activePage === key ? 'active' : ''}" data-nav="${key}">

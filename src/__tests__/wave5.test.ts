@@ -51,7 +51,7 @@ describe('Wave 5: Buddy Roleplay Dojo rubric & debrief', () => {
   });
 
   it('keeps all roleplay scenarios, rubric, life events, and scripts free of em dashes', () => {
-    expect(ROLEPLAY_SCENARIOS).toHaveLength(6);
+    expect(ROLEPLAY_SCENARIOS.length).toBeGreaterThanOrEqual(9);
     expect(ROLEPLAY_RUBRIC).toHaveLength(5);
     expect(LIFE_EVENT_TRIGGERS.length).toBeGreaterThanOrEqual(7);
     expect(HUMAN_COACHING_FOCUS.length).toBeGreaterThanOrEqual(4);

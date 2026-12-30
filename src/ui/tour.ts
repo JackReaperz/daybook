@@ -28,19 +28,19 @@ export function startGuidedTour(): void {
       },
     },
     {
-      element: '[data-nav="find"]',
+      element: '[data-nav="map"]',
       popover: {
-        title: '4. Find Leads (Map, Warm Market, Smart Paste)',
+        title: '4. Dedicated Territory Map & Capture Workbench',
         description:
-          'Pull real Malaysian businesses from the clustered Area Map, brain-dump Warm Market contacts in 3 seconds each, or paste raw Google Maps listings.',
+          'Sweep Malaysian areas on the full-bleed Territory Map, or jump to Capture & Import for Smart Paste, 3-second Warm Market entry, and CSV imports.',
       },
     },
     {
-      element: '[data-nav="templates"]',
+      element: '[data-nav="roleplay"]',
       popover: {
-        title: '5. Playbooks, Frameworks & Buddy Roleplay',
+        title: '5. Practice & Growth (Playbooks · Dojo · Momentum)',
         description:
-          'Flip between Walk-In, Phone, and WhatsApp Battlecards in BM/EN/Manglish, study Challenger/SPIN/Sandler/Voss, or run a timed 15-minute Buddy Roleplay.',
+          'Switch between B2B and B2C Playbooks, take a mental breather in the standalone Buddy Roleplay Dojo, or inspect your 84-day Momentum heatmap.',
       },
     },
   ].filter((step) => Boolean(document.querySelector(step.element)));

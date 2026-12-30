@@ -91,6 +91,8 @@ export async function runOsmSearch(
   }
 }
 
+let catPickerOpen = false;
+
 export function renderOsmTab(
   body: HTMLElement,
   existingLeads: Lead[],
@@ -102,14 +104,14 @@ export function renderOsmTab(
   if (needsMount) {
     destroyFindMap();
     body.innerHTML = `
-      <div class="find-split">
-        <div class="find-left">
-          <div class="find-controls" id="osm-controls-slot"></div>
-          <div class="find-results-scroll" id="osm-results-slot"></div>
+      <div class="map-workspace">
+        <div class="map-rail">
+          <div class="map-rail-head" id="osm-controls-slot"></div>
+          <div class="map-rail-list" id="osm-results-slot"></div>
         </div>
-        <div class="find-map-col">
+        <div class="map-stage">
           <div class="map-box" id="osm-leaflet-map"></div>
-          <div class="muted" id="osm-map-caption" style="margin-top:6px; font-size:11.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;"></div>
+          <div class="map-stage-bar" id="osm-map-caption"></div>
         </div>
       </div>
     `;
@@ -166,20 +168,39 @@ function updateControlsAndResults(
       </button>
     </div>
 
-    <div class="pill-group">
-      ${osmCategories
-        .map(
-          (c) => `
-          <button
-            type="button"
-            class="pill ${state.selectedCategories.includes(c.key) ? 'active' : ''}"
-            data-osm-cat="${escAttr(c.key)}"
-          >
-            ${esc(c.name)} · ${esc(c.score)}
-          </button>
-        `,
-        )
-        .join('')}
+    <div class="cat-dropdown-wrap">
+      <div class="row-actions" style="justify-content:space-between; align-items:center;">
+        <button type="button" class="btn btn-secondary btn-xs" id="osm-toggle-cats">
+          Categories (${esc(state.selectedCategories.length)}) ${catPickerOpen ? '▲' : '▼'}
+        </button>
+        <span class="muted" style="font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;">
+          ${esc(
+            state.selectedCategories
+              .map((k) => CATEGORY_MAP[k]?.name ?? k)
+              .slice(0, 2)
+              .join(', ') + (state.selectedCategories.length > 2 ? ` +${state.selectedCategories.length - 2}` : ''),
+          )}
+        </span>
+      </div>
+      ${
+        catPickerOpen
+          ? `<div class="cat-dropdown-menu">
+              ${osmCategories
+                .map(
+                  (c) => `
+                  <button
+                    type="button"
+                    class="pill ${state.selectedCategories.includes(c.key) ? 'active' : ''}"
+                    data-osm-cat="${escAttr(c.key)}"
+                  >
+                    ${esc(c.name)} · ${esc(c.score)}
+                  </button>
+                `,
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
     </div>
 
     <div class="row-actions" style="align-items:center; justify-content:space-between;">
@@ -304,6 +325,11 @@ function updateControlsAndResults(
 
   controlsSlot.querySelector<HTMLInputElement>('#osm-phone-only')?.addEventListener('change', (e) => {
     state.hasPhoneOnly = (e.target as HTMLInputElement).checked;
+    rerenderSoft();
+  });
+
+  controlsSlot.querySelector('#osm-toggle-cats')?.addEventListener('click', () => {
+    catPickerOpen = !catPickerOpen;
     rerenderSoft();
   });
 

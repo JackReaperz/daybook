@@ -1,4 +1,5 @@
 import {
+  ArrowUpDown,
   CalendarPlus,
   Check,
   ChevronLeft,
@@ -11,10 +12,12 @@ import {
   FileText,
   Flame,
   HelpCircle,
+  Inbox,
   Kanban,
   LayoutDashboard,
   List,
   MessageCircle,
+  MessageSquare,
   Moon,
   Phone,
   Plus,
@@ -62,6 +65,9 @@ const ICONS: Record<string, IconNode> = {
   help: HelpCircle as unknown as IconNode,
   soundOn: Volume2 as unknown as IconNode,
   soundOff: VolumeX as unknown as IconNode,
+  inbox: Inbox as unknown as IconNode,
+  roleplay: MessageSquare as unknown as IconNode,
+  sort: ArrowUpDown as unknown as IconNode,
 };
 
 export function iconSvg(name: keyof typeof ICONS, size = 16): string {

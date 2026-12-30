@@ -49,16 +49,51 @@ export const LIFE_EVENT_TRIGGERS: LifeEventOption[] = [
   },
 ];
 
+export type RoleplayChannel = 'Face-to-Face' | 'Walk-In' | 'Phone Call' | 'Closing Table';
+
 export interface RoleplayScenario {
   id: string;
   title: string;
-  channel: 'Walk-In' | 'Phone Call' | 'Closing Table';
+  channel: RoleplayChannel;
   agentBrief: string;
   buddyPrompt: string;
   winCondition: string;
 }
 
 export const ROLEPLAY_SCENARIOS: RoleplayScenario[] = [
+  {
+    id: 'f2f_teh_tarik',
+    title: 'Cafe Catch-Up: Transitioning to Takaful',
+    channel: 'Face-to-Face',
+    agentBrief:
+      'You are sitting face-to-face at a kopitiam with an old college friend who just got promoted. Transition naturally from casual catch-up into a 10-minute protection check without making it weird.',
+    buddyPrompt:
+      'Chat warmly about work and family. When the agent brings up Takaful, lean back slightly and say: "Eh bro, ni nak jual insurans ke? Aku okay je setakat ni, company ada cover."',
+    winCondition:
+      'Stay relaxed, use a Sandler Upfront Contract ("If your current plan is solid I will tell you straight"), and ask 1 calm SPIN question about job-change or family backup.',
+  },
+  {
+    id: 'f2f_kitchen_table',
+    title: 'Kitchen Table: Young Parents Hibah Review',
+    channel: 'Face-to-Face',
+    agentBrief:
+      'You are sitting with a young husband and wife at their dining table after dinner. They already have a medical card for their baby, but zero income replacement if the husband cannot work.',
+    buddyPrompt:
+      'Play the husband: "Kita dah bayar RM350 sebulan untuk medical card anak dan isteri. Rasa macam dah cukup berat komitmen bulan-bulan." Look to your spouse for agreement.',
+    winCondition:
+      'Acknowledge their discipline, separate hospital bills from monthly household survival (Challenger Reframe), and involve both spouses calmly.',
+  },
+  {
+    id: 'f2f_corp_exec',
+    title: 'Office Lobby: "Company Covers Everything"',
+    channel: 'Face-to-Face',
+    agentBrief:
+      'You are meeting a 32-year-old corporate manager in a KLCC cafe during lunch. They are confident their MNC medical benefit covers everything.',
+    buddyPrompt:
+      'Say confidently: "My company is a big MNC, medical is RM50k a year, plus group life 24 months salary. Why would I pay extra out of pocket?"',
+    winCondition:
+      'Ask 2 calm SPIN questions (annual cap on major illness + insurability if leaving the company at age 45) without arguing or lecturing.',
+  },
   {
     id: 'clinic_gatekeeper',
     title: 'Clinic Gatekeeper Wall',

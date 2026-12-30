@@ -7,13 +7,17 @@ import type { Lead, LeadStage } from '../types';
 import { iconSvg } from './icons';
 
 export type PhoneFilter = 'all' | 'has_phone' | 'no_phone';
-export type PipelineSort = 'newest' | 'follow_up' | 'fewest_calls';
+export type PipelineSortField = 'createdAt' | 'businessName' | 'category' | 'stage' | 'follow_up' | 'calls';
+export type SortDirection = 'asc' | 'desc';
+export type PipelineGroupBy = 'flat' | 'area' | 'stage';
 
 export interface PipelineState {
   searchQuery: string;
   stageFilter: LeadStage | 'all';
   phoneFilter: PhoneFilter;
-  sortBy: PipelineSort;
+  sortField: PipelineSortField;
+  sortDir: SortDirection;
+  groupBy: PipelineGroupBy;
   viewMode: 'table' | 'board';
   selectedLeadId: string | null;
   checkedIds: Set<string>;
@@ -24,7 +28,8 @@ export interface PipelineHandlers {
   onSearchChange: (query: string) => void;
   onStageFilterChange: (stage: LeadStage | 'all') => void;
   onPhoneFilterChange: (filter: PhoneFilter) => void;
-  onSortChange: (sort: PipelineSort) => void;
+  onSortColumn: (field: PipelineSortField) => void;
+  onGroupByChange: (groupBy: PipelineGroupBy) => void;
   onViewModeChange: (mode: 'table' | 'board') => void;
   onStageDrop: (leadId: string, newStage: LeadStage) => Promise<void>;
   onToggleCheck: (leadId: string) => void;
@@ -36,6 +41,56 @@ export interface PipelineHandlers {
   onOpenCsvImport: () => void;
   onOpenTriage: () => void;
   onOpenAddLead: () => void;
+}
+
+const STAGE_ORDER = new Map<LeadStage, number>(
+  PIPELINE_STAGES.map((s, idx) => [s.key, idx]),
+);
+
+export function sortPipelineLeads(
+  leads: Lead[],
+  field: PipelineSortField,
+  dir: SortDirection,
+): Lead[] {
+  const mult = dir === 'asc' ? 1 : -1;
+  return [...leads].sort((a, b) => {
+    if (field === 'businessName') {
+      return a.businessName.localeCompare(b.businessName) * mult;
+    }
+    if (field === 'category') {
+      return CATEGORY_MAP[a.category].name.localeCompare(CATEGORY_MAP[b.category].name) * mult;
+    }
+    if (field === 'stage') {
+      return ((STAGE_ORDER.get(a.stage) ?? 99) - (STAGE_ORDER.get(b.stage) ?? 99)) * mult;
+    }
+    if (field === 'calls') {
+      return ((a.callCount ?? 0) - (b.callCount ?? 0)) * mult;
+    }
+    if (field === 'follow_up') {
+      const aTime = a.nextFollowUpAt ? Date.parse(a.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
+      const bTime = b.nextFollowUpAt ? Date.parse(b.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
+      return (aTime - bTime) * mult;
+    }
+    return (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * mult;
+  });
+}
+
+export function groupPipelineLeads(
+  leads: Lead[],
+  groupBy: PipelineGroupBy,
+): Array<{ label: string; items: Lead[] }> {
+  if (groupBy === 'flat') return [{ label: '', items: leads }];
+  const map = new Map<string, Lead[]>();
+  for (const lead of leads) {
+    const key =
+      groupBy === 'area'
+        ? (lead.area.trim() || 'Unspecified Area')
+        : STAGE_MAP[lead.stage].label;
+    const list = map.get(key) ?? [];
+    list.push(lead);
+    map.set(key, list);
+  }
+  return Array.from(map.entries()).map(([label, items]) => ({ label, items }));
 }
 
 export function renderPipeline(
@@ -56,18 +111,7 @@ export function renderPipeline(
       ? byPhone
       : byPhone.filter((l) => l.stage === state.stageFilter);
 
-  const filtered = [...stageFiltered].sort((a, b) => {
-    if (state.sortBy === 'fewest_calls') {
-      return (a.callCount ?? 0) - (b.callCount ?? 0);
-    }
-    if (state.sortBy === 'follow_up') {
-      const aTime = a.nextFollowUpAt ? Date.parse(a.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
-      const bTime = b.nextFollowUpAt ? Date.parse(b.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
-      return aTime - bTime;
-    }
-    return Date.parse(b.createdAt) - Date.parse(a.createdAt);
-  });
-
+  const filtered = sortPipelineLeads(stageFiltered, state.sortField, state.sortDir);
   const visibleIds = filtered.map((l) => l.id);
   const checkedVisible = visibleIds.filter((id) => state.checkedIds.has(id));
   const allVisibleChecked = visibleIds.length > 0 && checkedVisible.length === visibleIds.length;
@@ -82,16 +126,22 @@ export function renderPipeline(
           placeholder="Search business, PIC, phone, area..."
           value="${escAttr(state.searchQuery)}"
         />
-        <select class="select" id="pipe-phone-filter" style="width:136px;">
+        <select class="select" id="pipe-phone-filter" style="width:132px;">
           <option value="all" ${state.phoneFilter === 'all' ? 'selected' : ''}>All Phones</option>
           <option value="has_phone" ${state.phoneFilter === 'has_phone' ? 'selected' : ''}>Phone Ready</option>
           <option value="no_phone" ${state.phoneFilter === 'no_phone' ? 'selected' : ''}>Needs Phone</option>
         </select>
-        <select class="select" id="pipe-sort-select" style="width:148px;">
-          <option value="newest" ${state.sortBy === 'newest' ? 'selected' : ''}>Sort: Newest</option>
-          <option value="follow_up" ${state.sortBy === 'follow_up' ? 'selected' : ''}>Sort: Follow-Up</option>
-          <option value="fewest_calls" ${state.sortBy === 'fewest_calls' ? 'selected' : ''}>Sort: Fewest Calls</option>
-        </select>
+
+        ${
+          state.viewMode === 'table'
+            ? `<div class="mode-switch hide-mobile" title="Group table rows">
+                <button type="button" class="mode-switch-btn ${state.groupBy === 'flat' ? 'active' : ''}" data-pipe-group="flat">Flat</button>
+                <button type="button" class="mode-switch-btn ${state.groupBy === 'area' ? 'active' : ''}" data-pipe-group="area">By Area</button>
+                <button type="button" class="mode-switch-btn ${state.groupBy === 'stage' ? 'active' : ''}" data-pipe-group="stage">By Stage</button>
+              </div>`
+            : ''
+        }
+
         <div class="pill-group">
           <button class="pill ${state.stageFilter === 'all' ? 'active' : ''}" data-stage-filter="all">
             All (${esc(byPhone.length)})
@@ -105,18 +155,19 @@ export function renderPipeline(
             `;
           }).join('')}
         </div>
+
         <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm hide-mobile" id="pipe-view-toggle" title="Toggle table or drag-and-drop board">
             ${state.viewMode === 'table' ? `${iconSvg('kanban', 14)} Board` : `${iconSvg('list', 14)} Table`}
           </button>
           <button class="btn btn-secondary btn-sm" id="pipe-triage-btn" title="Quickly grab missing phone numbers from Google Maps">
-            ${iconSvg('copy', 14)} Find Missing Phones
+            ${iconSvg('copy', 14)} Missing Phones
           </button>
           <button class="btn btn-secondary btn-sm" id="pipe-csv-import">
-            ${iconSvg('csv', 14)} Import CSV
+            ${iconSvg('csv', 14)} Import
           </button>
           <button class="btn btn-secondary btn-sm" id="pipe-csv-export">
-            ${iconSvg('download', 14)} Export CSV
+            ${iconSvg('download', 14)} CSV
           </button>
           <button class="btn btn-primary btn-sm" id="pipe-add-lead">
             ${iconSvg('plus', 14)} Add Lead
@@ -140,90 +191,35 @@ export function renderPipeline(
       ${
         state.viewMode === 'board'
           ? renderBoardView(filtered)
-          : `${renderDesktopTable(filtered, state.selectedLeadId, state.checkedIds, allVisibleChecked)}${renderMobileCards(filtered)}`
+          : `${renderDesktopTable(filtered, state, allVisibleChecked)}${renderMobileCards(filtered)}`
       }
     </div>
   `;
 
-  const searchInput = container.querySelector<HTMLInputElement>('#pipe-search-input');
-  searchInput?.addEventListener('input', () => {
-    handlers.onSearchChange(searchInput.value);
-  });
+  bindPipelineEvents(container, visibleIds, state, handlers);
+}
 
-  container.querySelector<HTMLSelectElement>('#pipe-phone-filter')?.addEventListener('change', (e) => {
-    handlers.onPhoneFilterChange((e.target as HTMLSelectElement).value as PhoneFilter);
-  });
-
-  container.querySelector<HTMLSelectElement>('#pipe-sort-select')?.addEventListener('change', (e) => {
-    handlers.onSortChange((e.target as HTMLSelectElement).value as PipelineSort);
-  });
-
-  container.querySelectorAll<HTMLButtonElement>('[data-stage-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const value = btn.dataset.stageFilter as LeadStage | 'all' | undefined;
-      if (value) handlers.onStageFilterChange(value);
-    });
-  });
-
-  container.querySelector('#pipe-view-toggle')?.addEventListener('click', () => {
-    handlers.onViewModeChange(state.viewMode === 'table' ? 'board' : 'table');
-  });
-  container.querySelector('#pipe-csv-export')?.addEventListener('click', handlers.onExportCsv);
-  container.querySelector('#pipe-csv-import')?.addEventListener('click', handlers.onOpenCsvImport);
-  container.querySelector('#pipe-triage-btn')?.addEventListener('click', handlers.onOpenTriage);
-  container.querySelector('#pipe-add-lead')?.addEventListener('click', handlers.onOpenAddLead);
-
-  container.querySelector<HTMLInputElement>('#pipe-check-all')?.addEventListener('change', (e) => {
-    handlers.onToggleCheckAll(visibleIds, (e.target as HTMLInputElement).checked);
-  });
-
-  container.querySelectorAll<HTMLInputElement>('[data-check-lead]').forEach((cb) => {
-    cb.addEventListener('change', () => {
-      const id = cb.dataset.checkLead;
-      if (id) handlers.onToggleCheck(id);
-    });
-  });
-
-  container.querySelector('#bulk-mark-dead')?.addEventListener('click', () => {
-    void handlers.onBulkMarkDead(Array.from(state.checkedIds));
-  });
-  container.querySelector('#bulk-delete')?.addEventListener('click', () => {
-    const ids = Array.from(state.checkedIds);
-    if (window.confirm(`Delete ${ids.length} selected lead(s) permanently?`)) {
-      void handlers.onBulkDelete(ids);
-    }
-  });
-  container.querySelector('#bulk-clear')?.addEventListener('click', handlers.onClearChecks);
-
-  container.querySelectorAll<HTMLElement>('[data-lead-id]').forEach((el) => {
-    el.addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).closest('a, button, input, label')) return;
-      const id = el.dataset.leadId;
-      if (id) handlers.onSelectLead(id);
-    });
-  });
-
-  if (state.viewMode === 'board') {
-    container.querySelectorAll<HTMLElement>('[data-board-stage]').forEach((colEl) => {
-      Sortable.create(colEl, {
-        group: 'pipeline-stages',
-        animation: 150,
-        onEnd: (evt) => {
-          const leadId = (evt.item as HTMLElement).dataset.leadId;
-          const targetStage = (evt.to as HTMLElement).dataset.boardStage as LeadStage | undefined;
-          if (leadId && targetStage && evt.to !== evt.from) {
-            void handlers.onStageDrop(leadId, targetStage);
-          }
-        },
-      });
-    });
-  }
+function renderSortTh(
+  label: string,
+  field: PipelineSortField,
+  activeField: PipelineSortField,
+  dir: SortDirection,
+): string {
+  const isActive = activeField === field;
+  const arrow = isActive ? (dir === 'asc' ? '▲' : '▼') : '↕';
+  return `
+    <th>
+      <button type="button" class="th-sort ${isActive ? 'active' : ''}" data-sort-col="${escAttr(field)}">
+        <span>${esc(label)}</span>
+        <span style="font-size:10px; opacity:${isActive ? '1' : '0.45'};">${arrow}</span>
+      </button>
+    </th>
+  `;
 }
 
 function renderDesktopTable(
   leads: Lead[],
-  selectedLeadId: string | null,
-  checkedIds: Set<string>,
+  state: PipelineState,
   allVisibleChecked: boolean,
 ): string {
   if (leads.length === 0) {
@@ -235,76 +231,96 @@ function renderDesktopTable(
     `;
   }
 
+  const groups = groupPipelineLeads(leads, state.groupBy);
+
   return `
     <div class="table-wrap desktop-table-only">
       <table class="data-table">
         <thead>
           <tr>
             <th style="width:36px;"><input type="checkbox" id="pipe-check-all" ${allVisibleChecked ? 'checked' : ''} aria-label="Select all" /></th>
-            <th>Business</th>
-            <th>Category</th>
+            ${renderSortTh('Business', 'businessName', state.sortField, state.sortDir)}
+            ${renderSortTh('Category', 'category', state.sortField, state.sortDir)}
             <th>Phone</th>
-            <th>Stage</th>
-            <th>Next Follow-Up</th>
+            ${renderSortTh('Stage', 'stage', state.sortField, state.sortDir)}
+            ${renderSortTh('Follow-Up', 'follow_up', state.sortField, state.sortDir)}
+            ${renderSortTh('Calls', 'calls', state.sortField, state.sortDir)}
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          ${leads
-            .map((lead) => {
-              const stage = STAGE_MAP[lead.stage];
-              const cat = CATEGORY_MAP[lead.category];
-              const norm = normalizeMyPhone(lead.phone);
-              const waUrl = buildWhatsAppUrl(lead.phone);
-              const nextDate = lead.nextFollowUpAt
-                ? new Date(lead.nextFollowUpAt).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
-                : lead.lastContact
-                  ? `Last: ${new Date(lead.lastContact).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}`
-                  : '-';
-              const isChecked = checkedIds.has(lead.id);
-              return `
-                <tr data-lead-id="${escAttr(lead.id)}" class="${lead.id === selectedLeadId ? 'selected' : ''}">
-                  <td><input type="checkbox" data-check-lead="${escAttr(lead.id)}" ${isChecked ? 'checked' : ''} aria-label="Select ${escAttr(lead.businessName)}" /></td>
-                  <td>
-                    <div style="font-weight:600;">${esc(lead.businessName)}</div>
-                    <div class="muted">${esc([lead.picName, lead.area].filter(Boolean).join(' · ') || 'Malaysia')}</div>
-                  </td>
-                  <td><span class="badge">${esc(cat.name)}</span></td>
-                  <td>
-                    ${
-                      norm.telHref
-                        ? `<a href="${escAttr(safeUrl(norm.telHref))}" style="text-decoration:none; font-weight:500;">${esc(lead.phone)}</a>`
-                        : '<span class="muted">Needs phone</span>'
-                    }
-                  </td>
-                  <td>
-                    <span class="badge">
-                      <span class="dot" style="background:${escAttr(stage.color)}"></span>
-                      ${esc(stage.label)}
-                    </span>
-                  </td>
-                  <td class="muted">${esc(nextDate)}</td>
-                  <td>
-                    <div class="row-actions">
-                      ${
-                        norm.telHref
-                          ? `<a class="btn btn-secondary btn-xs" href="${escAttr(safeUrl(norm.telHref))}" title="Call">${iconSvg('phone', 13)}</a>`
-                          : ''
-                      }
-                      ${
-                        norm.isMobile && waUrl
-                          ? `<a class="btn btn-success btn-xs" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" title="WhatsApp">${iconSvg('whatsapp', 13)}</a>`
-                          : ''
-                      }
-                    </div>
-                  </td>
-                </tr>
-              `;
+          ${groups
+            .map((grp) => {
+              const headerRow = grp.label
+                ? `<tr class="group-header-row"><td colspan="8">${esc(grp.label)} (${esc(grp.items.length)})</td></tr>`
+                : '';
+              const rows = grp.items
+                .map((lead) => renderLeadRow(lead, state.selectedLeadId, state.checkedIds))
+                .join('');
+              return `${headerRow}${rows}`;
             })
             .join('')}
         </tbody>
       </table>
     </div>
+  `;
+}
+
+function renderLeadRow(
+  lead: Lead,
+  selectedLeadId: string | null,
+  checkedIds: Set<string>,
+): string {
+  const cat = CATEGORY_MAP[lead.category];
+  const norm = normalizeMyPhone(lead.phone);
+  const waUrl = buildWhatsAppUrl(lead.phone);
+  const nextDate = lead.nextFollowUpAt
+    ? new Date(lead.nextFollowUpAt).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
+    : lead.lastContact
+      ? `Last: ${new Date(lead.lastContact).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}`
+      : '-';
+  const isChecked = checkedIds.has(lead.id);
+
+  return `
+    <tr data-lead-id="${escAttr(lead.id)}" class="${lead.id === selectedLeadId ? 'selected' : ''}">
+      <td><input type="checkbox" data-check-lead="${escAttr(lead.id)}" ${isChecked ? 'checked' : ''} aria-label="Select ${escAttr(lead.businessName)}" /></td>
+      <td>
+        <div style="font-weight:600;">${esc(lead.businessName)}</div>
+        <div class="muted">${esc([lead.picName, lead.area].filter(Boolean).join(' · ') || 'Malaysia')}</div>
+      </td>
+      <td><span class="badge">${esc(cat.name)}</span></td>
+      <td>
+        ${
+          norm.telHref
+            ? `<a href="${escAttr(safeUrl(norm.telHref))}" style="text-decoration:none; font-weight:500;">${esc(lead.phone)}</a>`
+            : '<span class="muted">Needs phone</span>'
+        }
+      </td>
+      <td>
+        <select class="inline-stage-select" data-inline-stage="${escAttr(lead.id)}" aria-label="Stage for ${escAttr(lead.businessName)}">
+          ${PIPELINE_STAGES.map(
+            (st) =>
+              `<option value="${escAttr(st.key)}" ${lead.stage === st.key ? 'selected' : ''}>${esc(st.shortLabel)}</option>`,
+          ).join('')}
+        </select>
+      </td>
+      <td class="muted">${esc(nextDate)}</td>
+      <td class="muted" style="font-variant-numeric:tabular-nums;">${esc(lead.callCount ?? 0)}</td>
+      <td>
+        <div class="row-actions">
+          ${
+            norm.telHref
+              ? `<a class="btn btn-secondary btn-xs" href="${escAttr(safeUrl(norm.telHref))}" title="Call">${iconSvg('phone', 13)}</a>`
+              : ''
+          }
+          ${
+            norm.isMobile && waUrl
+              ? `<a class="btn btn-success btn-xs" href="${escAttr(safeUrl(waUrl))}" target="_blank" rel="noopener noreferrer" title="WhatsApp">${iconSvg('whatsapp', 13)}</a>`
+              : ''
+          }
+        </div>
+      </td>
+    </tr>
   `;
 }
 
@@ -393,4 +409,101 @@ function renderBoardView(leads: Lead[]): string {
       }).join('')}
     </div>
   `;
+}
+
+function bindPipelineEvents(
+  container: HTMLElement,
+  visibleIds: string[],
+  state: PipelineState,
+  handlers: PipelineHandlers,
+): void {
+  const searchInput = container.querySelector<HTMLInputElement>('#pipe-search-input');
+  searchInput?.addEventListener('input', () => handlers.onSearchChange(searchInput.value));
+
+  container.querySelector<HTMLSelectElement>('#pipe-phone-filter')?.addEventListener('change', (e) => {
+    handlers.onPhoneFilterChange((e.target as HTMLSelectElement).value as PhoneFilter);
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-pipe-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const grp = btn.dataset.pipeGroup as PipelineGroupBy | undefined;
+      if (grp) handlers.onGroupByChange(grp);
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-sort-col]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const col = btn.dataset.sortCol as PipelineSortField | undefined;
+      if (col) handlers.onSortColumn(col);
+    });
+  });
+
+  container.querySelectorAll<HTMLSelectElement>('[data-inline-stage]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const id = sel.dataset.inlineStage;
+      const next = sel.value as LeadStage;
+      if (id && next) void handlers.onStageDrop(id, next);
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-stage-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const value = btn.dataset.stageFilter as LeadStage | 'all' | undefined;
+      if (value) handlers.onStageFilterChange(value);
+    });
+  });
+
+  container.querySelector('#pipe-view-toggle')?.addEventListener('click', () => {
+    handlers.onViewModeChange(state.viewMode === 'table' ? 'board' : 'table');
+  });
+  container.querySelector('#pipe-csv-export')?.addEventListener('click', handlers.onExportCsv);
+  container.querySelector('#pipe-csv-import')?.addEventListener('click', handlers.onOpenCsvImport);
+  container.querySelector('#pipe-triage-btn')?.addEventListener('click', handlers.onOpenTriage);
+  container.querySelector('#pipe-add-lead')?.addEventListener('click', handlers.onOpenAddLead);
+
+  container.querySelector<HTMLInputElement>('#pipe-check-all')?.addEventListener('change', (e) => {
+    handlers.onToggleCheckAll(visibleIds, (e.target as HTMLInputElement).checked);
+  });
+
+  container.querySelectorAll<HTMLInputElement>('[data-check-lead]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const id = cb.dataset.checkLead;
+      if (id) handlers.onToggleCheck(id);
+    });
+  });
+
+  container.querySelector('#bulk-mark-dead')?.addEventListener('click', () => {
+    void handlers.onBulkMarkDead(Array.from(state.checkedIds));
+  });
+  container.querySelector('#bulk-delete')?.addEventListener('click', () => {
+    const ids = Array.from(state.checkedIds);
+    if (window.confirm(`Delete ${ids.length} selected lead(s) permanently?`)) {
+      void handlers.onBulkDelete(ids);
+    }
+  });
+  container.querySelector('#bulk-clear')?.addEventListener('click', handlers.onClearChecks);
+
+  container.querySelectorAll<HTMLElement>('[data-lead-id]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a, button, input, select, label')) return;
+      const id = el.dataset.leadId;
+      if (id) handlers.onSelectLead(id);
+    });
+  });
+
+  if (state.viewMode === 'board') {
+    container.querySelectorAll<HTMLElement>('[data-board-stage]').forEach((colEl) => {
+      Sortable.create(colEl, {
+        group: 'pipeline-stages',
+        animation: 150,
+        onEnd: (evt) => {
+          const leadId = (evt.item as HTMLElement).dataset.leadId;
+          const targetStage = (evt.to as HTMLElement).dataset.boardStage as LeadStage | undefined;
+          if (leadId && targetStage && evt.to !== evt.from) {
+            void handlers.onStageDrop(leadId, targetStage);
+          }
+        },
+      });
+    });
+  }
 }

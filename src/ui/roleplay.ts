@@ -2,6 +2,7 @@ import {
   HUMAN_COACHING_FOCUS,
   ROLEPLAY_RUBRIC,
   ROLEPLAY_SCENARIOS,
+  type RoleplayChannel,
 } from '../data/roleplay';
 import { esc, escAttr } from '../html-utils';
 import { iconSvg } from './icons';
@@ -53,11 +54,20 @@ export function computeRoleplayDebrief(
   };
 }
 
+let selectedChannel: RoleplayChannel | 'all' = 'all';
 let selectedScenarioId = ROLEPLAY_SCENARIOS[0]!.id;
 let selfScores: Record<string, number> = {};
 let buddyScores: Record<string, number> = {};
 let secondsLeft = 180;
 let timerHandle: ReturnType<typeof setInterval> | null = null;
+
+const CHANNELS: Array<{ key: RoleplayChannel | 'all'; label: string }> = [
+  { key: 'all', label: 'All Drills' },
+  { key: 'Face-to-Face', label: 'Face-to-Face / Cafe' },
+  { key: 'Walk-In', label: 'Shop Walk-In' },
+  { key: 'Phone Call', label: 'Phone Call' },
+  { key: 'Closing Table', label: 'Closing Table' },
+];
 
 function stopTimer(): void {
   if (timerHandle) {
@@ -73,31 +83,51 @@ function formatTimer(sec: number): string {
 }
 
 export function renderRoleplayDojo(body: HTMLElement): void {
+  const filteredScenarios =
+    selectedChannel === 'all'
+      ? ROLEPLAY_SCENARIOS
+      : ROLEPLAY_SCENARIOS.filter((s) => s.channel === selectedChannel);
   const scenario =
-    ROLEPLAY_SCENARIOS.find((s) => s.id === selectedScenarioId) ?? ROLEPLAY_SCENARIOS[0]!;
+    filteredScenarios.find((s) => s.id === selectedScenarioId) ??
+    filteredScenarios[0] ??
+    ROLEPLAY_SCENARIOS[0]!;
+  selectedScenarioId = scenario.id;
   const debrief = computeRoleplayDebrief(scenario.title, selfScores, buddyScores);
   const scoredCount = Object.keys(selfScores).length + Object.keys(buddyScores).length;
 
   body.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:16px;">
-      <section style="padding:12px 14px; border-radius:8px; background:var(--accent-soft); border:1px solid var(--border);">
-        <strong style="font-size:13px;">How to Run a 15-Minute Buddy Session</strong>
-        <div class="muted" style="font-size:12.5px; margin-top:4px;">
-          1. Pick a Malaysian scenario below (1 agent = Advisor, 1 agent = Prospect).
-          &nbsp;·&nbsp; 2. Hit <strong>Start 3:00 Timer</strong> and run it live without breaking character.
-          &nbsp;·&nbsp; 3. Score both <strong>Self</strong> and <strong>Buddy</strong> (1-5) on the 5 skills.
-          &nbsp;·&nbsp; 4. Click <strong>Swap Roles</strong> and re-drill the #1 lowest skill.
+      <section class="panel" style="padding:16px 20px; border-left:3px solid var(--accent);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+          <div>
+            <div class="focus-eyebrow" style="margin:0;">Standalone Practice Space · Step Away From The Dialer</div>
+            <h2 style="font-size:17px; margin:3px 0 4px;">15-Minute Buddy Roleplay Dojo</h2>
+            <div class="muted" style="font-size:13px;">
+              Practice face-to-face meetings, walk-ins, cold calls, and closing stalls with a partner. Score Self &amp; Buddy (1-5), then swap roles.
+            </div>
+          </div>
+          <div class="mode-switch">
+            ${CHANNELS.map(
+              (ch) => `
+              <button type="button" class="mode-switch-btn ${selectedChannel === ch.key ? 'active' : ''}" data-rp-ch="${escAttr(ch.key)}">
+                ${esc(ch.label)}
+              </button>
+            `,
+            ).join('')}
+          </div>
         </div>
       </section>
 
       <div class="pill-group">
-        ${ROLEPLAY_SCENARIOS.map(
-          (sc) => `
+        ${filteredScenarios
+          .map(
+            (sc) => `
           <button type="button" class="pill ${sc.id === scenario.id ? 'active' : ''}" data-rp-sc="${escAttr(sc.id)}">
             ${esc(sc.channel)} · ${esc(sc.title)}
           </button>
         `,
-        ).join('')}
+          )
+          .join('')}
       </div>
 
       <div class="battlecard-grid">
@@ -194,6 +224,18 @@ export function renderRoleplayDojo(body: HTMLElement): void {
       </details>
     </div>
   `;
+
+  body.querySelectorAll<HTMLButtonElement>('[data-rp-ch]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ch = btn.dataset.rpCh as RoleplayChannel | 'all' | undefined;
+      if (ch && ch !== selectedChannel) {
+        stopTimer();
+        selectedChannel = ch;
+        secondsLeft = 180;
+        renderRoleplayDojo(body);
+      }
+    });
+  });
 
   body.querySelectorAll<HTMLButtonElement>('[data-rp-sc]').forEach((btn) => {
     btn.addEventListener('click', () => {

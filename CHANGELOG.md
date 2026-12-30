@@ -1,5 +1,21 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v3.8.0 (2026-12-30) - "Spatial Architecture Redesign, Bento Dashboard & B2C Playbooks"
+
+### New & Improved
+- **Grouped Mental-Workspace Navigation:** Reorganized the sidebar into **Daily Work** (`Dashboard`, `Territory Map`, `Capture & Import`, `Pipeline`), **Practice & Growth** (`Playbooks`, `Roleplay Dojo`, `Momentum`), and **System** (`Settings`).
+- **12-Column Asymmetric Bento Dashboard:** Replaced uniform boxes with an actionable command grid featuring a live opening-script **Focus Now** hero, **Today's Pulse**, **Hot & Due Today**, **Pipeline Funnel**, and an embedded **Quick Capture** (Warm + Smart Paste) card.
+- **Full-Bleed Territory Map & Unified Capture Workbench:** Promoted the map to a dedicated full-height page with a compact category dropdown so the results list gets 2x vertical space, and combined Smart Paste, 3-Second Warm Market, and CSV/Manual Import into one balanced 2-column page (zero empty tabs).
+- **Upgraded Pipeline Table:** Added clickable column-header sorting with arrows, **inline stage dropdowns** per row, and a **Flat | By Area | By Stage** grouping switch while preserving the Kanban Board.
+- **B2B + B2C Playbooks & Standalone Roleplay Dojo:** Added 5 Malaysian **B2C** personal Takaful playbooks (Young Professional, New Parents / Family Hibah, Homebuyer MRTT vs MLTT, Corporate Medical Top-Up, Warm Friend / Referral) in BM/English/Manglish, moved **Buddy Roleplay Dojo** to its own standalone space with new **Face-to-Face / Cafe** drills, and rebuilt **Sales Frameworks** as high-contrast editorial reading cards.
+
+### Fixed
+- **High-Contrast Reading Palette:** Upgraded both Light and Dark mode text contrast and replaced muddy colored framework boxes with clean neutral cards and crisp `3px` left accent borders.
+
+*Under the Hood:* Refactored routing, pipeline sort/group utilities, and B2C playbook data with Wave 7 tests.
+
+---
+
 ## Patch v3.7.0 (2026-12-30) - "Momentum Evidence Page, Marker Clustering, Tactile Sound & 30s Tour"
 
 ### New & Improved
