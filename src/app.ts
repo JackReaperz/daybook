@@ -36,6 +36,11 @@ import {
 } from './services/theme';
 import { setGlobalLanguage } from './services/game-feel';
 import { deleteScheduleEvent, listScheduleEvents, saveScheduleEvent } from './services/schedule';
+import {
+  isZenBootEnabled,
+  isZenDismissedThisSession,
+  setZenDismissedThisSession,
+} from './services/zen';
 import type { AdvisorSettings, Lead, LeadStage, ScheduleEvent, ScriptTemplate } from './types';
 import {
   bindGlobalShortcuts,
@@ -50,21 +55,14 @@ import {
 import { renderDashboard, stopDashboardClock } from './ui/dashboard';
 import { renderLeadDrawer, type DrawerHandlers, type DrawerTab } from './ui/drawer';
 import { renderLeadDossierPage } from './ui/lead-dossier';
-import {
-  createInitialFindState,
-  destroyFindMap,
-  invalidateFindMapSize,
-  renderScoutWorkspace,
-  runOsmSearch,
-  type FindHandlers,
-  type FindState,
-} from './ui/find';
+import { createInitialFindState, destroyFindMap, invalidateFindMapSize, renderScoutWorkspace, runOsmSearch, type FindHandlers, type FindState } from './ui/find';
 import { openPatchNotesModal } from './ui/modals';
 import { destroyMomentumChart } from './ui/momentum';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { stopRoleplayTimer } from './ui/roleplay';
 import { destroyScheduleCalendar, renderSchedulePage } from './ui/schedule';
 import { renderSettings } from './ui/settings';
+import { renderZenLaunchpad, stopZenTimers } from './ui/zen-launchpad';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
 import { bindAppShellEvents } from './ui/shell-events';
 import { renderStudioHub, type StudioTab } from './ui/studio';
@@ -73,25 +71,13 @@ import { showToast } from './ui/toast';
 
 export class LeadMachineApp {
   private root: HTMLElement;
-  private leads: Lead[] = [];
-  private templates: ScriptTemplate[] = [];
-  private events: ScheduleEvent[] = [];
-  private settings!: AdvisorSettings;
-  private page: PageKey = 'today';
-  private studioTab: StudioTab = 'playbooks';
-  private selectedLeadId: string | null = null;
-  private drawerTab: DrawerTab = 'prep';
-  private drawerTone: ScriptTone | null = null;
+  private leads: Lead[] = []; private templates: ScriptTemplate[] = []; private events: ScheduleEvent[] = [];
+  private settings!: AdvisorSettings; private page: PageKey = 'today'; private studioTab: StudioTab = 'playbooks';
+  private selectedLeadId: string | null = null; private drawerTab: DrawerTab = 'prep'; private drawerTone: ScriptTone | null = null;
   private pipelineState: PipelineState = {
-    searchQuery: '',
-    stageFilter: 'all',
-    phoneFilter: 'all',
-    sortField: 'createdAt',
-    sortDir: 'desc',
-    groupBy: 'flat',
-    viewMode: 'table',
-    selectedLeadId: null,
-    checkedIds: new Set<string>(),
+    searchQuery: '', stageFilter: 'all', phoneFilter: 'all',
+    sortField: 'createdAt', sortDir: 'desc', groupBy: 'flat',
+    viewMode: 'table', selectedLeadId: null, checkedIds: new Set<string>(),
   };
   private playbookSection: PlaybookSection = 'battlecards';
   private playbookAudience: PlaybookAudience = 'b2b';
@@ -239,7 +225,7 @@ export class LeadMachineApp {
     const content = this.root.querySelector<HTMLElement>('#page-content');
     if (!content) return;
 
-    if (this.page !== 'today') stopDashboardClock();
+    if (this.page !== 'today') { stopDashboardClock(); stopZenTimers(); }
     if (this.page !== 'schedule') destroyScheduleCalendar();
     if (this.page !== 'scout') destroyFindMap();
     if (this.page !== 'studio') { destroyMomentumChart(); stopRoleplayTimer(); }
@@ -260,6 +246,20 @@ export class LeadMachineApp {
     }
 
     if (this.page === 'today') {
+      if (isZenBootEnabled() && !isZenDismissedThisSession()) {
+        stopDashboardClock();
+        content.innerHTML = `<div class="v4-canvas-inner"><div id="zen-slot"></div></div>`;
+        const zenSlot = content.querySelector<HTMLElement>('#zen-slot');
+        if (zenSlot) {
+          renderZenLaunchpad(zenSlot, this.leads, this.settings, {
+            onStartCallRun: () => { setZenDismissedThisSession(true); this.renderCurrentPage(); this.openSprint(); },
+            onEnterDashboard: () => { setZenDismissedThisSession(true); this.renderCurrentPage(); },
+            onOpenSchedule: () => { setZenDismissedThisSession(true); this.navigate('schedule'); },
+          });
+        }
+        return;
+      }
+      stopZenTimers();
       renderDashboard(content, this.leads, this.templates, this.settings, {
         focusIndex: this.focusIndex,
         sessionCombo: this.sessionCombo,

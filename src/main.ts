@@ -3,6 +3,7 @@ import './styles/v4-tokens.css';
 import './styles/v4-shell.css';
 import './styles/v4-views.css';
 import './styles/v5-diegetic.css';
+import './styles/v7-zen.css';
 import { LeadMachineApp } from './app';
 import { startAutoUpdateWatcher } from './services/updater';
 

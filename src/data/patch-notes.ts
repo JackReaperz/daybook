@@ -10,6 +10,18 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '7.0.0',
+    date: '2026-12-30',
+    title: 'Momentum Zen Launchpad (10s Focus Gate) & Chrome New-Tab Extension',
+    added: [
+      'Momentum-Style Zen Launchpad: Opens on a serene Malaysian backdrop (Mulu Pinnacles Mist, Kinabalu Dawn, Cameron Mossy Forest, Langkawi Midnight, or upload your own photo) with giant live clock, greeting, editable Daily Main Goal, built-in 25m Focus Pomodoro timer, quiet corner Tasks popover, and daily EN/BM/MY quotes.',
+      '10-Second Productive Friction Skip Button: "Start 25-Min Call Run" is ready immediately, while "Skip to Today Dashboard" unlocks after a calm 10-second countdown so stillness nudges you toward action instead of busywork. Re-enter Zen anytime via the Zen button on Today, or toggle startup boot in Settings.',
+      'Ready-to-Load Chrome / Edge New-Tab Extension: Added a zero-permission 2-file chrome-extension/ folder in the repo so pressing Ctrl+T can open Daybook live whenever you are ready to install it.',
+    ],
+    underTheHood:
+      'Added src/services/zen.ts, src/ui/zen-launchpad.ts, src/styles/v7-zen.css, chrome-extension/, and Wave 15 unit tests (70/70 passing).',
+  },
+  {
     version: '6.4.1',
     date: '2026-12-30',
     title: 'Harmonized Studio Themes, BM Command Palette, First-Win Momentum & Runner Removal',

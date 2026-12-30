@@ -1,5 +1,16 @@
 # Daybook - Patch Notes
 
+## Patch v7.0.0 (2026-12-30) - "Momentum Zen Launchpad (10s Focus Gate) & Chrome New-Tab Extension"
+
+### New & Improved
+- **Momentum-Style Zen Launchpad:** Calm full-bleed Malaysian nature backdrops (Mulu Pinnacles Mist, Kinabalu Dawn, Cameron Mossy Forest, Langkawi Midnight, or custom uploaded photo), giant centered clock, greeting, editable *"What is your main goal for today?"*, 25-min Focus Pomodoro timer, collapsible corner `Today's Tasks` popover, and daily EN/BM/MY quotes.
+- **10-Second Productive Friction Gate:** **`Start 25-Min Call Run`** launches immediately, while **`Skip to Today Dashboard`** unlocks after a 10-second countdown to reward calm action over busywork. Toggleable in Settings and re-enterable anytime via the **`Zen`** button on `Today`.
+- **Chrome / Edge New-Tab Extension (`chrome-extension/`):** Zero-permission 2-file extension ready to load unpacked whenever you want every `Ctrl+T` new tab to open Daybook live.
+
+*Under the Hood:* Added `src/services/zen.ts`, `src/ui/zen-launchpad.ts`, `src/styles/v7-zen.css`, `chrome-extension/`, and `src/__tests__/wave15-zen.test.ts`.
+
+---
+
 ## Patch v6.4.1 (2026-12-30) - "Harmonized Studio Themes, BM Command Palette, First-Win Momentum & Runner Removal"
 
 ### New & Improved

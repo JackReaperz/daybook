@@ -14,6 +14,7 @@ import {
   saveWorkdayConfig,
 } from '../services/game-feel';
 import { getUiCopy } from '../services/i18n';
+import { setZenDismissedThisSession } from '../services/zen';
 import type { NewLeadInput } from '../services/leads';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import {
@@ -223,6 +224,7 @@ export function renderDashboard(
           </div>
         </div>
         <div class="row-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="dash-open-zen" title="Return to Momentum Zen Launchpad">Zen</button>
           <button type="button" class="btn btn-secondary btn-sm" id="dash-open-route">${iconSvg('find', 14)} ${esc(ui.routeClipboard)}</button>
           <button type="button" class="btn btn-secondary btn-sm" id="dash-open-triage">${iconSvg('copy', 14)} ${esc(ui.missingPhones)}</button>
           <button type="button" class="btn btn-primary btn-sm" id="dash-start-sprint">${iconSvg('phone', 14)} ${esc(ui.tenCallSprint)}</button>
@@ -546,14 +548,8 @@ function bindDashboardEvents(
     const area = container.querySelector<HTMLInputElement>('#qc-area')?.value.trim() ?? '';
     const ref = container.querySelector<HTMLInputElement>('#qc-ref')?.value.trim() ?? '';
     await handlers.onQuickAddLead({
-      businessName: name,
-      picName: name,
-      phone,
-      area,
-      referredBy: ref,
-      category: 'other',
-      source: ref ? 'referral' : 'warm',
-      notes: ref ? `Context: ${ref}` : '',
+      businessName: name, picName: name, phone, area, referredBy: ref,
+      category: 'other', source: ref ? 'referral' : 'warm', notes: ref ? `Context: ${ref}` : '',
     });
   });
 
@@ -562,19 +558,10 @@ function bindDashboardEvents(
     const raw = container.querySelector<HTMLTextAreaElement>('#qc-paste-raw')?.value.trim() ?? '';
     if (!raw) return;
     const parsed = parseSmartPaste(raw);
-    if (!parsed.businessName) {
-      showToast('Could not detect a business name - try Full Capture');
-      return;
-    }
+    if (!parsed.businessName) { showToast('Could not detect a business name - try Full Capture'); return; }
     await handlers.onQuickAddLead({
-      businessName: parsed.businessName,
-      phone: parsed.phone,
-      email: parsed.email,
-      address: parsed.address,
-      area: parsed.area,
-      category: parsed.category,
-      website: parsed.website,
-      source: 'smart-paste',
+      businessName: parsed.businessName, phone: parsed.phone, email: parsed.email,
+      address: parsed.address, area: parsed.area, category: parsed.category, website: parsed.website, source: 'smart-paste',
     });
   });
 
@@ -585,6 +572,10 @@ function bindDashboardEvents(
   container.querySelector('#focus-skip-btn')?.addEventListener('click', handlers.onSkipFocus);
   container.querySelector('#dash-auto-find')?.addEventListener('click', handlers.onAutoFind);
   container.querySelector('#dash-start-sprint')?.addEventListener('click', handlers.onStartSprint);
+  container.querySelector('#dash-open-zen')?.addEventListener('click', () => {
+    setZenDismissedThisSession(false);
+    handlers.onNavigate('today');
+  });
   container.querySelector('#dash-open-route')?.addEventListener('click', handlers.onOpenRoute);
   container.querySelector('#dash-open-triage')?.addEventListener('click', handlers.onOpenTriage);
   container.querySelector('#dash-backup-now')?.addEventListener('click', () => void handlers.onExportBackup());

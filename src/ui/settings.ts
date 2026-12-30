@@ -24,6 +24,7 @@ import {
   type ThemePreset,
 } from '../services/theme';
 import { checkForAppUpdate, forceRefreshApp } from '../services/updater';
+import { isZenBootEnabled, setZenBootEnabled } from '../services/zen';
 import type { AdvisorSettings } from '../types';
 import { APP_CODENAME, APP_VERSION } from '../version';
 import { iconSvg } from './icons';
@@ -172,6 +173,9 @@ export function renderSettings(
                   ${iconSvg(soundOn ? 'soundOn' : 'soundOff', 13)} Outcome Audio: ${soundOn ? 'ON' : 'Muted'}
                 </button>
                 <button type="button" class="btn btn-secondary btn-xs" id="set-test-sound">Test Chime</button>
+                <button type="button" class="btn btn-secondary btn-xs" id="set-toggle-zen">
+                  Zen Launchpad on Boot: ${isZenBootEnabled() ? 'ON' : 'OFF'}
+                </button>
               </div>
 
               <div style="border-top:1px solid var(--border); padding-top:10px;">
@@ -357,6 +361,11 @@ function bindSettingsEvents(
     showToast(next ? 'Tactile audio ON' : 'Tactile audio muted');
   });
   container.querySelector('#set-test-sound')?.addEventListener('click', () => playClickTick());
+  container.querySelector('#set-toggle-zen')?.addEventListener('click', () => {
+    const next = setZenBootEnabled(!isZenBootEnabled());
+    renderSettings(container, settings, leadCount, handlers);
+    showToast(next ? 'Zen Launchpad enabled on startup' : 'Zen Launchpad disabled on startup');
+  });
 
   container.querySelectorAll<HTMLInputElement>('[data-set-chip]').forEach((cb) => {
     cb.addEventListener('change', () => {
