@@ -57,6 +57,7 @@ export interface CallLogEntry {
   at: string;
   outcome: CallOutcome;
   note?: string;
+  objectionTag?: string;
 }
 
 export interface Lead {
@@ -159,7 +160,7 @@ export interface PrepKit {
 
 export interface BackupUiPrefs {
   themePreset?: string;
-  containerStyle?: 'hairline' | 'bento';
+  containerStyle?: 'hairline' | 'bento' | 'glass';
   language?: 'en' | 'bm' | 'manglish';
   cockpitMode?: 'rookie' | 'pro';
   workday?: { startHour: number; startMin: number; endHour: number; endMin: number };

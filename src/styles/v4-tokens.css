@@ -356,19 +356,37 @@
   --brass-soft: rgba(194, 109, 31, 0.1);
 }
 
-/* Container Geometry Modes */
+/* Container Geometry Modes (3 Unmistakable Surface Styles) */
 [data-containers='hairline'] {
-  --radius: 4px;
-  --radius-sm: 4px;
-  --card-radius: 4px;
+  --radius: 3px;
+  --radius-sm: 3px;
+  --card-radius: 3px;
   --card-shadow: none;
+  --card-border-w: 1px;
+  --card-bg: var(--surface);
+  --card-backdrop: none;
 }
 
 [data-containers='bento'] {
+  --radius: 18px;
+  --radius-sm: 11px;
+  --card-radius: 20px;
+  --card-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.1), var(--inner-highlight);
+  --card-border-w: 1.5px;
+  --card-bg: var(--surface-elevated);
+  --card-backdrop: none;
+}
+
+[data-containers='glass'] {
   --radius: 16px;
   --radius-sm: 10px;
   --card-radius: 18px;
-  --card-shadow: var(--shadow-sm), var(--inner-highlight);
+  --card-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --card-border-w: 1px;
+  --card-bg: var(--glass-bg);
+  --card-backdrop: blur(18px) saturate(140%);
+  --bg-pattern: radial-gradient(circle at 12% 10%, var(--accent-soft) 0%, transparent 42%),
+    radial-gradient(circle at 88% 85%, var(--brass-soft) 0%, transparent 40%);
 }
 
 body {
@@ -392,10 +410,24 @@ h1, h2, h3, h4, .serif-title, .today-greeting, .dossier-lead-name, .framework-pa
 }
 
 .panel, .bento-card, .dossier-card, .rhythm-card, .dojo-hero, .framework-paper, .dossier-peek-item {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--card-bg, var(--surface));
+  border: var(--card-border-w, 1px) solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
+  backdrop-filter: var(--card-backdrop, none);
+  -webkit-backdrop-filter: var(--card-backdrop, none);
+}
+
+[data-containers='bento'] .panel,
+[data-containers='bento'] .bento-card,
+[data-containers='bento'] .dossier-card {
+  border-color: var(--border-strong);
+}
+
+[data-containers='glass'] .panel,
+[data-containers='glass'] .bento-card,
+[data-containers='glass'] .dossier-card {
+  border-color: var(--glass-border);
 }
 
 .btn {

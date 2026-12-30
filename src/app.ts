@@ -47,7 +47,8 @@ import {
   type OverlayContext,
 } from './ui/app-overlays';
 import { renderDashboard, stopDashboardClock } from './ui/dashboard';
-import { renderLeadDrawer, type DrawerTab } from './ui/drawer';
+import { renderLeadDrawer, type DrawerHandlers, type DrawerTab } from './ui/drawer';
+import { renderLeadDossierPage } from './ui/lead-dossier';
 import {
   createInitialFindState,
   destroyFindMap,
@@ -274,6 +275,28 @@ export class LeadMachineApp {
     }
 
     if (this.page === 'pipeline') {
+      const idx = this.leads.findIndex((l) => l.id === this.selectedLeadId);
+      const activeLead = idx >= 0 ? (this.leads[idx] ?? null) : null;
+      if (activeLead) {
+        renderLeadDossierPage(content, activeLead, this.leads, this.templates, this.settings, {
+          drawerHandlers: this.buildDrawerHandlers(idx, false),
+          onBackToPipeline: () => {
+            this.selectedLeadId = null;
+            this.renderCurrentPage();
+            this.renderDrawer();
+          },
+          onLogDetailedCall: async (id, outcome, note, objectionTag) => {
+            await logCallOutcome(id, outcome, { note, objectionTag, database: db });
+            this.sessionCombo += 1;
+            await this.refreshData();
+            if (outcome === 'booked') celebrateMilestone();
+            else playComboTick(this.sessionCombo);
+            this.rerenderAll();
+          },
+        });
+        return;
+      }
+
       content.innerHTML = `<div class="v4-canvas-inner"><div id="pipe-slot"></div></div>`;
       const pipeSlot = content.querySelector<HTMLElement>('#pipe-slot');
       if (!pipeSlot) return;
@@ -301,17 +324,13 @@ export class LeadMachineApp {
         onViewModeChange: (mode) => { this.pipelineState.viewMode = mode; this.renderCurrentPage(); },
         onStageDrop: async (leadId, newStage) => {
           await updateLeadStage(leadId, newStage, db);
-          if (newStage === 'appt' || newStage === 'client') celebrateMilestone();
-          else playClickTick();
-          await this.refreshData();
-          this.renderCurrentPage();
-          this.renderDrawer();
+          if (newStage === 'appt' || newStage === 'client') celebrateMilestone(); else playClickTick();
+          await this.reloadAndRender();
           showToast('Stage updated');
         },
         onToggleCheck: (leadId) => {
           const set = this.pipelineState.checkedIds;
-          if (set.has(leadId)) set.delete(leadId);
-          else set.add(leadId);
+          if (set.has(leadId)) set.delete(leadId); else set.add(leadId);
           this.renderCurrentPage();
         },
         onToggleCheckAll: (ids, checked) => {
@@ -343,28 +362,16 @@ export class LeadMachineApp {
 
     if (this.page === 'studio') {
       renderStudioHub(content, {
-        activeTab: this.studioTab,
-        leads: this.leads,
-        templates: this.templates,
-        settings: this.settings,
+        activeTab: this.studioTab, leads: this.leads, templates: this.templates, settings: this.settings,
         onTabChange: (tab) => { this.studioTab = tab; this.renderCurrentPage(); },
         onStartSprint: () => this.openSprint(),
         templatesState: {
-          section: this.playbookSection,
-          audience: this.playbookAudience,
-          selectedKey: this.templateKey,
-          selectedB2cKey: this.b2cKey,
-          tone: this.playbookTone,
-          editMode: this.playbookEditMode,
-          activeTab: this.templateTab,
-          previewLeadId: this.previewLeadId ?? this.selectedLeadId,
+          section: this.playbookSection, audience: this.playbookAudience, selectedKey: this.templateKey,
+          selectedB2cKey: this.b2cKey, tone: this.playbookTone, editMode: this.playbookEditMode,
+          activeTab: this.templateTab, previewLeadId: this.previewLeadId ?? this.selectedLeadId,
         },
         templatesHandlers: {
-          onSectionChange: (sec) => {
-            this.playbookSection = sec;
-            this.studioTab = sec === 'frameworks' ? 'frameworks' : 'playbooks';
-            this.renderCurrentPage();
-          },
+          onSectionChange: (sec) => { this.playbookSection = sec; this.studioTab = sec === 'frameworks' ? 'frameworks' : 'playbooks'; this.renderCurrentPage(); },
           onAudienceChange: (aud) => { this.playbookAudience = aud; this.playbookEditMode = false; this.renderCurrentPage(); },
           onSelectTemplate: (key) => { this.templateKey = key; this.playbookTone = null; this.renderCurrentPage(); },
           onSelectB2cKey: (key) => { this.b2cKey = key; this.renderCurrentPage(); },
@@ -372,26 +379,9 @@ export class LeadMachineApp {
           onToggleEditMode: () => { this.playbookEditMode = !this.playbookEditMode; this.renderCurrentPage(); },
           onSelectTab: (tab) => { this.templateTab = tab; this.renderCurrentPage(); },
           onSelectPreviewLead: (leadId) => { this.previewLeadId = leadId; this.renderCurrentPage(); },
-          onSaveTemplate: async (tmpl) => {
-            await db.templates.put(tmpl);
-            await this.refreshData();
-            this.renderDrawer();
-            showToast('Template saved');
-          },
-          onAddTemplate: async (tmpl) => {
-            await db.templates.put(tmpl);
-            this.templateKey = tmpl.key;
-            await this.refreshData();
-            this.renderCurrentPage();
-            showToast(`Playbook "${tmpl.name}" created`);
-          },
-          onResetDefaults: async () => {
-            await db.templates.bulkPut(DEFAULT_TEMPLATES.map((t) => ({ ...t })));
-            await this.refreshData();
-            this.renderCurrentPage();
-            this.renderDrawer();
-            showToast('Default playbooks restored');
-          },
+          onSaveTemplate: async (tmpl) => { await db.templates.put(tmpl); await this.refreshData(); this.renderDrawer(); showToast('Template saved'); },
+          onAddTemplate: async (tmpl) => { await db.templates.put(tmpl); this.templateKey = tmpl.key; await this.refreshData(); this.renderCurrentPage(); showToast(`Playbook "${tmpl.name}" created`); },
+          onResetDefaults: async () => { await db.templates.bulkPut(DEFAULT_TEMPLATES.map((t) => ({ ...t }))); await this.reloadAndRender(); showToast('Default playbooks restored'); },
         },
       });
       return;
@@ -432,20 +422,18 @@ export class LeadMachineApp {
     });
   }
 
-  private renderDrawer(): void {
-    const drawerEl = this.root.querySelector<HTMLElement>('#lead-drawer');
-    if (!drawerEl) return;
-    const idx = this.leads.findIndex((l) => l.id === this.selectedLeadId);
-    const lead = idx >= 0 ? (this.leads[idx] ?? null) : null;
-    const isOverlayMode = this.page === 'scout' || window.innerWidth <= 1280;
-
-    renderLeadDrawer(drawerEl, lead, this.templates, this.settings, {
+  private buildDrawerHandlers(idx: number, isOverlayMode: boolean): DrawerHandlers {
+    return {
       activeTab: this.drawerTab,
       scriptTone: this.drawerTone,
       hasPrev: idx > 0,
       hasNext: idx >= 0 && idx < this.leads.length - 1,
       isOverlayMode,
-      onTabChange: (tab) => { this.drawerTab = tab; this.renderDrawer(); },
+      onTabChange: (tab) => {
+        this.drawerTab = tab;
+        if (this.page === 'pipeline') this.renderCurrentPage();
+        else this.renderDrawer();
+      },
       onToneChange: (tone) => { setGlobalLanguage(tone); this.drawerTone = tone; this.rerenderAll(); },
       onPrevLead: () => { if (idx > 0) this.selectLead(this.leads[idx - 1]!.id); },
       onNextLead: () => { if (idx >= 0 && idx < this.leads.length - 1) this.selectLead(this.leads[idx + 1]!.id); },
@@ -483,7 +471,8 @@ export class LeadMachineApp {
       onTogglePrepQuestion: async (id, rank) => {
         await togglePrepQuestion(id, rank, db);
         await this.refreshData();
-        this.renderDrawer();
+        if (this.page === 'pipeline') this.renderCurrentPage();
+        else this.renderDrawer();
       },
       onToggleDnc: async (id, doNotCall) => {
         await toggleDoNotCall(id, doNotCall, db);
@@ -533,7 +522,16 @@ export class LeadMachineApp {
           },
         } : undefined);
       },
-    });
+    };
+  }
+
+  private renderDrawer(): void {
+    const drawerEl = this.root.querySelector<HTMLElement>('#lead-drawer');
+    if (!drawerEl) return;
+    const idx = this.leads.findIndex((l) => l.id === this.selectedLeadId);
+    const lead = this.page === 'pipeline' ? null : (idx >= 0 ? (this.leads[idx] ?? null) : null);
+    const isOverlayMode = this.page === 'scout' || window.innerWidth <= 1280;
+    renderLeadDrawer(drawerEl, lead, this.templates, this.settings, this.buildDrawerHandlers(idx, isOverlayMode));
     invalidateFindMapSize();
   }
 

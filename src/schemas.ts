@@ -99,6 +99,7 @@ export const CallLogEntrySchema = v.object({
   at: v.pipe(v.string(), v.minLength(1)),
   outcome: CallOutcomeSchema,
   note: v.optional(v.string()),
+  objectionTag: v.optional(v.string()),
 });
 
 export const LeadSchema = v.object({
@@ -153,7 +154,7 @@ export const ScriptTemplateSchema = v.object({
 
 export const BackupUiPrefsSchema = v.object({
   themePreset: v.optional(v.string()),
-  containerStyle: v.optional(v.picklist(['hairline', 'bento'])),
+  containerStyle: v.optional(v.picklist(['hairline', 'bento', 'glass'])),
   language: v.optional(v.picklist(['en', 'bm', 'manglish'])),
   cockpitMode: v.optional(v.picklist(['rookie', 'pro'])),
   workday: v.optional(

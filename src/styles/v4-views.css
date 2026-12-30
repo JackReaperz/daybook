@@ -528,3 +528,78 @@
     min-height: 64px;
   }
 }
+
+/* v6.1 Scout Drag Bar & Full-Page Pipeline Lead Dossier */
+.scout-drag-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: grab;
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+}
+
+.scout-drag-bar.dragging {
+  cursor: grabbing;
+  background: var(--accent-soft);
+}
+
+.scout-drag-grip {
+  width: 24px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
+.dossier-page-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lead-dossier-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dossier-embedded-host {
+  overflow: hidden;
+}
+
+.dossier-embedded-host .drawer-head {
+  display: none;
+}
+
+.dossier-embedded-host .drawer-body {
+  max-height: none;
+  overflow: visible;
+}
+
+.dossier-intel-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dossier-log-item {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 1080px) {
+  .lead-dossier-grid {
+    grid-template-columns: 1fr;
+  }
+}

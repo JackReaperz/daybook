@@ -52,6 +52,7 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
         <span class="section-label" style="margin:0;">1-Tap Malaysian Takaful Fact-Find</span>
         <div class="row-actions">
+          <span class="badge" style="color:var(--success); font-size:10.5px;">Auto-saved to Pipeline ✓</span>
           <button type="button" class="btn btn-secondary btn-xs" data-copy-script="${escAttr(fnaSummary)}">
             ${iconSvg('copy', 12)} Copy Summary
           </button>
@@ -96,8 +97,12 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
         <label class="field-label" for="fna-gap-note">1-Line Agreed Gap / Client's Own Words</label>
         <div style="display:flex; gap:6px;">
           <input class="input" id="fna-gap-note" value="${escAttr(fna.gapNote)}" placeholder="e.g. Wants RM3k/mo income cover if warded..." />
-          <button type="button" class="btn btn-primary btn-sm" id="fna-save-note">Save</button>
+          <button type="button" class="btn btn-primary btn-sm" id="fna-save-note">Save &amp; Sync</button>
         </div>
+      </div>
+      <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border);">
+        <span class="muted" style="font-size:11.5px;">Every chip tap saves immediately and appears on your Pipeline row.</span>
+        <button type="button" class="btn btn-primary btn-xs" id="fna-save-all">Save Fact-Find to Pipeline ✓</button>
       </div>
     </div>
 

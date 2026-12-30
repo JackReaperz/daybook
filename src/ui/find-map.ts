@@ -56,6 +56,7 @@ export async function runOsmSearch(
     return;
   }
   state.isSearching = true;
+  catPickerOpen = false;
   state.statusMessage = 'Searching local map directory...';
   onRefresh();
 
@@ -93,12 +94,28 @@ export async function runOsmSearch(
 
 let catPickerOpen = false;
 const RAIL_WIDTH_KEY = 'lm_scout_rail_w';
+const RAIL_POS_KEY = 'lm_scout_rail_pos';
 const DEFAULT_RAIL_WIDTH = 360;
 
 function getSavedRailWidth(): number {
   if (typeof localStorage === 'undefined') return DEFAULT_RAIL_WIDTH;
   const n = Number(localStorage.getItem(RAIL_WIDTH_KEY));
   return Number.isFinite(n) && n >= 280 && n <= 620 ? n : DEFAULT_RAIL_WIDTH;
+}
+
+function getSavedRailPos(): { left: number; top: number } | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(RAIL_POS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { left?: number; top?: number };
+    if (typeof p.left === 'number' && typeof p.top === 'number') {
+      return { left: Math.max(8, p.left), top: Math.max(8, p.top) };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export function renderOsmTab(
@@ -112,10 +129,16 @@ export function renderOsmTab(
   if (needsMount) {
     destroyFindMap();
     const initialW = getSavedRailWidth();
+    const pos = getSavedRailPos();
+    const posStyle = pos ? `left:${pos.left}px; top:${pos.top}px;` : '';
     body.innerHTML = `
       <div class="scout-map-stage">
         <div class="map-box" id="osm-leaflet-map"></div>
-        <div class="scout-floating-rail" id="scout-floating-rail" style="width:${initialW}px;">
+        <div class="scout-floating-rail" id="scout-floating-rail" style="width:${initialW}px; ${posStyle}">
+          <div class="scout-drag-bar" id="scout-drag-bar" title="Drag to move panel">
+            <span class="scout-drag-grip"></span>
+            <span style="font-size:10.5px; color:var(--text-muted); font-weight:600; letter-spacing:0.04em; text-transform:uppercase;">Scout Panel · Drag to Move</span>
+          </div>
           <div class="scout-rail-head" id="osm-controls-slot"></div>
           <div class="scout-rail-list" id="osm-results-slot"></div>
           <div class="scout-resize-handle" id="scout-resize-handle" title="Drag to resize panel"></div>
@@ -125,10 +148,49 @@ export function renderOsmTab(
     `;
     mountedContainer = body;
     bindRailResize(body);
+    bindRailMove(body);
   }
 
   updateControlsAndResults(body, existingLeads, state, handlers);
   void syncLeafletLayers(body, state, handlers, needsMount);
+}
+
+function bindRailMove(body: HTMLElement): void {
+  const stage = body.querySelector<HTMLElement>('.scout-map-stage');
+  const rail = body.querySelector<HTMLElement>('#scout-floating-rail');
+  const bar = body.querySelector<HTMLElement>('#scout-drag-bar');
+  if (!stage || !rail || !bar) return;
+
+  bar.addEventListener('pointerdown', (startEvt) => {
+    startEvt.preventDefault();
+    const stageRect = stage.getBoundingClientRect();
+    const railRect = rail.getBoundingClientRect();
+    const offsetX = startEvt.clientX - railRect.left;
+    const offsetY = startEvt.clientY - railRect.top;
+    bar.classList.add('dragging');
+
+    const onMove = (moveEvt: PointerEvent) => {
+      const maxLeft = Math.max(12, stageRect.width - railRect.width - 12);
+      const maxTop = Math.max(12, stageRect.height - 160);
+      const nextLeft = Math.min(maxLeft, Math.max(8, Math.round(moveEvt.clientX - stageRect.left - offsetX)));
+      const nextTop = Math.min(maxTop, Math.max(8, Math.round(moveEvt.clientY - stageRect.top - offsetY)));
+      rail.style.left = `${nextLeft}px`;
+      rail.style.top = `${nextTop}px`;
+    };
+    const onUp = () => {
+      bar.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(
+          RAIL_POS_KEY,
+          JSON.stringify({ left: parseInt(rail.style.left, 10) || 16, top: parseInt(rail.style.top, 10) || 16 }),
+        );
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
 }
 
 function bindRailResize(body: HTMLElement): void {
@@ -169,6 +231,9 @@ function updateControlsAndResults(
   const resultsSlot = body.querySelector<HTMLElement>('#osm-results-slot');
   const captionSlot = body.querySelector<HTMLElement>('#osm-map-caption');
   if (!controlsSlot || !resultsSlot) return;
+
+  const prevCatScroll = controlsSlot.querySelector<HTMLElement>('.cat-dropdown-menu')?.scrollTop ?? 0;
+  const prevResultsScroll = resultsSlot.scrollTop;
 
   const osmCategories = BUSINESS_CATEGORIES.filter((c) => c.osmTags.length > 0);
   const visibleResults = state.hasPhoneOnly
@@ -327,6 +392,10 @@ function updateControlsAndResults(
           })
           .join('');
 
+  const nextCatMenu = controlsSlot.querySelector<HTMLElement>('.cat-dropdown-menu');
+  if (nextCatMenu && prevCatScroll > 0) nextCatMenu.scrollTop = prevCatScroll;
+  if (prevResultsScroll > 0) resultsSlot.scrollTop = prevResultsScroll;
+
   const rerenderSoft = () => {
     updateControlsAndResults(body, existingLeads, state, handlers);
     void syncLeafletLayers(body, state, handlers, false);
@@ -370,10 +439,17 @@ function updateControlsAndResults(
 
   controlsSlot.querySelector('#osm-reset-rail')?.addEventListener('click', () => {
     const rail = body.querySelector<HTMLElement>('#scout-floating-rail');
-    if (rail) rail.style.width = `${DEFAULT_RAIL_WIDTH}px`;
-    if (typeof localStorage !== 'undefined') localStorage.setItem(RAIL_WIDTH_KEY, String(DEFAULT_RAIL_WIDTH));
+    if (rail) {
+      rail.style.width = `${DEFAULT_RAIL_WIDTH}px`;
+      rail.style.left = '';
+      rail.style.top = '';
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(RAIL_WIDTH_KEY, String(DEFAULT_RAIL_WIDTH));
+      localStorage.removeItem(RAIL_POS_KEY);
+    }
     invalidateFindMapSize();
-    showToast('Panel width reset');
+    showToast('Panel size & position reset');
   });
 
   controlsSlot.querySelector('#osm-toggle-cats')?.addEventListener('click', () => {

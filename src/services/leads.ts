@@ -204,7 +204,12 @@ export async function bulkUpdateLeadStage(
 export async function logCallOutcome(
   id: string,
   outcome: CallOutcome,
-  options: { followUpDays?: number | null; note?: string; database?: LeadMachineDB } = {},
+  options: {
+    followUpDays?: number | null;
+    note?: string;
+    objectionTag?: string;
+    database?: LeadMachineDB;
+  } = {},
 ): Promise<Lead | null> {
   const database = options.database ?? db;
   const existing = await database.leads.get(id);
@@ -216,10 +221,17 @@ export async function logCallOutcome(
   const nextFollowUpAt =
     days !== null ? new Date(now.getTime() + days * 86_400_000).toISOString() : null;
 
+  const entryNote = options.note?.trim() ?? '';
+  const entryObj = options.objectionTag?.trim() ?? '';
   const nextLog = [
-    { at: now.toISOString(), outcome, ...(options.note ? { note: options.note } : {}) },
+    {
+      at: now.toISOString(),
+      outcome,
+      ...(entryNote ? { note: entryNote } : {}),
+      ...(entryObj ? { objectionTag: entryObj } : {}),
+    },
     ...(existing.callLog ?? []),
-  ].slice(0, 30);
+  ].slice(0, 40);
 
   return updateLead(
     id,

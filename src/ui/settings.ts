@@ -113,7 +113,8 @@ export function renderSettings(
               <h2 class="panel-title">Appearance Studio (12 Palettes)</h2>
               <div class="mode-switch">
                 <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-set-cont="hairline">Hairline</button>
-                <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-set-cont="bento">Soft Bento</button>
+                <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-set-cont="bento">Tactile</button>
+                <button type="button" class="mode-switch-btn ${activeContainer === 'glass' ? 'active' : ''}" data-set-cont="glass">Glass</button>
               </div>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:12px;">

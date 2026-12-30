@@ -1,14 +1,17 @@
 import { CATEGORY_MAP, PIPELINE_STAGES, STAGE_MAP } from '../data';
 import { esc, escAttr, safeUrl } from '../html-utils';
+import { getLeadFnaSummaryBadges } from '../services/analytics';
 import { searchLeads } from '../services/leads';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import type { Lead, LeadStage } from '../types';
 import { iconSvg } from './icons';
+import { renderPipelineInsights } from './lead-dossier';
 
 export type PhoneFilter = 'all' | 'has_phone' | 'no_phone' | 'landline' | 'has_email';
 export type PipelineSortField = 'createdAt' | 'businessName' | 'category' | 'stage' | 'follow_up' | 'calls';
 export type SortDirection = 'asc' | 'desc';
 export type PipelineGroupBy = 'flat' | 'area' | 'stage';
+export type PipelineViewMode = 'table' | 'board' | 'insights';
 
 export interface PipelineState {
   searchQuery: string;
@@ -17,7 +20,7 @@ export interface PipelineState {
   sortField: PipelineSortField;
   sortDir: SortDirection;
   groupBy: PipelineGroupBy;
-  viewMode: 'table' | 'board';
+  viewMode: PipelineViewMode;
   selectedLeadId: string | null;
   checkedIds: Set<string>;
 }
@@ -29,7 +32,7 @@ export interface PipelineHandlers {
   onPhoneFilterChange: (filter: PhoneFilter) => void;
   onSortColumn: (field: PipelineSortField) => void;
   onGroupByChange: (groupBy: PipelineGroupBy) => void;
-  onViewModeChange: (mode: 'table' | 'board') => void;
+  onViewModeChange: (mode: PipelineViewMode) => void;
   onStageDrop: (leadId: string, newStage: LeadStage) => Promise<void>;
   onToggleCheck: (leadId: string) => void;
   onToggleCheckAll: (ids: string[], checked: boolean) => void;
@@ -209,10 +212,12 @@ export function renderPipeline(
           }).join('')}
         </div>
 
-        <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm hide-mobile" id="pipe-view-toggle" title="Toggle table or drag-and-drop board">
-            ${state.viewMode === 'table' ? `${iconSvg('kanban', 14)} Board` : `${iconSvg('list', 14)} Table`}
-          </button>
+        <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <div class="mode-switch">
+            <button type="button" class="mode-switch-btn ${state.viewMode === 'table' ? 'active' : ''}" data-pipe-view="table">Table</button>
+            <button type="button" class="mode-switch-btn hide-mobile ${state.viewMode === 'board' ? 'active' : ''}" data-pipe-view="board">Board</button>
+            <button type="button" class="mode-switch-btn ${state.viewMode === 'insights' ? 'active' : ''}" data-pipe-view="insights">Insights</button>
+          </div>
           <button class="btn btn-secondary btn-sm" id="pipe-triage-btn" title="Quickly grab missing phone numbers from Google Maps">
             ${iconSvg('copy', 14)} Missing Phones
           </button>
@@ -242,12 +247,19 @@ export function renderPipeline(
       }
 
       ${
-        state.viewMode === 'board'
-          ? renderBoardView(filtered)
-          : `${renderDesktopTable(filtered, state, allVisibleChecked)}${renderMobileCards(filtered)}`
+        state.viewMode === 'insights'
+          ? `<div id="pipe-insights-slot"></div>`
+          : state.viewMode === 'board'
+            ? renderBoardView(filtered)
+            : `${renderDesktopTable(filtered, state, allVisibleChecked)}${renderMobileCards(filtered)}`
       }
     </div>
   `;
+
+  if (state.viewMode === 'insights') {
+    const slot = container.querySelector<HTMLElement>('#pipe-insights-slot');
+    if (slot) renderPipelineInsights(slot, leads, handlers.onSelectLead);
+  }
 
   bindPipelineEvents(container, visibleIds, state, handlers);
 }
@@ -333,6 +345,7 @@ function renderLeadRow(
       ? `Last: ${new Date(lead.lastContact).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}`
       : '-';
   const isChecked = checkedIds.has(lead.id);
+  const fnaBadges = getLeadFnaSummaryBadges(lead);
 
   return `
     <tr data-lead-id="${escAttr(lead.id)}" class="${lead.id === selectedLeadId ? 'selected' : ''}">
@@ -340,6 +353,13 @@ function renderLeadRow(
       <td>
         <div style="font-weight:600;">${esc(lead.businessName)}</div>
         <div class="muted">${esc([lead.picName, lead.area].filter(Boolean).join(' · ') || 'Malaysia')}</div>
+        ${
+          fnaBadges.length > 0
+            ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">${fnaBadges
+                .map((b) => `<span class="badge" style="font-size:10px; padding:1px 6px; color:var(--accent);">${esc(b)}</span>`)
+                .join('')}</div>`
+            : ''
+        }
       </td>
       <td><span class="badge">${esc(cat.name)}</span></td>
       <td>
@@ -518,8 +538,11 @@ function bindPipelineEvents(
     });
   });
 
-  container.querySelector('#pipe-view-toggle')?.addEventListener('click', () => {
-    handlers.onViewModeChange(state.viewMode === 'table' ? 'board' : 'table');
+  container.querySelectorAll<HTMLButtonElement>('[data-pipe-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.pipeView as PipelineViewMode | undefined;
+      if (mode) handlers.onViewModeChange(mode);
+    });
   });
   container.querySelector('#pipe-csv-export')?.addEventListener('click', handlers.onExportCsv);
   container.querySelector('#pipe-csv-import')?.addEventListener('click', handlers.onOpenCsvImport);

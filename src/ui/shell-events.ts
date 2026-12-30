@@ -89,11 +89,12 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
       if (!style) return;
       setContainerStyle(style);
       themePopover.querySelectorAll('[data-container-style]').forEach((b) => b.classList.toggle('active', b === btn));
-      showToast(style === 'hairline' ? 'Container: Architectural Hairline' : 'Container: Soft Bento');
+      const label = style === 'hairline' ? 'Crisp Hairline' : style === 'glass' ? 'Frosted Glass' : 'Tactile Card';
+      showToast(`Surface: ${label}`);
     });
   });
 
-  themePopover?.querySelectorAll<HTMLButtonElement>('[data-global-lang]').forEach((btn) => {
+  h.root.querySelectorAll<HTMLButtonElement>('[data-global-lang]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const lang = btn.dataset.globalLang as ScriptTone | undefined;
       if (!lang) return;
@@ -103,13 +104,13 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
     });
   });
 
-  themePopover?.querySelectorAll<HTMLButtonElement>('[data-cockpit-mode]').forEach((btn) => {
+  h.root.querySelectorAll<HTMLButtonElement>('[data-cockpit-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.cockpitMode as CockpitMode | undefined;
       if (!mode) return;
       setCockpitMode(mode);
       h.onChipsChanged();
-      showToast(mode === 'rookie' ? 'Switched to Rookie Simple Mode' : 'Switched to Pro Cockpit');
+      showToast(mode === 'rookie' ? 'Rookie Simple Mode (Focus View)' : 'Pro Cockpit Mode');
     });
   });
 

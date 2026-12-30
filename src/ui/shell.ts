@@ -57,6 +57,18 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
         </nav>
 
         <div class="v4-dock-right">
+          <div class="v4-quick-toggles hide-mobile" aria-label="Quick mode and language toggles">
+            <div class="mode-switch mode-switch-compact" title="Switch Rookie Simple vs Pro Cockpit">
+              <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie">Rookie</button>
+              <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro">Pro</button>
+            </div>
+            <div class="mode-switch mode-switch-compact" title="Script Language (EN / BM / Manglish)">
+              <button type="button" class="mode-switch-btn ${lang === 'en' ? 'active' : ''}" data-global-lang="en">EN</button>
+              <button type="button" class="mode-switch-btn ${lang === 'bm' ? 'active' : ''}" data-global-lang="bm">BM</button>
+              <button type="button" class="mode-switch-btn ${lang === 'manglish' ? 'active' : ''}" data-global-lang="manglish">MY</button>
+            </div>
+          </div>
+
           <div class="v4-util-capsule">
             <button type="button" class="v4-cmd-pill" id="top-cmd-k" title="Search leads or run command (Ctrl+K)">
               ${iconSvg('search', 14)}
@@ -101,11 +113,12 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:8px;">
                   <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
-                    Container Style
+                    Surface Style
                   </div>
                   <div class="mode-switch" style="width:100%;">
                     <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-container-style="hairline" style="flex:1;">Hairline</button>
-                    <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-container-style="bento" style="flex:1;">Soft Bento</button>
+                    <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-container-style="bento" style="flex:1;">Tactile</button>
+                    <button type="button" class="mode-switch-btn ${activeContainer === 'glass' ? 'active' : ''}" data-container-style="glass" style="flex:1;">Glass</button>
                   </div>
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:8px;">

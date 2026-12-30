@@ -6,6 +6,7 @@ import {
   computeWorkdaySnapshot,
   getCoachWhisper,
   getCockpitChips,
+  getCockpitMode,
   getGlobalLanguage,
   getLeadIntelGaps,
   getLeadRigState,
@@ -22,6 +23,7 @@ import {
 import { parseSmartPaste } from '../services/smart-paste';
 import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from '../types';
 import { renderEmbeddedCalendarWidget } from './calendar';
+import { renderRookieDashboard } from './dashboard-rookie';
 import { iconSvg } from './icons';
 import type { PageKey } from './shell';
 import { showToast } from './toast';
@@ -138,6 +140,7 @@ export function renderDashboard(
   const metrics = computeActivityMetrics(leads);
   const armor = computeRejectionArmor(leads);
   const chips = getCockpitChips();
+  const isRookie = getCockpitMode() === 'rookie';
   const wdCfg = getWorkdayConfig();
   const wdSnap = computeWorkdaySnapshot(wdCfg);
 
@@ -158,6 +161,17 @@ export function renderDashboard(
     (!settings.lastBackupAt || Date.now() - Date.parse(settings.lastBackupAt) > SEVEN_DAYS_MS);
   const dailyPct = Math.min(100, Math.round((metrics.callsToday / Math.max(1, settings.dailyCallGoal)) * 100));
   const last7 = buildDailyActivitySeries(leads, 7, settings.dailyCallGoal);
+
+  if (isRookie) {
+    renderRookieDashboard({
+      container, greeting: getGreeting(settings.advisorName), advisorMissing,
+      dossierHtml: renderDossierCard(currentFocus, focusQueue.length, activeIdx, templates, settings, true),
+      callsToday: metrics.callsToday, totalAppts: metrics.totalAppts, leadCount: leads.length,
+      dailyPct, settings, onNavigate: handlers.onNavigate, onSkipFocus: handlers.onSkipFocus,
+      onAutoFind: handlers.onAutoFind, onSelectLead: handlers.onSelectLead,
+    });
+    return;
+  }
 
   container.innerHTML = `
     <div class="v4-canvas-inner">

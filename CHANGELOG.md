@@ -1,5 +1,21 @@
 # Daybook - Patch Notes
 
+## Patch v6.1.0 (2026-12-30) - "Full-Page Lead Dossier, Call & Objection Insights, True Rookie Mode & Scout Fixes"
+
+### New & Improved
+- **Visible Top-Dock Controls & 3 Surface Styles:** Moved `Rookie | Pro` and `EN | BM | MY` toggles directly onto the Top Dock bar; upgraded Container Style to **Crisp Hairline**, **Tactile Card**, and **Frosted Glass**.
+- **True `Rookie Simple` Mode:** Strips `Today` down to 2 centered focus panels (`Your Next Lead` + `Today's Simple Target`) so rookies have one clear action at a time.
+- **Full-Page Pipeline Lead Dossier + Auto Side Drawer:** Clicking a lead inside Pipeline opens a 2-column Full-Page Dossier with Call Note & Objection Logger, Saved Fact-Find Snapshot, Call Timeline, and Category Benchmark. Moving to another tab docks that lead into the Side Drawer automatically.
+- **Auto-Compiled Pipeline `Insights` Tab:** Automatically tracks Called vs. Uncalled by category, ranks Top Recurring Objections, and compiles prospect quotes/notes.
+- **Explicit Fact-Find Save State:** Added live `Auto-saved to Pipeline` indicator, explicit `Save Fact-Find to Pipeline` button, and compact Fact-Find pills directly on Pipeline rows.
+
+### Fixed
+- **Scout Map HUD:** Categories auto-collapse on Search Area, bottom category clicks preserve scroll position instead of jumping to top, and the floating Scout panel can now be dragged to reposition (with 1-click Reset).
+
+*Under the Hood:* Added `src/services/analytics.ts`, `src/ui/lead-dossier.ts`, `src/ui/dashboard-rookie.ts`, and Wave 11 tests.
+
+---
+
 ## Patch v6.0.0 (2026-12-30) - "Global Language Lock, Teaching-First Prep Kit, Realistic FNA & Rookie/Pro Mode"
 
 ### New & Improved

@@ -10,6 +10,23 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '6.1.0',
+    date: '2026-12-30',
+    title: 'Full-Page Lead Dossier, Call & Objection Insights, True Rookie Mode & Scout Fixes',
+    added: [
+      'Visible Top-Dock Controls & 3 Distinct Surface Styles: Promoted Rookie/Pro and EN/BM/MY toggles directly to the Top Dock bar, and upgraded Surface Styles to Crisp Hairline, Tactile Card, and Frosted Glass.',
+      'True Rookie Simple Mode: Centers the Today workspace into 2 calm focus blocks (Your Next Lead + Today Simple Target) so new agents have zero visual overwhelm until ready for Pro Cockpit.',
+      'Context-Aware Full-Page Lead Dossier: Clicking a lead inside Pipeline now opens a spacious 2-column Full-Page Lead Dossier (Prep/Scripts/Fact-Find on left, Call Note & Objection Logger, Saved Fact-Find Snapshot, Call Timeline & Category Benchmark on right). Switching to Today/Scout/Studio seamlessly docks that same lead into the Side Drawer.',
+      'Auto-Compiled Pipeline Insights: New Insights tab in Pipeline auto-categorizes Called vs Uncalled per business category, ranks your Top Recurring Objections, and compiles actual prospect quotes into a clickable feed.',
+      'Explicit Fact-Find Save Feedback: Added "Auto-saved to Pipeline ✓" badge, Save & Sync button, and live Fact-Find summary pills right on Pipeline rows.',
+    ],
+    fixed: [
+      'Scout Map HUD: Categories now auto-collapse immediately when you click Search Area, selecting bottom categories no longer jumps scroll back to top, and the floating Scout panel now has a Drag-to-Move header bar with 1-click Reset.',
+    ],
+    underTheHood:
+      'Added src/services/analytics.ts, src/ui/lead-dossier.ts, src/ui/dashboard-rookie.ts, and Wave 11 unit tests.',
+  },
+  {
     version: '6.0.0',
     date: '2026-12-30',
     title: 'Global Language Lock, Teaching-First Prep Kit, Realistic FNA & Rookie/Pro Mode',

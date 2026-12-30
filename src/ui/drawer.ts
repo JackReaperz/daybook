@@ -407,10 +407,24 @@ function bindDrawerEvents(
     });
   });
 
-  drawerEl.querySelector('#fna-save-note')?.addEventListener('click', () => {
+  const saveFnaInputs = (toastMsg: string) => {
     const gapNote = drawerEl.querySelector<HTMLInputElement>('#fna-gap-note')?.value.trim() ?? '';
+    const customInc = drawerEl.querySelector<HTMLInputElement>('#fna-custom-income')?.value.trim() ?? '';
     const cur: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
-    void handlers.onSave(lead.id, { fna: { ...cur, gapNote } });
+    const nextFna: FactFindData = {
+      ...cur,
+      gapNote,
+      ...(customInc ? { monthlyProtect: customInc } : {}),
+    };
+    void handlers.onSave(lead.id, { fna: nextFna }).then(() => showToast(toastMsg));
+  };
+
+  drawerEl.querySelector('#fna-save-note')?.addEventListener('click', () => {
+    saveFnaInputs('Fact-Find note saved & synced to Pipeline');
+  });
+
+  drawerEl.querySelector('#fna-save-all')?.addEventListener('click', () => {
+    saveFnaInputs('Fact-Find saved & synced to Pipeline ✓');
   });
 
   drawerEl.querySelectorAll<HTMLButtonElement>('[data-sub-status]').forEach((btn) => {

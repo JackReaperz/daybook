@@ -154,6 +154,26 @@
 }
 
 /* Right Utility Capsule */
+.v4-quick-toggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode-switch-compact {
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-xs);
+}
+
+.mode-switch-compact .mode-switch-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+
 .v4-util-capsule {
   display: inline-flex;
   align-items: center;

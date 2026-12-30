@@ -12,7 +12,7 @@ export type ThemePreset =
   | 'everforest-light'
   | 'swiss-crisp';
 
-export type ContainerStyle = 'hairline' | 'bento';
+export type ContainerStyle = 'hairline' | 'bento' | 'glass';
 
 export interface ThemeOption {
   id: ThemePreset;
@@ -62,7 +62,8 @@ export function setThemePreset(preset: ThemePreset): ThemeOption {
 export function getContainerStyle(): ContainerStyle {
   if (typeof localStorage === 'undefined') return 'hairline';
   const saved = localStorage.getItem(CONTAINER_KEY) as ContainerStyle | null;
-  return saved === 'bento' ? 'bento' : 'hairline';
+  if (saved === 'bento' || saved === 'glass' || saved === 'hairline') return saved;
+  return 'hairline';
 }
 
 export function setContainerStyle(style: ContainerStyle): ContainerStyle {
