@@ -1,5 +1,21 @@
 # Daybook - Patch Notes
 
+## Patch v7.1.0 (2026-12-30) - "Zen Call Cockpit, Real Malaysian Zen Photos, 12-Objection Panic Deck & Clean Dock"
+
+### New & Improved
+- **Real Malaysian Landscape Photography for Zen Launchpad:** Bundled high-res local photographs of Gunung Mulu Pinnacles, Cameron Highlands Mist, and Langkawi Twilight in `public/zen/` for instant offline Momentum-style serenity.
+- **Zen Focus Call Cockpit (`Open Cockpit & Book`):** Clicking `Open Cockpit & Book` on `Today` opens a serene, single-target calling screen with giant Prospect Name, #1 Blind Spot, Live Opening Line, 1-tap Call/WhatsApp, Quick Book, and 1-tap Outcome -> Next Lead.
+- **Live 12-Objection Panic Deck (`EN` | `BM` | `Manglish`):** Expanded to 12 Malaysian Takaful field objections with instant counter-scripts and automatic Insights tagging.
+- **Cleaner Top Dock + 1-Click `Zen` Return:** Moved rarely-used JSON export/import icons out of the Top Dock (available in Settings) and added a `Zen` pill accessible from every page.
+
+### Fixed
+- **Completed BM/MY Translation Pockets:** Translated Prep Kit labels, Call & Scripts subheaders, Momentum Behavioral Science cards, and Roleplay Dojo channel pills.
+- **Dead CSS Strip & Tour Sync:** Removed leftover `[data-runner]` CSS rules and updated Guided Tour copy to the 5-tab Top Dock.
+
+*Under the Hood:* Added `src/ui/zen-call-cockpit.ts`, expanded `src/data/objections.ts`, and added `src/__tests__/wave16-v71.test.ts`.
+
+---
+
 ## Patch v7.0.0 (2026-12-30) - "Momentum Zen Launchpad (10s Focus Gate) & Chrome New-Tab Extension"
 
 ### New & Improved

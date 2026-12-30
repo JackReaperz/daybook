@@ -1,57 +1,17 @@
 import { BUSINESS_CATEGORIES, DEFAULT_TEMPLATES } from './data';
 import type { ScriptTone } from './data/playbooks';
 import { db, ensureSeedData, getAdvisorSettings } from './db';
-import {
-  exportCsvLeadsFile,
-  exportJsonBackupFile,
-  exportPlaybookPackFile,
-  exportTerritoryPackFile,
-} from './services/io-actions';
-import {
-  addLeadWithDedupe,
-  bulkDeleteLeads,
-  bulkImportLeads,
-  bulkUpdateLeadStage,
-  deleteLead,
-  listLeads,
-  logCallOutcome,
-  toggleDoNotCall,
-  togglePrepQuestion,
-  updateLead,
-  updateLeadStage,
-  type NewLeadInput,
-} from './services/leads';
+import { exportCsvLeadsFile, exportJsonBackupFile, exportPlaybookPackFile, exportTerritoryPackFile } from './services/io-actions';
+import { addLeadWithDedupe, bulkDeleteLeads, bulkImportLeads, bulkUpdateLeadStage, deleteLead, listLeads, logCallOutcome, toggleDoNotCall, togglePrepQuestion, updateLead, updateLeadStage, type NewLeadInput } from './services/leads';
 import { wipeAllLocalData } from './services/packs';
 import { computeActivityMetrics } from './services/reports';
-import {
-  bindGlobalTactileClicks,
-  celebrateMilestone,
-  playClickTick,
-  playComboTick,
-} from './services/tactile';
-import {
-  applyAppearance,
-  getContainerStyle,
-  getThemePreset,
-} from './services/theme';
+import { bindGlobalTactileClicks, celebrateMilestone, playClickTick, playComboTick } from './services/tactile';
+import { applyAppearance, getContainerStyle, getThemePreset } from './services/theme';
 import { setGlobalLanguage } from './services/game-feel';
 import { deleteScheduleEvent, listScheduleEvents, saveScheduleEvent } from './services/schedule';
-import {
-  isZenBootEnabled,
-  isZenDismissedThisSession,
-  setZenDismissedThisSession,
-} from './services/zen';
+import { isZenBootEnabled, isZenDismissedThisSession, setZenDismissedThisSession } from './services/zen';
 import type { AdvisorSettings, Lead, LeadStage, ScheduleEvent, ScriptTemplate } from './types';
-import {
-  bindGlobalShortcuts,
-  launchAddLeadOverlay,
-  launchCommandPaletteOverlay,
-  launchCsvImportOverlay,
-  launchRouteOverlay,
-  launchSprintOverlay,
-  launchTriageOverlay,
-  type OverlayContext,
-} from './ui/app-overlays';
+import { bindGlobalShortcuts, launchAddLeadOverlay, launchCommandPaletteOverlay, launchCsvImportOverlay, launchRouteOverlay, launchSprintOverlay, launchTriageOverlay, type OverlayContext } from './ui/app-overlays';
 import { renderDashboard, stopDashboardClock } from './ui/dashboard';
 import { renderLeadDrawer, type DrawerHandlers, type DrawerTab } from './ui/drawer';
 import { renderLeadDossierPage } from './ui/lead-dossier';
@@ -62,6 +22,7 @@ import { renderPipeline, type PipelineState } from './ui/pipeline';
 import { stopRoleplayTimer } from './ui/roleplay';
 import { destroyScheduleCalendar, renderSchedulePage } from './ui/schedule';
 import { renderSettings } from './ui/settings';
+import { renderZenCallCockpit } from './ui/zen-call-cockpit';
 import { renderZenLaunchpad, stopZenTimers } from './ui/zen-launchpad';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
 import { bindAppShellEvents } from './ui/shell-events';
@@ -74,6 +35,7 @@ export class LeadMachineApp {
   private leads: Lead[] = []; private templates: ScriptTemplate[] = []; private events: ScheduleEvent[] = [];
   private settings!: AdvisorSettings; private page: PageKey = 'today'; private studioTab: StudioTab = 'playbooks';
   private selectedLeadId: string | null = null; private drawerTab: DrawerTab = 'prep'; private drawerTone: ScriptTone | null = null;
+  private zenCallLeadId: string | null = null;
   private pipelineState: PipelineState = {
     searchQuery: '', stageFilter: 'all', phoneFilter: 'all',
     sortField: 'createdAt', sortDir: 'desc', groupBy: 'flat',
@@ -171,6 +133,7 @@ export class LeadMachineApp {
       onNavigate: (page) => this.navigate(page),
       onOpenAddLead: () => this.openAddLead(),
       onOpenCmdPalette: () => this.openCmdPalette(),
+      onOpenZen: () => { this.zenCallLeadId = null; setZenDismissedThisSession(false); this.navigate('today'); },
       onExportJson: () => this.handleExportJson(),
       onAfterBackupImport: async () => {
         await this.refreshData();
@@ -246,6 +209,38 @@ export class LeadMachineApp {
     }
 
     if (this.page === 'today') {
+      if (this.zenCallLeadId) {
+        const idx = this.leads.findIndex((l) => l.id === this.zenCallLeadId);
+        const zLead = idx >= 0 ? (this.leads[idx] ?? null) : null;
+        if (zLead) {
+          stopDashboardClock(); stopZenTimers();
+          content.innerHTML = `<div class="v4-canvas-inner"><div id="zcc-slot"></div></div>`;
+          const zSlot = content.querySelector<HTMLElement>('#zcc-slot');
+          if (zSlot) {
+            renderZenCallCockpit(zSlot, zLead, this.templates, this.settings, {
+              hasPrev: idx > 0, hasNext: idx >= 0 && idx < this.leads.length - 1,
+              onExit: () => { this.zenCallLeadId = null; this.renderCurrentPage(); },
+              onPrev: () => { if (idx > 0) { this.zenCallLeadId = this.leads[idx - 1]!.id; this.renderCurrentPage(); } },
+              onNext: () => { if (idx >= 0 && idx < this.leads.length - 1) { this.zenCallLeadId = this.leads[idx + 1]!.id; this.renderCurrentPage(); } },
+              onOpenFullDrawer: () => { const id = zLead.id; this.zenCallLeadId = null; this.selectLead(id); this.renderCurrentPage(); },
+              onLogCall: async (id, outcome, note, objTag) => {
+                await logCallOutcome(id, outcome, { note, objectionTag: objTag, database: db });
+                this.sessionCombo += 1;
+                await this.refreshData();
+                if (outcome === 'booked') celebrateMilestone(); else playComboTick(this.sessionCombo);
+                const nextLead = this.leads[idx + 1];
+                this.zenCallLeadId = nextLead ? nextLead.id : null;
+                this.rerenderAll();
+                showToast(`Logged · Combo x${this.sessionCombo}`);
+              },
+              onQuickBook: async (id, iso) => { await this.scheduleLeadDate(id, iso, true); this.zenCallLeadId = null; this.renderCurrentPage(); },
+            });
+          }
+          return;
+        }
+        this.zenCallLeadId = null;
+      }
+
       if (isZenBootEnabled() && !isZenDismissedThisSession()) {
         stopDashboardClock();
         content.innerHTML = `<div class="v4-canvas-inner"><div id="zen-slot"></div></div>`;
@@ -264,7 +259,7 @@ export class LeadMachineApp {
         focusIndex: this.focusIndex,
         sessionCombo: this.sessionCombo,
         onSkipFocus: () => { this.focusIndex += 1; this.renderCurrentPage(); },
-        onSelectLead: (id) => this.selectLead(id),
+        onSelectLead: (id) => { this.zenCallLeadId = id; this.renderCurrentPage(); },
         onNavigate: (target) => this.navigate(target),
         onOpenMomentum: () => { this.studioTab = 'momentum'; this.navigate('studio'); },
         onOpenCapture: () => { this.findState.scoutMode = 'capture'; this.navigate('scout'); },

@@ -7,6 +7,7 @@ export interface ZenBackdropPreset {
   id: Exclude<ZenBackdropId, 'custom'>;
   label: string;
   location: string;
+  imageUrl?: string;
   cssBackground: string;
 }
 
@@ -21,29 +22,32 @@ export const ZEN_BACKDROPS: ZenBackdropPreset[] = [
     id: 'mulu-mist',
     label: 'Mulu Pinnacles Mist',
     location: 'Gunung Mulu, Sarawak',
+    imageUrl: './zen/mulu.jpg',
     cssBackground:
-      'radial-gradient(circle at 22% 18%, rgba(45, 92, 78, 0.72) 0%, transparent 52%), radial-gradient(circle at 80% 78%, rgba(20, 45, 42, 0.85) 0%, transparent 55%), linear-gradient(155deg, #111b19 0%, #1d2d29 46%, #0c1312 100%)',
-  },
-  {
-    id: 'kinabalu-dawn',
-    label: 'Kinabalu Dawn',
-    location: 'Mount Kinabalu, Sabah',
-    cssBackground:
-      'radial-gradient(circle at 75% 20%, rgba(217, 138, 68, 0.45) 0%, transparent 48%), radial-gradient(circle at 20% 80%, rgba(36, 59, 85, 0.75) 0%, transparent 55%), linear-gradient(160deg, #141c2c 0%, #24344d 50%, #12151f 100%)',
+      'radial-gradient(circle at 22% 18%, rgba(45, 92, 78, 0.72) 0%, transparent 52%), linear-gradient(155deg, #111b19 0%, #1d2d29 46%, #0c1312 100%)',
   },
   {
     id: 'cameron-moss',
-    label: 'Cameron Mossy Forest',
+    label: 'Cameron Highlands Mist',
     location: 'Cameron Highlands, Pahang',
+    imageUrl: './zen/cameron.jpg',
     cssBackground:
-      'radial-gradient(circle at 30% 25%, rgba(56, 118, 72, 0.55) 0%, transparent 50%), radial-gradient(circle at 75% 80%, rgba(22, 48, 36, 0.82) 0%, transparent 55%), linear-gradient(150deg, #0f1c16 0%, #1b3126 52%, #0c1410 100%)',
+      'radial-gradient(circle at 30% 25%, rgba(56, 118, 72, 0.55) 0%, transparent 50%), linear-gradient(150deg, #0f1c16 0%, #1b3126 52%, #0c1410 100%)',
   },
   {
     id: 'midnight-ocean',
-    label: 'Langkawi Midnight',
+    label: 'Langkawi Twilight',
     location: 'Langkawi, Kedah',
+    imageUrl: './zen/langkawi.jpg',
     cssBackground:
-      'radial-gradient(circle at 65% 22%, rgba(15, 118, 110, 0.45) 0%, transparent 50%), radial-gradient(circle at 20% 85%, rgba(17, 24, 39, 0.85) 0%, transparent 55%), linear-gradient(160deg, #071418 0%, #0f252e 50%, #060d11 100%)',
+      'radial-gradient(circle at 65% 22%, rgba(15, 118, 110, 0.45) 0%, transparent 50%), linear-gradient(160deg, #071418 0%, #0f252e 50%, #060d11 100%)',
+  },
+  {
+    id: 'kinabalu-dawn',
+    label: 'Kinabalu Dawn (Minimal)',
+    location: 'Mount Kinabalu, Sabah',
+    cssBackground:
+      'radial-gradient(circle at 75% 20%, rgba(217, 138, 68, 0.45) 0%, transparent 48%), radial-gradient(circle at 20% 80%, rgba(36, 59, 85, 0.75) 0%, transparent 55%), linear-gradient(160deg, #141c2c 0%, #24344d 50%, #12151f 100%)',
   },
 ];
 

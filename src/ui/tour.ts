@@ -3,9 +3,9 @@ export async function startGuidedTour(): Promise<void> {
     {
       element: '.v4-nav-dock',
       popover: {
-        title: '1. Floating Top Dock (4 Focused Workspaces)',
+        title: '1. Floating Top Dock (5 Focused Workspaces)',
         description:
-          'Zero cramped sidebar. Jump effortlessly between Today (Morning Briefing), Scout (Full-Screen Map & Capture), Pipeline, and Studio.',
+          'Jump effortlessly between Today (Zen & Morning Briefing), Schedule, Scout (Map & Capture), Pipeline, and Studio.',
       },
     },
     {

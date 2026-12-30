@@ -1,5 +1,5 @@
 import { getPrepKitForCategory, renderScriptTemplate } from '../data';
-import { QUICK_OBJECTIONS } from '../data/objections';
+import { getLocalizedObjections } from '../data/objections';
 import { getPlaybookScripts, type ScriptTone } from '../data/playbooks';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { DEFAULT_FNA } from '../schemas';
@@ -296,10 +296,11 @@ function bindDrawerEvents(
     void handlers.onSave(lead.id, { fna: nextFna });
   });
 
+  const localizedObjs = getLocalizedObjections(handlers.scriptTone ?? getGlobalLanguage());
   drawerEl.querySelectorAll<HTMLButtonElement>('[data-drawer-obj]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.drawerObj;
-      const obj = QUICK_OBJECTIONS.find((o) => o.id === id);
+      const obj = localizedObjs.find((o) => o.id === id);
       const box = drawerEl.querySelector<HTMLElement>('#drawer-obj-box');
       if (!obj || !box) return;
       const wasActive = btn.classList.contains('active');

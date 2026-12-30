@@ -1,8 +1,8 @@
 import { BUSINESS_CATEGORIES, PIPELINE_STAGES, type getPrepKitForCategory } from '../data';
-import { QUICK_OBJECTIONS } from '../data/objections';
+import { getLocalizedObjections } from '../data/objections';
 import type { ScriptTone } from '../data/playbooks';
 import { esc, escAttr } from '../html-utils';
-import { getCoachWhisper } from '../services/game-feel';
+import { getCoachWhisper, getGlobalLanguage } from '../services/game-feel';
 import { CALL_OUTCOME_PRESETS } from '../services/leads';
 import type { CallOutcome, Lead, LeadSource } from '../types';
 import { toDayKey } from './calendar';
@@ -34,6 +34,8 @@ export function renderCallTab(
 ): string {
   const recentLogs = (lead.callLog ?? []).slice(0, 5);
   const whisper = getCoachWhisper(lead, activeTone);
+  const isBm = activeTone === 'bm';
+  const objections = getLocalizedObjections(activeTone);
   const nextDays: Array<{ key: string; label: string }> = [];
   const base = new Date();
   for (let i = 0; i < 5; i++) {
@@ -110,21 +112,23 @@ export function renderCallTab(
       ${renderScriptBlock('WhatsApp Follow-Up', waScript, 'wa')}
       <details style="margin-top:8px;">
         <summary style="cursor:pointer; font-size:12px; font-weight:600; color:var(--text-secondary);">
-          More: Physical Walk-In &amp; Ghosting Revival Scripts
+          ${isBm ? 'Lagi: Skrip Walk-In Fizikal & Hidupkan Semula Blue Ticks' : 'More: Physical Walk-In & Ghosting Revival Scripts'}
         </summary>
         <div style="margin-top:10px;">
-          ${renderScriptBlock('Physical Walk-In (Voss + Sandler)', walkInScript, 'walkin')}
-          ${renderScriptBlock('Ghosting Revival (3+ Days Blue Ticks)', ghostScript, 'ghost')}
+          ${renderScriptBlock(isBm ? 'Walk-In Fizikal (Voss + Sandler)' : 'Physical Walk-In (Voss + Sandler)', walkInScript, 'walkin')}
+          ${renderScriptBlock(isBm ? 'Hidupkan Semula Blue Ticks (3+ Hari)' : 'Ghosting Revival (3+ Days Blue Ticks)', ghostScript, 'ghost')}
         </div>
       </details>
     </div>
 
     <div class="drawer-section">
-      <div class="section-label">Live Objection Rebuttals (Tap mid-call)</div>
+      <div class="section-label">${isBm ? 'Papan Bantahan Langsung (12 Bantahan · Tekan Semasa Panggilan)' : 'Live 12-Objection Rebuttals (Tap mid-call)'}</div>
       <div class="pill-group">
-        ${QUICK_OBJECTIONS.map(
-          (o) => `<button type="button" class="pill" data-drawer-obj="${escAttr(o.id)}">${esc(o.chip)}</button>`,
-        ).join('')}
+        ${objections
+          .map(
+            (o) => `<button type="button" class="pill" data-drawer-obj="${escAttr(o.id)}">${esc(o.chip)}</button>`,
+          )
+          .join('')}
       </div>
       <div id="drawer-obj-box" class="script-box" style="display:none; margin-top:8px; border-color:var(--accent);"></div>
     </div>
@@ -172,25 +176,26 @@ export function renderPrepTab(
   prep: ReturnType<typeof getPrepKitForCategory>,
 ): string {
   const usedSet = new Set(lead.usedPrepQuestions ?? []);
+  const isBm = getGlobalLanguage() === 'bm';
   const coreConcept = prep.painPoints[0] ?? 'Protect monthly income and business overhead before hospital bills.';
   const hiddenRisks = prep.painPoints.slice(1, 4);
 
   return `
     <div class="drawer-section">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-        <span class="section-label" style="margin:0;">1. Core Mental Model · ${esc(prep.framework)}</span>
-        <button type="button" class="btn btn-secondary btn-xs" id="prep-drill-dojo">Drill in Dojo -></button>
+        <span class="section-label" style="margin:0;">${isBm ? '1. Model Mental Teras' : '1. Core Mental Model'} · ${esc(prep.framework)}</span>
+        <button type="button" class="btn btn-secondary btn-xs" id="prep-drill-dojo">${isBm ? 'Latih di Dojo ->' : 'Drill in Dojo ->'}</button>
       </div>
 
       <div class="framework-rule" style="margin-bottom:12px;">
-        <strong>The Blind Spot You Must Help Them See:</strong><br/>
+        <strong>${isBm ? 'Titik Buta Yang Perlu Anda Bantu Mereka Sedari:' : 'The Blind Spot You Must Help Them See:'}</strong><br/>
         ${esc(coreConcept)}
       </div>
 
       ${
         hiddenRisks.length > 0
           ? `<div style="margin-bottom:14px;">
-              <div class="field-label" style="margin-bottom:5px;">Why This Prospect Feels Exposed (Behind the Scenes)</div>
+              <div class="field-label" style="margin-bottom:5px;">${isBm ? 'Kenapa Prospek Ini Terdedah (Di Sebalik Tabir)' : 'Why This Prospect Feels Exposed (Behind the Scenes)'}</div>
               <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary); line-height:1.55;">
                 ${hiddenRisks.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}
               </ul>
@@ -198,7 +203,7 @@ export function renderPrepTab(
           : ''
       }
 
-      <div class="section-label" style="margin-top:4px;">2. High-Leverage Questions (Tap to Check Off)</div>
+      <div class="section-label" style="margin-top:4px;">${isBm ? '2. Soalan Berimpak Tinggi (Tekan Untuk Tanda)' : '2. High-Leverage Questions (Tap to Check Off)'}</div>
       <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
         ${prep.questions
           .map(
@@ -208,7 +213,7 @@ export function renderPrepTab(
                 ${usedSet.has(q.rank) ? '✓ ' : `#${esc(q.rank)} `}"${esc(q.text)}"
               </div>
               <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
-                <strong>Why it works:</strong> ${esc(q.why)}
+                <strong>${isBm ? 'Kenapa ia berkesan:' : 'Why it works:'}</strong> ${esc(q.why)}
               </div>
             </div>
           `,
@@ -216,7 +221,7 @@ export function renderPrepTab(
           .join('')}
       </div>
 
-      <div class="section-label">3. Expected Pushback &amp; Calm Reframe</div>
+      <div class="section-label">${isBm ? '3. Bantahan Dijangka & Jawapan Tenang' : '3. Expected Pushback & Calm Reframe'}</div>
       <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">
         ${prep.objections
           .map(
@@ -231,7 +236,7 @@ export function renderPrepTab(
 
       <details style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px; background:var(--surface-subtle);">
         <summary style="cursor:pointer; font-size:12.5px; font-weight:700; color:var(--text);">
-          4. Takaful Product Positioning Angles (${esc(prep.productAngle.length)})
+          ${isBm ? '4. Sudut Penyelesaian Takaful' : '4. Takaful Product Positioning Angles'} (${esc(prep.productAngle.length)})
         </summary>
         <ul style="padding-left:18px; margin-top:8px; font-size:13px; color:var(--text-secondary); line-height:1.55;">
           ${prep.productAngle.map((p) => `<li style="margin-bottom:4px;">${esc(p)}</li>`).join('')}

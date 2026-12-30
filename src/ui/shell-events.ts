@@ -32,6 +32,7 @@ export interface ShellEventHandlers {
   onNavigate: (page: PageKey) => void;
   onOpenAddLead: () => void;
   onOpenCmdPalette: () => void;
+  onOpenZen: () => void;
   onExportJson: () => Promise<void>;
   onAfterBackupImport: () => Promise<void>;
   onAfterPackImport: () => Promise<void>;
@@ -129,6 +130,7 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
   h.root.querySelector('#top-settings-btn')?.addEventListener('click', () => h.onNavigate('settings'));
   h.root.querySelector('#top-add-lead')?.addEventListener('click', h.onOpenAddLead);
   h.root.querySelector('#top-cmd-k')?.addEventListener('click', h.onOpenCmdPalette);
+  h.root.querySelector('#top-zen-btn')?.addEventListener('click', h.onOpenZen);
   h.root.querySelector('#top-export-json')?.addEventListener('click', () => void h.onExportJson());
 
   h.root.querySelector('#top-version-btn')?.addEventListener('click', () => {

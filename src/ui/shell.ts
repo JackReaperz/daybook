@@ -82,11 +82,8 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             <button type="button" class="btn btn-primary btn-xs" id="top-add-lead" style="padding:6px 10px;">
               ${iconSvg('plus', 14)} <span class="hide-mobile">${esc(ui.addBtn)}</span>
             </button>
-            <button type="button" class="v4-icon-btn hide-mobile" id="top-export-json" title="Export JSON backup">
-              ${iconSvg('download', 15)}
-            </button>
-            <button type="button" class="v4-icon-btn hide-mobile" id="top-import-json" title="Restore or merge JSON backup">
-              ${iconSvg('upload', 15)}
+            <button type="button" class="v4-cmd-pill" id="top-zen-btn" title="Open Zen Launchpad">
+              <span>Zen</span>
             </button>
             <button type="button" class="v4-icon-btn" id="top-sound" title="${isSoundEnabled() ? 'Mute outcome audio' : 'Enable outcome audio'}">
               ${iconSvg(isSoundEnabled() ? 'soundOn' : 'soundOff', 15)}

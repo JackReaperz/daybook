@@ -10,6 +10,23 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '7.1.0',
+    date: '2026-12-30',
+    title: 'Zen Call Cockpit, Real Malaysian Zen Photos, 12-Objection Panic Deck & Clean Dock',
+    added: [
+      'Real Scenic Malaysian Photography for Zen Launchpad: Added high-resolution local photographs of Gunung Mulu Pinnacles, Cameron Highlands Mist, and Langkawi Twilight right in public/zen/ so Zen loads offline with real Momentum-grade atmosphere.',
+      'Zen Focus Call Cockpit (Open Cockpit & Book): Clicking Open Cockpit & Book on Today now transports you into a serene, singular-target Zen calling screen showing the giant prospect name, #1 Blind Spot to help them realize, Live Opening Line, 1-tap Call/WhatsApp, Quick Book, and Outcome -> Next Lead.',
+      'Live 12-Objection Panic Deck (EN | BM | Manglish): Expanded to 12 authentic Malaysian Takaful field objections inside both the Zen Call Cockpit and Lead Drawer - tapping any chip flips the exact counter-script and auto-tags it for Pipeline Insights.',
+      '1-Click Zen Pill in Top Dock: Moved rarely-used JSON export/import buttons into Settings and placed a crisp Zen pill in the Top Dock so you can return to Zen from any page.',
+    ],
+    fixed: [
+      'Completed remaining BM/MY translations across Prep Kit, Call & Scripts, Momentum Behavioral Science cards, and Roleplay Dojo channel tabs.',
+      'Stripped leftover [data-runner] CSS from v5-diegetic.css and updated the Guided Tour for the 5-tab Top Dock.',
+    ],
+    underTheHood:
+      'Added src/ui/zen-call-cockpit.ts, localized 12-objection deck in src/data/objections.ts, and Wave 16 unit tests (73/73 passing).',
+  },
+  {
     version: '7.0.0',
     date: '2026-12-30',
     title: 'Momentum Zen Launchpad (10s Focus Gate) & Chrome New-Tab Extension',

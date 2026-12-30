@@ -77,8 +77,10 @@ export function renderZenLaunchpad(
   const preset = ZEN_BACKDROPS.find((b) => b.id === backdropId) ?? ZEN_BACKDROPS[0]!;
   const bgStyle =
     backdropId === 'custom' && customImg
-      ? `background-image: linear-gradient(rgba(8,14,14,0.48), rgba(8,14,14,0.62)), url('${customImg.replace(/'/g, '')}'); background-size: cover; background-position: center;`
-      : `background: ${preset.cssBackground};`;
+      ? `background-image: linear-gradient(rgba(8,14,14,0.44), rgba(8,14,14,0.62)), url('${customImg.replace(/'/g, '')}'); background-size: cover; background-position: center;`
+      : preset.imageUrl
+        ? `background-image: linear-gradient(rgba(8,14,14,0.38), rgba(8,14,14,0.62)), url('${preset.imageUrl}'); background-size: cover; background-position: center;`
+        : `background: ${preset.cssBackground};`;
 
   const tasks = getZenQuickTasks();
   let skipRemaining = ZEN_SKIP_WAIT_SECONDS;

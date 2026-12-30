@@ -171,8 +171,8 @@ export function renderMomentumPage(
 
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">7-Day Daily Call Volume</h2>
-            <span class="muted">Target: ${esc(settings.dailyCallGoal)} calls/day</span>
+            <h2 class="panel-title">${isBm ? 'Jumlah Panggilan Harian (7 Hari)' : '7-Day Daily Call Volume'}</h2>
+            <span class="muted">${isBm ? 'Sasaran:' : 'Target:'} ${esc(settings.dailyCallGoal)} ${isBm ? 'panggilan/hari' : 'calls/day'}</span>
           </div>
           <div class="panel-body">
             <div style="height:190px; position:relative;">
@@ -184,26 +184,26 @@ export function renderMomentumPage(
 
       <section class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">Why Consistency Works (The Behavioral Science)</h2>
-          <span class="muted">Evidence over motivation</span>
+          <h2 class="panel-title">${isBm ? 'Kenapa Konsistensi Berkesan (Sains Tingkah Laku)' : 'Why Consistency Works (The Behavioral Science)'}</h2>
+          <span class="muted">${isBm ? 'Bukti mengatasi motivasi' : 'Evidence over motivation'}</span>
         </div>
         <div class="panel-body">
           <div class="battlecard-grid">
             <div class="battlecard">
-              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">1. Surviving the Valley of Disappointment</div>
-              <div class="muted">In Takaful, 20 great calls today can yield 0 appointments today and 3 appointments next Tuesday. Tracking daily inputs (calls stacked) keeps you moving through delayed results.</div>
+              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">${isBm ? '1. Melepasi Fasa Hasil Tertangguh' : '1. Surviving the Valley of Disappointment'}</div>
+              <div class="muted">${isBm ? 'Dalam Takaful, 20 panggilan hebat hari ini mungkin beri 0 temujanji hari ini tetapi 3 temujanji minggu depan. Rekod usaha harian kekalkan rentak anda.' : 'In Takaful, 20 great calls today can yield 0 appointments today and 3 appointments next Tuesday. Tracking daily inputs (calls stacked) keeps you moving through delayed results.'}</div>
             </div>
             <div class="battlecard">
-              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">2. Undeniable Evidence Builds Real Confidence</div>
-              <div class="muted">Confidence does not come from pep talks. It comes from looking at 30 filled squares on your heatmap and knowing you are someone who dials even when you don't feel like it.</div>
+              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">${isBm ? '2. Bukti Nyata Membina Keyakinan Sebenar' : '2. Undeniable Evidence Builds Real Confidence'}</div>
+              <div class="muted">${isBm ? 'Keyakinan bukan datang daripada kata semangat semata-mata, tetapi melihat 30 petak terisi sebagai bukti anda tetap bertindak.' : "Confidence does not come from pep talks. It comes from looking at 30 filled squares on your heatmap and knowing you are someone who dials even when you don't feel like it."}</div>
             </div>
             <div class="battlecard">
-              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">3. Sunday Freeze Defeats the "What-the-Hell Effect"</div>
-              <div class="muted">Rigid streaks backfire when a rest day resets you to zero and triggers a 2-week quit spiral. Protecting Sundays rewards sustainable 5-to-6-day production rhythms.</div>
+              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">${isBm ? '3. Perlindungan Hari Ahad Elak Putus Asa' : '3. Sunday Freeze Defeats the "What-the-Hell Effect"'}</div>
+              <div class="muted">${isBm ? 'Rantaian terlalu ketat membuatkan orang berhenti bila terlepas satu hari. Melindungi hari Ahad menyokong rentak kerja 5-6 hari yang mampan.' : 'Rigid streaks backfire when a rest day resets you to zero and triggers a 2-week quit spiral. Protecting Sundays rewards sustainable 5-to-6-day production rhythms.'}</div>
             </div>
             <div class="battlecard">
-              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">4. Ratios Diagnose Exactly What to Fix</div>
-              <div class="muted">Low Calls = habit problem (use 10-Call Sprint). High Calls + Low PIC % = Gatekeeper problem (drill Buddy Roleplay #1). High PIC + Low Appt % = Challenger/SPIN opening problem.</div>
+              <div style="font-weight:600; font-size:13px; margin-bottom:4px;">${isBm ? '4. Nisbah Tunjuk Tepat Apa Perlu Dibaiki' : '4. Ratios Diagnose Exactly What to Fix'}</div>
+              <div class="muted">${isBm ? 'Panggilan rendah = isu tabiat. Panggilan tinggi tapi PIC rendah = latih skrip Gatekeeper di Dojo. PIC tinggi tapi temujanji rendah = asah pembukaan SPIN/Challenger.' : 'Low Calls = habit problem (use 10-Call Sprint). High Calls + Low PIC % = Gatekeeper problem (drill Buddy Roleplay #1). High PIC + Low Appt % = Challenger/SPIN opening problem.'}</div>
             </div>
           </div>
         </div>

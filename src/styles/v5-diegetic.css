@@ -349,29 +349,6 @@
   text-transform: uppercase;
 }
 
-/* --- Mirror's Edge Runner Vision Focus Mode --- */
-[data-runner='on'] .today-v5-bottom,
-[data-runner='on'] .dossier-peek-list,
-[data-runner='on'] .v4-dock-left,
-[data-runner='on'] .rhythm-card,
-[data-runner='on'] .pipe-predict-strip {
-  opacity: 0.28;
-  transition: opacity 0.2s ease;
-}
-
-[data-runner='on'] .today-v5-bottom:hover,
-[data-runner='on'] .dossier-peek-list:hover,
-[data-runner='on'] .v4-dock-left:hover,
-[data-runner='on'] .rhythm-card:hover,
-[data-runner='on'] .pipe-predict-strip:hover {
-  opacity: 1;
-}
-
-[data-runner='on'] .dossier-card {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--focus-ring);
-}
-
 @media (max-width: 1080px) {
   .today-v5-grid,
   .today-v5-bottom {

@@ -62,12 +62,12 @@ let buddyScores: Record<string, number> = {};
 let secondsLeft = 180;
 let timerHandle: ReturnType<typeof setInterval> | null = null;
 
-const CHANNELS: Array<{ key: RoleplayChannel | 'all'; label: string }> = [
-  { key: 'all', label: 'All Drills' },
-  { key: 'Face-to-Face', label: 'Face-to-Face / Cafe' },
-  { key: 'Walk-In', label: 'Shop Walk-In' },
-  { key: 'Phone Call', label: 'Phone Call' },
-  { key: 'Closing Table', label: 'Closing Table' },
+const CHANNELS: Array<{ key: RoleplayChannel | 'all'; label: string; bmLabel: string }> = [
+  { key: 'all', label: 'All Drills', bmLabel: 'Semua Latihan' },
+  { key: 'Face-to-Face', label: 'Face-to-Face / Cafe', bmLabel: 'Bersemuka / Kafe' },
+  { key: 'Walk-In', label: 'Shop Walk-In', bmLabel: 'Walk-In Kedai' },
+  { key: 'Phone Call', label: 'Phone Call', bmLabel: 'Panggilan Telefon' },
+  { key: 'Closing Table', label: 'Closing Table', bmLabel: 'Meja Penutupan' },
 ];
 
 export function stopRoleplayTimer(): void {
@@ -112,7 +112,7 @@ export function renderRoleplayDojo(body: HTMLElement): void {
             ${CHANNELS.map(
               (ch) => `
               <button type="button" class="mode-switch-btn ${selectedChannel === ch.key ? 'active' : ''}" data-rp-ch="${escAttr(ch.key)}">
-                ${esc(ch.label)}
+                ${esc(isBm ? ch.bmLabel : ch.label)}
               </button>
             `,
             ).join('')}
