@@ -37,6 +37,28 @@ export function groupLeadsByCalendarDay(leads: Lead[]): Map<string, Lead[]> {
   return map;
 }
 
+export function buildCalendarMonthCells(
+  year: number,
+  month: number,
+  byDay: Map<string, Lead[]>,
+): Array<{ key: string; dayNum: number; inMonth: boolean; items: Lead[] }> {
+  const firstOfMonth = new Date(year, month, 1);
+  const startOffset = (firstOfMonth.getDay() + 6) % 7;
+  const gridStart = new Date(year, month, 1 - startOffset);
+  const cells: Array<{ key: string; dayNum: number; inMonth: boolean; items: Lead[] }> = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+    const key = toDayKey(d);
+    cells.push({
+      key,
+      dayNum: d.getDate(),
+      inMonth: d.getMonth() === month,
+      items: byDay.get(key) ?? [],
+    });
+  }
+  return cells;
+}
+
 /** Compact live calendar embedded directly on the Today dashboard */
 export function renderEmbeddedCalendarWidget(
   container: HTMLElement,
@@ -47,21 +69,8 @@ export function renderEmbeddedCalendarWidget(
   const byDay = groupLeadsByCalendarDay(leads);
   const todayKey = toDayKey(new Date());
   const firstOfMonth = new Date(viewYear, viewMonth, 1);
-  const startOffset = (firstOfMonth.getDay() + 6) % 7;
-  const gridStart = new Date(viewYear, viewMonth, 1 - startOffset);
   const monthLabel = firstOfMonth.toLocaleDateString('en-MY', { month: 'short', year: 'numeric' });
-
-  const cells: Array<{ key: string; dayNum: number; inMonth: boolean; items: Lead[] }> = [];
-  for (let i = 0; i < 35; i++) {
-    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-    const key = toDayKey(d);
-    cells.push({
-      key,
-      dayNum: d.getDate(),
-      inMonth: d.getMonth() === viewMonth,
-      items: byDay.get(key) ?? [],
-    });
-  }
+  const cells = buildCalendarMonthCells(viewYear, viewMonth, byDay);
 
   const dayLeads = byDay.get(selectedDayKey) ?? [];
   const activeLeads = leads.filter((l) => l.stage !== 'dead').slice(0, 50);

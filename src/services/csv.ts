@@ -1,4 +1,6 @@
 import Papa from 'papaparse';
+import { BUSINESS_CATEGORIES } from '../data/categories';
+import { PIPELINE_STAGES } from '../data/stages';
 import type { CategoryKey, Lead, LeadStage } from '../types';
 import type { NewLeadInput } from './leads';
 
@@ -19,47 +21,32 @@ export const CSV_TARGET_FIELDS = [
 export type CsvTargetField = (typeof CSV_TARGET_FIELDS)[number];
 export type CsvColumnMapping = Partial<Record<CsvTargetField, string>>;
 
-const VALID_CATEGORIES = new Set<CategoryKey>([
-  'clinic',
-  'dental',
-  'lawfirm',
-  'accounting',
-  'pharmacy',
-  'optical',
-  'property',
-  'nursery',
-  'vet',
-  'gym',
-  'salon',
-  'workshop',
-  'restaurant',
-  'retail',
-  'other',
-]);
+const VALID_CATEGORIES = new Set<CategoryKey>(BUSINESS_CATEGORIES.map((c) => c.key));
 
-const VALID_STAGES = new Set<LeadStage>([
-  'cold',
-  'gate',
-  'pic',
-  'info',
-  'follow',
-  'appt',
-  'dead',
-]);
+const VALID_STAGES = new Set<LeadStage>(PIPELINE_STAGES.map((s) => s.key));
+
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
+/** Neutralize spreadsheet formula injection (DDE / Excel / Google Sheets) */
+export function sanitizeCsvCell(value: string | null | undefined): string {
+  const str = value ?? '';
+  if (!str) return '';
+  return FORMULA_PREFIX_RE.test(str) ? `'${str}` : str;
+}
 
 export function exportLeadsToCsv(leads: Lead[]): string {
   const rows = leads.map((lead) => ({
-    BusinessName: lead.businessName,
-    PICName: lead.picName,
-    Phone: lead.phone,
-    Email: lead.email,
-    Address: lead.address,
-    Area: lead.area,
+    BusinessName: sanitizeCsvCell(lead.businessName),
+    PICName: sanitizeCsvCell(lead.picName),
+    Phone: sanitizeCsvCell(lead.phone),
+    Email: sanitizeCsvCell(lead.email),
+    Address: sanitizeCsvCell(lead.address),
+    Area: sanitizeCsvCell(lead.area),
     Category: lead.category,
     Stage: lead.stage,
-    Notes: lead.notes,
-    Website: lead.website,
-    MapsUrl: lead.mapsUrl,
+    Notes: sanitizeCsvCell(lead.notes),
+    Website: sanitizeCsvCell(lead.website),
+    MapsUrl: sanitizeCsvCell(lead.mapsUrl),
     Source: lead.source,
     LastContact: lead.lastContact ?? '',
     CreatedAt: lead.createdAt,

@@ -4,6 +4,18 @@ import { BackupBundleSchema } from '../schemas';
 import type { BackupBundle, Lead } from '../types';
 import { buildDedupeKey, normalizeMyPhone } from './phone';
 import { findDuplicate } from './dedupe';
+import {
+  getCockpitChips,
+  getWorkdayConfig,
+  saveWorkdayConfig,
+} from './game-feel';
+import {
+  getContainerStyle,
+  getThemePreset,
+  setContainerStyle,
+  setThemePreset,
+  type ThemePreset,
+} from './theme';
 
 export async function buildBackupBundle(
   database: LeadMachineDB = db,
@@ -20,6 +32,12 @@ export async function buildBackupBundle(
     leads,
     templates,
     settings,
+    uiPrefs: {
+      themePreset: getThemePreset(settings.theme),
+      containerStyle: getContainerStyle(),
+      workday: getWorkdayConfig(),
+      cockpitChips: { ...getCockpitChips() },
+    },
   };
 }
 
@@ -104,6 +122,21 @@ export async function importAndMergeBackup(
       ...bundle.settings,
       id: 'advisor',
     });
+  }
+
+  if (bundle.uiPrefs) {
+    if (bundle.uiPrefs.themePreset) {
+      setThemePreset(bundle.uiPrefs.themePreset as ThemePreset);
+    }
+    if (bundle.uiPrefs.containerStyle) {
+      setContainerStyle(bundle.uiPrefs.containerStyle);
+    }
+    if (bundle.uiPrefs.workday) {
+      saveWorkdayConfig(bundle.uiPrefs.workday);
+    }
+    if (bundle.uiPrefs.cockpitChips && typeof localStorage !== 'undefined') {
+      localStorage.setItem('lm_cockpit_chips', JSON.stringify(bundle.uiPrefs.cockpitChips));
+    }
   }
 
   return { added, updated, skipped, templatesMerged };

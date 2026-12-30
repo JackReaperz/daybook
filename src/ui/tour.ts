@@ -1,7 +1,4 @@
-import 'driver.js/dist/driver.css';
-import { driver } from 'driver.js';
-
-export function startGuidedTour(): void {
+export async function startGuidedTour(): Promise<void> {
   const steps = [
     {
       element: '.v4-nav-dock',
@@ -38,6 +35,9 @@ export function startGuidedTour(): void {
   ].filter((step) => Boolean(document.querySelector(step.element)));
 
   if (steps.length === 0) return;
+
+  await import('driver.js/dist/driver.css');
+  const { driver } = await import('driver.js');
 
   const tour = driver({
     showProgress: true,

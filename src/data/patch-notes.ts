@@ -10,6 +10,24 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '5.0.1',
+    date: '2026-12-30',
+    title: 'Red-Team Hardening, Bundle Code-Splitting & Automated Security Tests',
+    fixed: [
+      'Fixed Document Click Listener Leak: Outside-click handling for the Theme popover is now bound once globally instead of stacking stale listeners on every rerender.',
+      'Fixed CSV Formula Injection & Schema Drift: Exported CSV cells now neutralize leading =, +, -, and @ payloads, and CSV imports dynamically accept all 23 categories and all 8 stages (including Closed Client).',
+      'Fixed 6-Week Calendar Clipping: Embedded calendar now always renders 42 cells (6 rows) so Day 30 and Day 31 are never cut off.',
+      'Fixed Background Roleplay Timer & Scroll Reset: Leaving Studio now cleanly stops any active Roleplay countdown, and soft rerenders preserve your scroll position.',
+      'Upgraded PWA Service Worker to Network-First for HTML navigation so updates never trap users on stale builds.',
+    ],
+    qol: [
+      'Backup JSON now carries your Theme Preset, Hairline/Bento style, Workday Hours, and Cockpit Chips across PC and office laptop.',
+      'Replaced browser-native Workday Hours prompt with a sleek inline time-picker popover, and made Today stage badges clickable to jump directly into Pipeline.',
+    ],
+    underTheHood:
+      'Lazy-loaded driver.js and sortablejs, added Vite vendor manualChunks to eliminate 500 kB chunk warnings, and added src/__tests__/security-contracts.test.ts.',
+  },
+  {
     version: '5.0.0',
     date: '2026-12-30',
     title: 'Diegetic Game-Designer Cockpit (Inline Calendar, Workday Watch & Route Clipboard)',

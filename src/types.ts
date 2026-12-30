@@ -153,10 +153,18 @@ export interface PrepKit {
   objections: string[];
 }
 
+export interface BackupUiPrefs {
+  themePreset?: string;
+  containerStyle?: 'hairline' | 'bento';
+  workday?: { startHour: number; startMin: number; endHour: number; endMin: number };
+  cockpitChips?: Record<string, boolean>;
+}
+
 export interface BackupBundle {
   version: 3;
   exportedAt: string;
   leads: Lead[];
   templates: ScriptTemplate[];
   settings?: AdvisorSettings;
+  uiPrefs?: BackupUiPrefs;
 }

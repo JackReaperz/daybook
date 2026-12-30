@@ -1,5 +1,22 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v5.0.1 (2026-12-30) - "Red-Team Hardening, Bundle Code-Splitting & Automated Security Tests"
+
+### Fixed
+- **Eliminated Document Click Listener Leak:** Bound the Theme popover outside-click handler once globally so rerenders never accumulate stale listeners.
+- **Blocked CSV Formula Injection & Schema Drift:** Neutralized leading `=`, `+`, `-`, and `@` cells on CSV export and synced CSV import validation dynamically with all 23 categories and 8 stages (`client` included).
+- **Fixed 6-Week Month Calendar Clipping:** Expanded the embedded calendar grid to 42 cells so Day 30/31 never disappear on Saturday/Sunday-start months.
+- **Stopped Rogue Roleplay Timer & Preserved Scroll:** Leaving Studio now stops the 3:00 timer automatically, and soft rerenders preserve scroll position.
+- **Network-First PWA Navigation:** Upgraded `public/sw.js` to network-first for HTML pages so new releases load cleanly.
+
+### Quality of Life
+- **Full UI Prefs Portability in JSON Backups:** Theme preset, Hairline/Bento geometry, Workday Hours, and Cockpit Chips now travel inside your JSON backup file.
+- **Inline Workday Hours Editor & Clickable Stage Badges:** Replaced `window.prompt()` with an inline time-picker popover and wired Today's stage badges directly into Pipeline filters.
+
+*Under the Hood:* Lazy-loaded `driver.js` and `sortablejs`, configured Vite `manualChunks` (`vendor-data`, `vendor-charts`, `vendor-ui`), and added automated Security Fuzz & Schema-Sync Contract tests (`src/__tests__/security-contracts.test.ts`).
+
+---
+
 ## Patch v5.0.0 (2026-12-30) - "Diegetic Game-Designer Cockpit (Inline Calendar, Workday Watch & Route Clipboard)"
 
 ### New & Improved

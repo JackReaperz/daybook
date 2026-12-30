@@ -1,4 +1,3 @@
-import Sortable from 'sortablejs';
 import { CATEGORY_MAP, PIPELINE_STAGES, STAGE_MAP } from '../data';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { searchLeads } from '../services/leads';
@@ -558,17 +557,19 @@ function bindPipelineEvents(
   });
 
   if (state.viewMode === 'board') {
-    container.querySelectorAll<HTMLElement>('[data-board-stage]').forEach((colEl) => {
-      Sortable.create(colEl, {
-        group: 'pipeline-stages',
-        animation: 150,
-        onEnd: (evt) => {
-          const leadId = (evt.item as HTMLElement).dataset.leadId;
-          const targetStage = (evt.to as HTMLElement).dataset.boardStage as LeadStage | undefined;
-          if (leadId && targetStage && evt.to !== evt.from) {
-            void handlers.onStageDrop(leadId, targetStage);
-          }
-        },
+    void import('sortablejs').then(({ default: Sortable }) => {
+      container.querySelectorAll<HTMLElement>('[data-board-stage]').forEach((colEl) => {
+        Sortable.create(colEl, {
+          group: 'pipeline-stages',
+          animation: 150,
+          onEnd: (evt) => {
+            const leadId = (evt.item as HTMLElement).dataset.leadId;
+            const targetStage = (evt.to as HTMLElement).dataset.boardStage as LeadStage | undefined;
+            if (leadId && targetStage && evt.to !== evt.from) {
+              void handlers.onStageDrop(leadId, targetStage);
+            }
+          },
+        });
       });
     });
   }

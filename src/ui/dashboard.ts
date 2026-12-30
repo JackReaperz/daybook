@@ -19,7 +19,7 @@ import {
   formatWhatsAppScorecard,
 } from '../services/reports';
 import { parseSmartPaste } from '../services/smart-paste';
-import type { AdvisorSettings, Lead, ScriptTemplate } from '../types';
+import type { AdvisorSettings, Lead, LeadStage, ScriptTemplate } from '../types';
 import { renderEmbeddedCalendarWidget } from './calendar';
 import { iconSvg } from './icons';
 import type { PageKey } from './shell';
@@ -34,6 +34,7 @@ export interface DashboardHandlers {
   onNavigate: (page: PageKey) => void;
   onOpenMomentum: () => void;
   onOpenCapture: () => void;
+  onOpenPipelineStage: (stage: LeadStage) => void;
   onAutoFind: () => void;
   onStartSprint: () => void;
   onOpenRoute: () => void;
@@ -177,7 +178,15 @@ export function renderDashboard(
               </div>
               <div class="row-actions">
                 <span class="mono" style="font-size:12px;">Quota: <strong>${esc(metrics.callsToday)}/${esc(settings.dailyCallGoal)}</strong></span>
-                <button type="button" class="btn btn-secondary btn-xs" id="watch-edit-btn">Set Hours</button>
+                <details style="position:relative;">
+                  <summary class="btn btn-secondary btn-xs" style="list-style:none; cursor:pointer;">Set Hours</summary>
+                  <form id="watch-hours-form" style="position:absolute; right:0; top:calc(100% + 6px); z-index:40; background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--radius-sm); padding:10px; box-shadow:var(--shadow-lg); display:flex; align-items:center; gap:6px; white-space:nowrap;">
+                    <input type="time" class="input" id="watch-start-in" value="${escAttr(`${String(wdCfg.startHour).padStart(2, '0')}:${String(wdCfg.startMin).padStart(2, '0')}`)}" style="width:106px; padding:4px 6px;" />
+                    <span class="muted">to</span>
+                    <input type="time" class="input" id="watch-end-in" value="${escAttr(`${String(wdCfg.endHour).padStart(2, '0')}:${String(wdCfg.endMin).padStart(2, '0')}`)}" style="width:106px; padding:4px 6px;" />
+                    <button type="submit" class="btn btn-primary btn-xs">Save</button>
+                  </form>
+                </details>
               </div>
             </section>`
           : ''
@@ -337,10 +346,10 @@ export function renderDashboard(
                             .slice(0, 5)
                             .map(
                               ({ stage, count }) => `
-                              <span class="badge mono" style="font-size:11px;">
+                              <button type="button" class="badge mono" data-dash-stage="${escAttr(stage.key)}" style="font-size:11px; cursor:pointer;" title="Open ${escAttr(stage.label)} leads in Pipeline">
                                 <span class="dot" style="background:${escAttr(stage.color)}"></span>
                                 ${esc(stage.shortLabel)} ${esc(count)}/${esc(maxCount > 0 ? leads.length : 0)}
-                              </span>
+                              </button>
                             `,
                             )
                             .join('')}
@@ -469,26 +478,23 @@ function bindDashboardEvents(
   settings: AdvisorSettings,
   handlers: DashboardHandlers,
 ): void {
-  container.querySelector('#watch-edit-btn')?.addEventListener('click', () => {
-    const cur = getWorkdayConfig();
-    const raw = window.prompt(
-      'Set workday hours in 24h format (Start-End, e.g. 09:00-18:00):',
-      `${String(cur.startHour).padStart(2, '0')}:${String(cur.startMin).padStart(2, '0')}-${String(cur.endHour).padStart(2, '0')}:${String(cur.endMin).padStart(2, '0')}`,
-    );
-    if (!raw) return;
-    const match = raw.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
-    if (!match) {
-      showToast('Use format HH:MM-HH:MM (e.g. 09:00-18:00)');
-      return;
-    }
-    saveWorkdayConfig({
-      startHour: Math.min(23, Math.max(0, Number(match[1]))),
-      startMin: Math.min(59, Math.max(0, Number(match[2]))),
-      endHour: Math.min(23, Math.max(0, Number(match[3]))),
-      endMin: Math.min(59, Math.max(0, Number(match[4]))),
-    });
+  container.querySelector<HTMLFormElement>('#watch-hours-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = container.querySelector<HTMLInputElement>('#watch-start-in')?.value ?? '09:00';
+    const en = container.querySelector<HTMLInputElement>('#watch-end-in')?.value ?? '18:00';
+    const [sh, sm] = s.split(':').map(Number);
+    const [eh, em] = en.split(':').map(Number);
+    if (!Number.isFinite(sh) || !Number.isFinite(eh)) return;
+    saveWorkdayConfig({ startHour: sh!, startMin: sm || 0, endHour: eh!, endMin: em || 0 });
     renderDashboard(container, leads, templates, settings, handlers);
     showToast('Workday hours updated');
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-dash-stage]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const st = btn.dataset.dashStage as LeadStage | undefined;
+      if (st) handlers.onOpenPipelineStage(st);
+    });
   });
 
   container.querySelectorAll<HTMLElement>('[data-dash-lead]').forEach((el) => {

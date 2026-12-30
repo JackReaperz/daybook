@@ -143,10 +143,25 @@ export const ScriptTemplateSchema = v.object({
   whatsapp: v.string(),
 });
 
+export const BackupUiPrefsSchema = v.object({
+  themePreset: v.optional(v.string()),
+  containerStyle: v.optional(v.picklist(['hairline', 'bento'])),
+  workday: v.optional(
+    v.object({
+      startHour: v.number(),
+      startMin: v.number(),
+      endHour: v.number(),
+      endMin: v.number(),
+    }),
+  ),
+  cockpitChips: v.optional(v.record(v.string(), v.boolean())),
+});
+
 export const BackupBundleSchema = v.object({
   version: v.literal(3),
   exportedAt: v.pipe(v.string(), v.minLength(1)),
   leads: v.array(LeadSchema),
   templates: v.optional(v.array(ScriptTemplateSchema), []),
   settings: v.optional(AdvisorSettingsSchema),
+  uiPrefs: v.optional(BackupUiPrefsSchema),
 });

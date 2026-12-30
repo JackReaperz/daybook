@@ -59,6 +59,7 @@ import {
 } from './ui/find';
 import { destroyMomentumChart } from './ui/momentum';
 import { renderPipeline, type PipelineState } from './ui/pipeline';
+import { stopRoleplayTimer } from './ui/roleplay';
 import { renderSettings } from './ui/settings';
 import { renderAppShellHtml, type PageKey } from './ui/shell';
 import { bindAppShellEvents } from './ui/shell-events';
@@ -153,9 +154,12 @@ export class LeadMachineApp {
   }
 
   private rerenderAll(): void {
+    const prevScroll = this.root.querySelector<HTMLElement>('#page-content')?.scrollTop ?? 0;
     this.renderShell();
     this.renderCurrentPage();
     this.renderDrawer();
+    const nextCanvas = this.root.querySelector<HTMLElement>('#page-content');
+    if (nextCanvas && prevScroll > 0) nextCanvas.scrollTop = prevScroll;
   }
 
   private async reloadAndRender(): Promise<void> {
@@ -237,7 +241,10 @@ export class LeadMachineApp {
 
     if (this.page !== 'today') stopDashboardClock();
     if (this.page !== 'scout') destroyFindMap();
-    if (this.page !== 'studio') destroyMomentumChart();
+    if (this.page !== 'studio') {
+      destroyMomentumChart();
+      stopRoleplayTimer();
+    }
 
     if (this.page === 'scout') {
       renderScoutWorkspace(content, this.leads, this.findState, this.getFindHandlers());
@@ -253,6 +260,7 @@ export class LeadMachineApp {
         onNavigate: (target) => this.navigate(target),
         onOpenMomentum: () => { this.studioTab = 'momentum'; this.navigate('studio'); },
         onOpenCapture: () => { this.findState.scoutMode = 'capture'; this.navigate('scout'); },
+        onOpenPipelineStage: (stage) => { this.pipelineState.stageFilter = stage; this.navigate('pipeline'); },
         onAutoFind: () => this.runAutoFind(),
         onStartSprint: () => this.openSprint(),
         onOpenRoute: () => this.openRoute(),

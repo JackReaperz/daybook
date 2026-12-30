@@ -34,6 +34,8 @@ export interface ShellEventHandlers {
   onChipsChanged: () => void;
 }
 
+let outsideClickBound = false;
+
 export function bindAppShellEvents(h: ShellEventHandlers): void {
   h.root.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -96,11 +98,15 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
     });
   });
 
-  document.addEventListener('click', (evt) => {
-    if (themePopover?.classList.contains('open') && !(evt.target as HTMLElement)?.closest('.v4-theme-wrap')) {
-      themePopover.classList.remove('open');
-    }
-  });
+  if (!outsideClickBound) {
+    outsideClickBound = true;
+    document.addEventListener('click', (evt) => {
+      const openPop = document.querySelector<HTMLElement>('#theme-popover.open');
+      if (openPop && !(evt.target as HTMLElement)?.closest('.v4-theme-wrap')) {
+        openPop.classList.remove('open');
+      }
+    });
+  }
 
   h.root.querySelector('#top-settings-btn')?.addEventListener('click', () => h.onNavigate('settings'));
   h.root.querySelector('#top-add-lead')?.addEventListener('click', h.onOpenAddLead);

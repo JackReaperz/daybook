@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lead-machine-v3-shell-v1';
+const CACHE_NAME = 'lead-machine-v5-shell';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -28,6 +28,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Network-first for HTML navigation so users never get stuck on stale builds
+  if (request.mode === 'navigate' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first for hashed immutable assets
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

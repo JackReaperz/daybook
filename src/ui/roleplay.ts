@@ -69,7 +69,7 @@ const CHANNELS: Array<{ key: RoleplayChannel | 'all'; label: string }> = [
   { key: 'Closing Table', label: 'Closing Table' },
 ];
 
-function stopTimer(): void {
+export function stopRoleplayTimer(): void {
   if (timerHandle) {
     clearInterval(timerHandle);
     timerHandle = null;
@@ -229,7 +229,7 @@ export function renderRoleplayDojo(body: HTMLElement): void {
     btn.addEventListener('click', () => {
       const ch = btn.dataset.rpCh as RoleplayChannel | 'all' | undefined;
       if (ch && ch !== selectedChannel) {
-        stopTimer();
+        stopRoleplayTimer();
         selectedChannel = ch;
         secondsLeft = 180;
         renderRoleplayDojo(body);
@@ -240,7 +240,7 @@ export function renderRoleplayDojo(body: HTMLElement): void {
   body.querySelectorAll<HTMLButtonElement>('[data-rp-sc]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.rpSc) {
-        stopTimer();
+        stopRoleplayTimer();
         selectedScenarioId = btn.dataset.rpSc;
         secondsLeft = 180;
         renderRoleplayDojo(body);
@@ -255,7 +255,7 @@ export function renderRoleplayDojo(body: HTMLElement): void {
       const el = body.querySelector('#rp-timer-display');
       if (el) el.textContent = formatTimer(secondsLeft);
       if (secondsLeft === 0) {
-        stopTimer();
+        stopRoleplayTimer();
         showToast('Time is up! Score Self & Buddy now.');
       }
     }, 1000);
@@ -263,12 +263,12 @@ export function renderRoleplayDojo(body: HTMLElement): void {
   });
 
   body.querySelector('#rp-timer-pause')?.addEventListener('click', () => {
-    stopTimer();
+    stopRoleplayTimer();
     renderRoleplayDojo(body);
   });
 
   body.querySelector('#rp-timer-reset')?.addEventListener('click', () => {
-    stopTimer();
+    stopRoleplayTimer();
     secondsLeft = 180;
     renderRoleplayDojo(body);
   });
@@ -303,7 +303,7 @@ export function renderRoleplayDojo(body: HTMLElement): void {
   });
 
   body.querySelector('#rp-swap-roles')?.addEventListener('click', () => {
-    stopTimer();
+    stopRoleplayTimer();
     selfScores = {};
     buddyScores = {};
     secondsLeft = 180;
