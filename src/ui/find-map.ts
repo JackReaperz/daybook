@@ -3,6 +3,7 @@ import { BUSINESS_CATEGORIES, CATEGORY_MAP } from '../data';
 import { db } from '../db';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { findDuplicate } from '../services/dedupe';
+import { getUiCopy } from '../services/i18n';
 import { lookupMalaysiaTown, searchOverpassLeads } from '../services/overpass';
 import { normalizeMyPhone } from '../services/phone';
 import type { CategoryKey, Lead, TerritorySweep } from '../types';
@@ -137,7 +138,7 @@ export function renderOsmTab(
         <div class="scout-floating-rail" id="scout-floating-rail" style="width:${initialW}px; ${posStyle}">
           <div class="scout-drag-bar" id="scout-drag-bar" title="Drag to move panel">
             <span class="scout-drag-grip"></span>
-            <span style="font-size:10.5px; color:var(--text-muted); font-weight:600; letter-spacing:0.04em; text-transform:uppercase;">Scout Panel · Drag to Move</span>
+            <span style="font-size:10.5px; color:var(--text-muted); font-weight:600; letter-spacing:0.04em; text-transform:uppercase;">${esc(getUiCopy().scoutDragLabel)}</span>
           </div>
           <div class="scout-rail-head" id="osm-controls-slot"></div>
           <div class="scout-rail-list" id="osm-results-slot"></div>
@@ -235,6 +236,7 @@ function updateControlsAndResults(
   const prevCatScroll = controlsSlot.querySelector<HTMLElement>('.cat-dropdown-menu')?.scrollTop ?? 0;
   const prevResultsScroll = resultsSlot.scrollTop;
 
+  const ui = getUiCopy();
   const osmCategories = BUSINESS_CATEGORIES.filter((c) => c.osmTags.length > 0);
   const visibleResults = state.hasPhoneOnly
     ? state.results.filter((r) => r.hasPhone)
@@ -245,14 +247,14 @@ function updateControlsAndResults(
       <input
         class="input"
         id="osm-town-input"
-        placeholder="Town in Malaysia (e.g. Wangsa Maju, Subang)..."
+        placeholder="${escAttr(ui.townPlaceholder)}"
         value="${escAttr(state.areaLabel)}"
         style="flex:1; min-width:150px;"
       />
       <button type="submit" class="btn btn-secondary btn-sm">
-        ${iconSvg('search', 14)} Go
+        ${iconSvg('search', 14)} ${esc(ui.goBtn)}
       </button>
-      <button type="button" class="btn btn-secondary btn-sm" id="osm-reset-rail" title="Reset panel width to default">
+      <button type="button" class="btn btn-secondary btn-sm" id="osm-reset-rail" title="Reset panel size & position">
         ${iconSvg('reset', 13)}
       </button>
     </form>
@@ -266,17 +268,17 @@ function updateControlsAndResults(
       </select>
       <label class="toggle-chip">
         <input type="checkbox" id="osm-phone-only" ${state.hasPhoneOnly ? 'checked' : ''} />
-        <span>Phone only</span>
+        <span>${esc(ui.phoneOnly)}</span>
       </label>
       <button class="btn btn-primary btn-sm" id="osm-search-btn" ${state.isSearching ? 'disabled' : ''} style="margin-left:auto;">
-        ${iconSvg('search', 14)} ${state.isSearching ? 'Searching...' : 'Search Area'}
+        ${iconSvg('search', 14)} ${state.isSearching ? esc(ui.searching) : esc(ui.searchArea)}
       </button>
     </div>
 
     <div class="cat-dropdown-wrap">
       <div class="row-actions" style="justify-content:space-between; align-items:center;">
         <button type="button" class="btn btn-secondary btn-xs" id="osm-toggle-cats">
-          Categories (${esc(state.selectedCategories.length)}) ${catPickerOpen ? '▲' : '▼'}
+          ${esc(ui.categoriesLabel)} (${esc(state.selectedCategories.length)}) ${catPickerOpen ? '▲' : '▼'}
         </button>
         <span class="muted" style="font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;">
           ${esc(
@@ -313,7 +315,7 @@ function updateControlsAndResults(
       ${
         visibleResults.length > 0
           ? `<button class="btn btn-secondary btn-xs" id="osm-add-all-btn">
-              ${iconSvg('plus', 12)} Add All (${esc(visibleResults.length)})
+              ${iconSvg('plus', 12)} ${esc(ui.addAllBtn)} (${esc(visibleResults.length)})
             </button>`
           : ''
       }
@@ -345,7 +347,7 @@ function updateControlsAndResults(
 
   resultsSlot.innerHTML =
     visibleResults.length === 0
-      ? `<div class="empty-state" style="padding:28px 12px;"><p class="muted">No results yet. Pick categories and click Search Area.</p></div>`
+      ? `<div class="empty-state" style="padding:28px 12px;"><p class="muted">${esc(ui.noScoutResults)}</p></div>`
       : visibleResults
           .map((item) => {
             const cat = CATEGORY_MAP[item.category ?? 'other'];

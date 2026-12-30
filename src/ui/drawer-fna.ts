@@ -3,6 +3,7 @@ import { WARM_REFERRAL_ASK_BY_LANG } from '../data/roleplay';
 import { esc, escAttr } from '../html-utils';
 import { DEFAULT_FNA } from '../schemas';
 import { getGlobalLanguage } from '../services/game-feel';
+import { getUiCopy } from '../services/i18n';
 import type { AdvisorSettings, FactFindData, Lead, SubmissionStatus } from '../types';
 import { iconSvg } from './icons';
 
@@ -43,6 +44,7 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
   const fna: FactFindData = { ...DEFAULT_FNA, ...(lead.fna ?? {}) };
   const readyCount = [fna.gapAgreed, fna.budgetCleared, fna.decisionMakerAligned].filter(Boolean).length;
   const lang = getGlobalLanguage();
+  const ui = getUiCopy(lang);
   const referralAsk = renderScriptTemplate(WARM_REFERRAL_ASK_BY_LANG[lang], lead, settings);
   const fnaSummary = formatFactFindSummary(lead);
   const customProtectVal = PROTECT_CHIPS.includes(fna.monthlyProtect) ? '' : fna.monthlyProtect;
@@ -50,36 +52,36 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
   return `
     <div class="drawer-section">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-        <span class="section-label" style="margin:0;">1-Tap Malaysian Takaful Fact-Find</span>
+        <span class="section-label" style="margin:0;">${esc(ui.fnaHeader)}</span>
         <div class="row-actions">
-          <span class="badge" style="color:var(--success); font-size:10.5px;">Auto-saved to Pipeline ✓</span>
+          <span class="badge" style="color:var(--success); font-size:10.5px;">${esc(ui.autoSavedBadge)}</span>
           <button type="button" class="btn btn-secondary btn-xs" data-copy-script="${escAttr(fnaSummary)}">
-            ${iconSvg('copy', 12)} Copy Summary
+            ${iconSvg('copy', 12)} ${esc(ui.copySummary)}
           </button>
           <span class="badge" style="color:${readyCount === 3 ? 'var(--success)' : 'var(--accent)'};">
-            Readiness: ${esc(readyCount)} / 3
+            ${esc(ui.readinessLabel)} ${esc(readyCount)} / 3
           </span>
         </div>
       </div>
 
-      ${renderChipRow('#1 Protection Priority', 'primaryGoal', GOAL_CHIPS, fna.primaryGoal ?? '')}
-      ${renderChipRow('Monthly Income / Overhead to Protect', 'monthlyProtect', PROTECT_CHIPS, fna.monthlyProtect)}
+      ${renderChipRow(ui.fnaPriority, 'primaryGoal', GOAL_CHIPS, fna.primaryGoal ?? '')}
+      ${renderChipRow(ui.fnaIncome, 'monthlyProtect', PROTECT_CHIPS, fna.monthlyProtect)}
 
       <div style="display:flex; gap:6px; margin:-4px 0 12px;">
         <input class="input" id="fna-custom-income" value="${escAttr(customProtectVal)}" placeholder="Or exact custom amount (e.g. RM2,200/mo)" style="padding:5px 8px; font-size:12px;" />
         <button type="button" class="btn btn-secondary btn-xs" id="fna-save-custom-income">Set</button>
       </div>
 
-      ${renderChipRow('Comfort Contribution Budget / Month', 'comfortBudget', BUDGET_CHIPS, fna.comfortBudget)}
-      ${renderChipRow('Dependants', 'dependants', DEPENDANT_CHIPS, fna.dependants)}
-      ${renderChipRow('Existing Coverage', 'existingCoverage', COVERAGE_CHIPS, fna.existingCoverage)}
-      ${renderChipRow('Age Band', 'ageBand', AGE_CHIPS, fna.ageBand ?? '')}
-      ${renderChipRow('Smoking & Health (Underwriting)', 'smoker', SMOKER_CHIPS, fna.smoker ?? '')}
-      ${renderChipRow('Health Status', 'healthFlag', HEALTH_CHIPS, fna.healthFlag ?? '')}
-      ${renderChipRow('Decision Maker', 'decisionMaker', MAKER_CHIPS, fna.decisionMaker)}
+      ${renderChipRow(ui.fnaBudget, 'comfortBudget', BUDGET_CHIPS, fna.comfortBudget)}
+      ${renderChipRow(ui.fnaDependants, 'dependants', DEPENDANT_CHIPS, fna.dependants)}
+      ${renderChipRow(ui.fnaExisting, 'existingCoverage', COVERAGE_CHIPS, fna.existingCoverage)}
+      ${renderChipRow(ui.fnaAge, 'ageBand', AGE_CHIPS, fna.ageBand ?? '')}
+      ${renderChipRow(ui.fnaSmoker, 'smoker', SMOKER_CHIPS, fna.smoker ?? '')}
+      ${renderChipRow(ui.fnaHealth, 'healthFlag', HEALTH_CHIPS, fna.healthFlag ?? '')}
+      ${renderChipRow(ui.fnaDecisionMaker, 'decisionMaker', MAKER_CHIPS, fna.decisionMaker)}
 
       <div style="margin-top:12px;">
-        <div class="field-label" style="margin-bottom:6px;">3-Point Closing Readiness Check</div>
+        <div class="field-label" style="margin-bottom:6px;">${esc(ui.fnaReadinessCheck)}</div>
         <div class="pill-group">
           <button type="button" class="pill ${fna.gapAgreed ? 'active' : ''}" data-fna-bool="gapAgreed">
             ${fna.gapAgreed ? '✓ ' : ''}Gap Agreed
@@ -94,15 +96,15 @@ export function renderFactFindTab(lead: Lead, settings: AdvisorSettings): string
       </div>
 
       <div class="form-field" style="margin-top:12px;">
-        <label class="field-label" for="fna-gap-note">1-Line Agreed Gap / Client's Own Words</label>
+        <label class="field-label" for="fna-gap-note">${esc(ui.fnaClientWords)}</label>
         <div style="display:flex; gap:6px;">
           <input class="input" id="fna-gap-note" value="${escAttr(fna.gapNote)}" placeholder="e.g. Wants RM3k/mo income cover if warded..." />
-          <button type="button" class="btn btn-primary btn-sm" id="fna-save-note">Save &amp; Sync</button>
+          <button type="button" class="btn btn-primary btn-sm" id="fna-save-note">${esc(ui.saveAndSync)}</button>
         </div>
       </div>
       <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border);">
-        <span class="muted" style="font-size:11.5px;">Every chip tap saves immediately and appears on your Pipeline row.</span>
-        <button type="button" class="btn btn-primary btn-xs" id="fna-save-all">Save Fact-Find to Pipeline ✓</button>
+        <span class="muted" style="font-size:11.5px;">${esc(ui.fnaAutoSaveHint)}</span>
+        <button type="button" class="btn btn-primary btn-xs" id="fna-save-all">${esc(ui.saveFnaToPipeline)}</button>
       </div>
     </div>
 

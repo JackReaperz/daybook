@@ -1,3 +1,5 @@
+import { esc } from '../html-utils';
+import { getUiCopy } from '../services/i18n';
 import type { NewLeadInput } from '../services/leads';
 import { KL_DEFAULT_CENTER, type OsmLeadCandidate } from '../services/overpass';
 import type { CategoryKey, Lead, TerritorySweep } from '../types';
@@ -72,21 +74,22 @@ export function renderScoutWorkspace(
   const body = container.querySelector<HTMLElement>('#scout-mode-body');
   if (!bar || !body) return;
 
+  const ui = getUiCopy();
   bar.innerHTML = `
     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-      <h1 class="serif-title" style="font-size:22px;">Scout &amp; Capture</h1>
+      <h1 class="serif-title" style="font-size:22px;">${esc(ui.scoutTitle)}</h1>
       <div class="studio-subdock">
         <button type="button" class="studio-tab ${state.scoutMode === 'map' ? 'active' : ''}" data-scout-mode="map">
-          ${iconSvg('find', 14)} Map HUD
+          ${iconSvg('find', 14)} ${esc(ui.mapHudTab)}
         </button>
         <button type="button" class="studio-tab ${state.scoutMode === 'capture' ? 'active' : ''}" data-scout-mode="capture">
-          ${iconSvg('inbox', 14)} Capture Workbench
+          ${iconSvg('inbox', 14)} ${esc(ui.captureWorkbenchTab)}
         </button>
       </div>
     </div>
     <div class="row-actions">
-      <button type="button" class="btn btn-secondary btn-xs" id="scout-csv-btn">${iconSvg('csv', 13)} Import CSV</button>
-      <button type="button" class="btn btn-secondary btn-xs" id="scout-manual-btn">${iconSvg('plus', 13)} Manual Entry</button>
+      <button type="button" class="btn btn-secondary btn-xs" id="scout-csv-btn">${iconSvg('csv', 13)} ${esc(ui.importCsvBtn)}</button>
+      <button type="button" class="btn btn-secondary btn-xs" id="scout-manual-btn">${iconSvg('plus', 13)} ${esc(ui.manualEntryBtn)}</button>
     </div>
   `;
 
@@ -118,12 +121,13 @@ function renderCaptureWorkbench(
   state: FindState,
   handlers: FindHandlers,
 ): void {
+  const ui = getUiCopy();
   body.innerHTML = `
     <div class="v4-canvas-inner">
       <div class="capture-grid">
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">Paste From Google Maps or Website</h2>
+            <h2 class="panel-title">${esc(ui.pasteMapsTitle)}</h2>
           </div>
           <div class="panel-body" id="capture-paste-slot"></div>
         </section>
@@ -131,14 +135,14 @@ function renderCaptureWorkbench(
         <div class="capture-stack">
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Add a Friend or Referral (3 Seconds)</h2>
+              <h2 class="panel-title">${esc(ui.addFriendTitle)}</h2>
             </div>
             <div class="panel-body" id="capture-warm-slot"></div>
           </section>
 
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Upload a Spreadsheet or Add Manually</h2>
+              <h2 class="panel-title">${esc(ui.uploadCsvTitle)}</h2>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
               <p class="muted" style="font-size:13px;">

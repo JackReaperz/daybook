@@ -12,6 +12,7 @@ import {
   type CockpitChips,
   type CockpitMode,
 } from '../services/game-feel';
+import { getUiCopy } from '../services/i18n';
 import { toggleSoundEnabled } from '../services/tactile';
 import {
   setContainerStyle,
@@ -100,7 +101,7 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
       if (!lang) return;
       setGlobalLanguage(lang);
       h.onChipsChanged();
-      showToast(`Script Language locked: ${lang.toUpperCase()}`);
+      showToast(getUiCopy(lang).langSwitchedToast);
     });
   });
 

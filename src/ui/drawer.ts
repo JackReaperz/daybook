@@ -4,6 +4,7 @@ import { getPlaybookScripts, type ScriptTone } from '../data/playbooks';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { DEFAULT_FNA } from '../schemas';
 import { getGlobalLanguage } from '../services/game-feel';
+import { getUiCopy } from '../services/i18n';
 import {
   generateCalendarIcs,
   generateVCard,
@@ -75,6 +76,7 @@ export function renderLeadDrawer(
     templates[0];
 
   const activeTone = handlers.scriptTone ?? getGlobalLanguage();
+  const ui = getUiCopy(activeTone);
   const scripts = getPlaybookScripts(activeTone, tmpl, false, lead.category);
   const walkInScript = renderScriptTemplate(scripts.walkIn, lead, settings);
   const gateScript = renderScriptTemplate(scripts.gatekeeper, lead, settings);
@@ -156,7 +158,7 @@ export function renderLeadDrawer(
       }
       <a class="btn btn-secondary btn-sm" href="${escAttr(mapsUrl)}" target="_blank" rel="noopener noreferrer">${iconSvg('external', 14)} Maps</a>
       <button type="button" class="btn btn-secondary btn-sm" id="drawer-paste-enrich" title="Paste any copied Google Maps or web listing to fill blank fields">
-        ${iconSvg('copy', 14)} Paste &amp; Fill
+        ${iconSvg('copy', 14)} ${esc(ui.pasteAndFill)}
       </button>
     </div>
 
@@ -171,10 +173,10 @@ export function renderLeadDrawer(
     </div>
 
     <div class="tab-bar">
-      <button class="tab-btn ${handlers.activeTab === 'prep' ? 'active' : ''}" data-drawer-tab="prep">1. Prep Kit</button>
-      <button class="tab-btn ${handlers.activeTab === 'call' ? 'active' : ''}" data-drawer-tab="call">2. Call &amp; Scripts</button>
-      <button class="tab-btn ${handlers.activeTab === 'fna' ? 'active' : ''}" data-drawer-tab="fna">3. Fact-Find</button>
-      <button class="tab-btn ${handlers.activeTab === 'edit' ? 'active' : ''}" data-drawer-tab="edit">4. Edit</button>
+      <button class="tab-btn ${handlers.activeTab === 'prep' ? 'active' : ''}" data-drawer-tab="prep">${esc(ui.tabPrep)}</button>
+      <button class="tab-btn ${handlers.activeTab === 'call' ? 'active' : ''}" data-drawer-tab="call">${esc(ui.tabCall)}</button>
+      <button class="tab-btn ${handlers.activeTab === 'fna' ? 'active' : ''}" data-drawer-tab="fna">${esc(ui.tabFna)}</button>
+      <button class="tab-btn ${handlers.activeTab === 'edit' ? 'active' : ''}" data-drawer-tab="edit">${esc(ui.tabEdit)}</button>
     </div>
 
     <div class="drawer-body">

@@ -15,6 +15,7 @@ import {
   type CockpitMode,
 } from '../services/game-feel';
 import { isSoundEnabled, playClickTick, toggleSoundEnabled } from '../services/tactile';
+import { getUiCopy } from '../services/i18n';
 import {
   getContainerStyle,
   getThemePreset,
@@ -59,6 +60,7 @@ export function renderSettings(
   const chips = getCockpitChips();
   const cockpitMode = getCockpitMode();
   const lang = getGlobalLanguage();
+  const ui = getUiCopy(lang);
   const soundOn = isSoundEnabled();
   const runnerOn = isRunnerVisionOn();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -67,8 +69,8 @@ export function renderSettings(
     <div style="display:flex; flex-direction:column; gap:16px;">
       <header class="studio-header" style="margin-bottom:2px;">
         <div>
-          <h1 class="serif-title" style="font-size:26px;">Daybook Settings &amp; Cockpit Control</h1>
-          <p class="muted" style="font-size:13.5px;">Customize your profile, palettes, workday hours, modules, backups, and updates in one place.</p>
+          <h1 class="serif-title" style="font-size:26px;">${esc(ui.settingsTitle)}</h1>
+          <p class="muted" style="font-size:13.5px;">${esc(ui.settingsSub)}</p>
         </div>
       </header>
 
@@ -76,7 +78,7 @@ export function renderSettings(
         <div class="capture-stack">
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Advisor Profile &amp; Targets (Local Only)</h2>
+              <h2 class="panel-title">${esc(ui.settingsProfileTitle)}</h2>
               <span class="muted">Never committed to GitHub</span>
             </div>
             <form class="panel-body" id="settings-form">
@@ -103,18 +105,18 @@ export function renderSettings(
                 </div>
               </div>
               <div style="margin-top:14px;">
-                <button type="submit" class="btn btn-primary btn-sm">Save Advisor Profile</button>
+                <button type="submit" class="btn btn-primary btn-sm">${esc(ui.settingsSaveProfile)}</button>
               </div>
             </form>
           </section>
 
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Appearance Studio (12 Palettes)</h2>
+              <h2 class="panel-title">${esc(ui.settingsAppearanceTitle)}</h2>
               <div class="mode-switch">
-                <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-set-cont="hairline">Hairline</button>
-                <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-set-cont="bento">Tactile</button>
-                <button type="button" class="mode-switch-btn ${activeContainer === 'glass' ? 'active' : ''}" data-set-cont="glass">Glass</button>
+                <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-set-cont="hairline">${esc(ui.surfaceHairline)}</button>
+                <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-set-cont="bento">${esc(ui.surfaceTactile)}</button>
+                <button type="button" class="mode-switch-btn ${activeContainer === 'glass' ? 'active' : ''}" data-set-cont="glass">${esc(ui.surfaceGlass)}</button>
               </div>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:12px;">
@@ -139,12 +141,12 @@ export function renderSettings(
 
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Workday Watch, Audio &amp; Cockpit Chips</h2>
+              <h2 class="panel-title">${esc(ui.settingsWorkdayTitle)}</h2>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:14px;">
               <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
                 <div>
-                  <div class="field-label" style="margin-bottom:5px;">Global Script Language</div>
+                  <div class="field-label" style="margin-bottom:5px;">${esc(ui.appLanguage)}</div>
                   <div class="mode-switch">
                     <button type="button" class="mode-switch-btn ${lang === 'en' ? 'active' : ''}" data-set-lang="en">English</button>
                     <button type="button" class="mode-switch-btn ${lang === 'bm' ? 'active' : ''}" data-set-lang="bm">BM</button>
@@ -152,10 +154,10 @@ export function renderSettings(
                   </div>
                 </div>
                 <div>
-                  <div class="field-label" style="margin-bottom:5px;">Experience Mode</div>
+                  <div class="field-label" style="margin-bottom:5px;">${esc(ui.cockpitMode)}</div>
                   <div class="mode-switch">
-                    <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-set-mode="rookie">Rookie Simple</button>
-                    <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-set-mode="pro">Pro Cockpit</button>
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-set-mode="rookie">${esc(ui.rookieFull)}</button>
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-set-mode="pro">${esc(ui.proFull)}</button>
                   </div>
                 </div>
               </div>

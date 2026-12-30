@@ -1,4 +1,5 @@
 import { esc } from '../html-utils';
+import { getUiCopy } from '../services/i18n';
 import type { AdvisorSettings, Lead, ScriptTemplate } from '../types';
 import { destroyMomentumChart, renderMomentumPage } from './momentum';
 import { renderRoleplayDojo } from './roleplay';
@@ -40,19 +41,20 @@ export function renderStudioHub(container: HTMLElement, opts: StudioRenderOption
   if (opts.activeTab !== 'momentum') destroyMomentumChart();
 
   const meta = STUDIO_TITLES[opts.activeTab];
+  const ui = getUiCopy();
 
   container.innerHTML = `
     <div class="v4-canvas-inner">
       <header class="studio-header">
         <div>
-          <h1 class="serif-title" style="font-size:26px;">${esc(meta.title)}</h1>
-          <p class="muted" style="font-size:13.5px; margin-top:2px;">${esc(meta.subtitle)}</p>
+          <h1 class="serif-title" style="font-size:26px;">${esc(ui.studioTitle)} · ${esc(meta.title)}</h1>
+          <p class="muted" style="font-size:13.5px; margin-top:2px;">${esc(ui.studioSub)}</p>
         </div>
         <div class="studio-subdock" role="tablist" aria-label="Studio modules">
-          <button type="button" class="studio-tab ${opts.activeTab === 'playbooks' ? 'active' : ''}" data-studio-tab="playbooks">Playbooks</button>
-          <button type="button" class="studio-tab ${opts.activeTab === 'frameworks' ? 'active' : ''}" data-studio-tab="frameworks">Frameworks</button>
-          <button type="button" class="studio-tab ${opts.activeTab === 'roleplay' ? 'active' : ''}" data-studio-tab="roleplay">Roleplay Dojo</button>
-          <button type="button" class="studio-tab ${opts.activeTab === 'momentum' ? 'active' : ''}" data-studio-tab="momentum">Momentum</button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'playbooks' ? 'active' : ''}" data-studio-tab="playbooks">${esc(ui.studioPlaybooks)}</button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'frameworks' ? 'active' : ''}" data-studio-tab="frameworks">${esc(ui.studioFrameworks)}</button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'roleplay' ? 'active' : ''}" data-studio-tab="roleplay">${esc(ui.studioRoleplay)}</button>
+          <button type="button" class="studio-tab ${opts.activeTab === 'momentum' ? 'active' : ''}" data-studio-tab="momentum">${esc(ui.studioMomentum)}</button>
         </div>
       </header>
       <div id="studio-body-slot"></div>

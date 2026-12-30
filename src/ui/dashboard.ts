@@ -13,6 +13,7 @@ import {
   getWorkdayConfig,
   saveWorkdayConfig,
 } from '../services/game-feel';
+import { getUiCopy } from '../services/i18n';
 import type { NewLeadInput } from '../services/leads';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import {
@@ -59,15 +60,13 @@ interface FocusTask {
 }
 
 export function stopDashboardClock(): void {
-  if (clockTimer) {
-    clearInterval(clockTimer);
-    clockTimer = null;
-  }
+  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
 }
 
 function getGreeting(name: string): string {
+  const ui = getUiCopy();
   const hr = new Date().getHours();
-  const salutation = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const salutation = hr < 12 ? ui.greetMorning : hr < 18 ? ui.greetAfternoon : ui.greetEvening;
   const cleanName = name.trim().split(' ')[0];
   return cleanName ? `${salutation}, ${cleanName}` : salutation;
 }
@@ -141,6 +140,7 @@ export function renderDashboard(
   const armor = computeRejectionArmor(leads);
   const chips = getCockpitChips();
   const isRookie = getCockpitMode() === 'rookie';
+  const ui = getUiCopy();
   const wdCfg = getWorkdayConfig();
   const wdSnap = computeWorkdaySnapshot(wdCfg);
 
@@ -184,7 +184,7 @@ export function renderDashboard(
               </div>
               <div class="watch-meter-wrap">
                 <div class="watch-meter-meta">
-                  <span>Workday (${esc(wdSnap.rangeLabel)}) · <strong id="watch-pct">${esc(wdSnap.pctElapsed)}%</strong> elapsed</span>
+                  <span>Workday (${esc(wdSnap.rangeLabel)}) · <strong id="watch-pct">${esc(wdSnap.pctElapsed)}%</strong> ${esc(ui.elapsed)}</span>
                   <span id="watch-rem">${esc(wdSnap.remainingText)}</span>
                 </div>
                 <div class="watch-track">
@@ -192,9 +192,9 @@ export function renderDashboard(
                 </div>
               </div>
               <div class="row-actions">
-                <span class="mono" style="font-size:12px;">Quota: <strong>${esc(metrics.callsToday)}/${esc(settings.dailyCallGoal)}</strong></span>
+                <span class="mono" style="font-size:12px;">${esc(ui.quotaLabel)} <strong>${esc(metrics.callsToday)}/${esc(settings.dailyCallGoal)}</strong></span>
                 <details style="position:relative;">
-                  <summary class="btn btn-secondary btn-xs" style="list-style:none; cursor:pointer;">Set Hours</summary>
+                  <summary class="btn btn-secondary btn-xs" style="list-style:none; cursor:pointer;">${esc(ui.setHours)}</summary>
                   <form id="watch-hours-form" style="position:absolute; right:0; top:calc(100% + 6px); z-index:40; background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--radius-sm); padding:10px; box-shadow:var(--shadow-lg); display:flex; align-items:center; gap:6px; white-space:nowrap;">
                     <input type="time" class="input" id="watch-start-in" value="${escAttr(`${String(wdCfg.startHour).padStart(2, '0')}:${String(wdCfg.startMin).padStart(2, '0')}`)}" style="width:106px; padding:4px 6px;" />
                     <span class="muted">to</span>
@@ -214,17 +214,17 @@ export function renderDashboard(
             ${handlers.sessionCombo >= 2 ? `<span class="combo-pill">Flow Combo x${esc(handlers.sessionCombo)}</span>` : ''}
           </div>
           <div class="today-subline">
-            <span class="mono">${esc(focusQueue.length)} in queue</span>
+            <span class="mono">${esc(focusQueue.length)} ${esc(ui.inQueue)}</span>
             <span>·</span>
-            <span class="mono">${esc(metrics.totalAppts)}/${esc(settings.weeklyGoal)} appts this week</span>
+            <span class="mono">${esc(metrics.totalAppts)}/${esc(settings.weeklyGoal)} ${esc(ui.apptsWeekLabel)}</span>
             <span>·</span>
             <span class="mono">${esc(armor.remainingToNextYes)} rejections to next booking pace</span>
           </div>
         </div>
         <div class="row-actions">
-          <button type="button" class="btn btn-secondary btn-sm" id="dash-open-route">${iconSvg('find', 14)} Route Clipboard</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="dash-open-triage">${iconSvg('copy', 14)} Missing Phones</button>
-          <button type="button" class="btn btn-primary btn-sm" id="dash-start-sprint">${iconSvg('phone', 14)} 10-Call Sprint</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="dash-open-route">${iconSvg('find', 14)} ${esc(ui.routeClipboard)}</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="dash-open-triage">${iconSvg('copy', 14)} ${esc(ui.missingPhones)}</button>
+          <button type="button" class="btn btn-primary btn-sm" id="dash-start-sprint">${iconSvg('phone', 14)} ${esc(ui.tenCallSprint)}</button>
         </div>
       </header>
 
@@ -258,8 +258,8 @@ export function renderDashboard(
             peekQueue.length > 0
               ? `<div>
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <span class="dossier-kicker" style="color:var(--text-muted);">Up Next In Queue</span>
-                    <button type="button" class="btn btn-secondary btn-xs" data-dash-nav="pipeline">View All ${esc(leads.length)}</button>
+                    <span class="dossier-kicker" style="color:var(--text-muted);">${esc(ui.upNextInQueue)}</span>
+                    <button type="button" class="btn btn-secondary btn-xs" data-dash-nav="pipeline">${esc(ui.viewAll)} ${esc(leads.length)}</button>
                   </div>
                   <div class="dossier-peek-list">
                     ${peekQueue
@@ -292,12 +292,12 @@ export function renderDashboard(
                   ? `<section class="rhythm-card">
                       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                         <div>
-                          <div class="dossier-kicker" style="color:var(--text-muted);">Quick Drop</div>
-                          <div class="serif-title" style="font-size:18px; margin-top:1px;">Capture in 3 Seconds</div>
+                          <div class="dossier-kicker" style="color:var(--text-muted);">${esc(ui.quickDropKicker)}</div>
+                          <div class="serif-title" style="font-size:18px; margin-top:1px;">${esc(ui.capture3Sec)}</div>
                         </div>
                         <div class="mode-switch">
-                          <button type="button" class="mode-switch-btn ${quickCaptureMode === 'warm' ? 'active' : ''}" data-qc-mode="warm">Friend / Ref</button>
-                          <button type="button" class="mode-switch-btn ${quickCaptureMode === 'paste' ? 'active' : ''}" data-qc-mode="paste">Paste Maps</button>
+                          <button type="button" class="mode-switch-btn ${quickCaptureMode === 'warm' ? 'active' : ''}" data-qc-mode="warm">${esc(ui.friendRefTab)}</button>
+                          <button type="button" class="mode-switch-btn ${quickCaptureMode === 'paste' ? 'active' : ''}" data-qc-mode="paste">${esc(ui.pasteMapsTab)}</button>
                         </div>
                       </div>
                       ${

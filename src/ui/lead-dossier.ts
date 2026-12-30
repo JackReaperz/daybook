@@ -2,6 +2,7 @@ import { CATEGORY_MAP, STAGE_MAP } from '../data';
 import { esc, escAttr } from '../html-utils';
 import { DEFAULT_FNA } from '../schemas';
 import { compilePipelineIntelligence } from '../services/analytics';
+import { getUiCopy } from '../services/i18n';
 import { CALL_OUTCOME_PRESETS } from '../services/leads';
 import type { AdvisorSettings, CallOutcome, FactFindData, Lead, ScriptTemplate } from '../types';
 import { renderLeadDrawer, type DrawerHandlers } from './drawer';
@@ -38,6 +39,7 @@ export function renderLeadDossierPage(
   const readyCount = [fna.gapAgreed, fna.budgetCleared, fna.decisionMakerAligned].filter(Boolean).length;
   const intel = compilePipelineIntelligence(allLeads);
   const catStat = intel.byCategory.find((c) => c.category === lead.category);
+  const ui = getUiCopy();
 
   let selectedObjTag = '';
 
@@ -46,7 +48,7 @@ export function renderLeadDossierPage(
       <div class="dossier-page-bar">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-sm" id="dossier-back-btn">
-            ${iconSvg('collapse', 14)} Back to Pipeline
+            ${iconSvg('collapse', 14)} ${esc(ui.backToPipeline)}
           </button>
           <div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -56,16 +58,16 @@ export function renderLeadDossierPage(
             </div>
             <div class="muted" style="font-size:12px;">
               ${esc(lead.area || 'Malaysia')} · ${esc(lead.callCount ?? 0)} call${(lead.callCount ?? 0) === 1 ? '' : 's'}
-              · Switch to Today / Scout / Studio anytime to keep this lead docked as a Side Drawer.
+              · ${esc(ui.dossierDockHint)}
             </div>
           </div>
         </div>
         <div class="row-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="dossier-prev-btn" ${handlers.drawerHandlers.hasPrev ? '' : 'disabled'}>
-            ${iconSvg('collapse', 14)} Prev
+            ${iconSvg('collapse', 14)} ${esc(ui.prevBtn)}
           </button>
           <button type="button" class="btn btn-secondary btn-sm" id="dossier-next-btn" ${handlers.drawerHandlers.hasNext ? '' : 'disabled'}>
-            Next ${iconSvg('expand', 14)}
+            ${esc(ui.nextBtn)} ${iconSvg('expand', 14)}
           </button>
         </div>
       </div>
@@ -76,13 +78,13 @@ export function renderLeadDossierPage(
         <div class="dossier-intel-col">
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Log Call Note &amp; Objection</h2>
-              <span class="muted" style="font-size:11.5px;">Auto-compiled to Insights</span>
+              <h2 class="panel-title">${esc(ui.logCallNoteTitle)}</h2>
+              <span class="muted" style="font-size:11.5px;">${esc(ui.autoCompiledHint)}</span>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
-              <textarea class="textarea" id="dossier-call-note" style="min-height:72px;" placeholder="What did they say? (e.g. 'Boss in meeting, ask to WA brochure first')"></textarea>
+              <textarea class="textarea" id="dossier-call-note" style="min-height:72px;" placeholder="${escAttr(ui.whatDidTheySayPlaceholder)}"></textarea>
               <div>
-                <div class="field-label" style="margin-bottom:5px;">Tag Objection Heard (Optional)</div>
+                <div class="field-label" style="margin-bottom:5px;">${esc(ui.tagObjectionLabel)}</div>
                 <div class="pill-group" id="dossier-obj-pills">
                   ${QUICK_OBJECTION_TAGS.map(
                     (tag) => `<button type="button" class="pill" data-dossier-obj="${escAttr(tag)}">${esc(tag)}</button>`,
@@ -90,7 +92,7 @@ export function renderLeadDossierPage(
                 </div>
               </div>
               <div>
-                <div class="field-label" style="margin-bottom:5px;">Log Outcome &amp; Save Entry</div>
+                <div class="field-label" style="margin-bottom:5px;">${esc(ui.logOutcomeLabel)}</div>
                 <div class="pill-group">
                   ${CALL_OUTCOME_PRESETS.map(
                     (p) => `<button type="button" class="btn btn-secondary btn-xs" data-dossier-outcome="${escAttr(p.outcome)}">${esc(p.label)}</button>`,
@@ -102,7 +104,7 @@ export function renderLeadDossierPage(
 
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Saved Fact-Find Snapshot</h2>
+              <h2 class="panel-title">${esc(ui.savedFnaSnapshot)}</h2>
               <span class="badge" style="color:${readyCount === 3 ? 'var(--success)' : 'var(--accent)'};">Ready ${esc(readyCount)}/3</span>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;">
@@ -117,12 +119,12 @@ export function renderLeadDossierPage(
 
           <section class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Call &amp; Quote Timeline (${esc((lead.callLog ?? []).length)})</h2>
+              <h2 class="panel-title">${esc(ui.callQuoteTimeline)} (${esc((lead.callLog ?? []).length)})</h2>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto;">
               ${
                 (lead.callLog ?? []).length === 0
-                  ? `<div class="muted" style="font-size:12.5px;">No calls logged yet. Use the logger above after dialing.</div>`
+                  ? `<div class="muted" style="font-size:12.5px;">${esc(ui.noCallsLoggedYet)}</div>`
                   : (lead.callLog ?? [])
                       .map((entry) => {
                         const preset = CALL_OUTCOME_PRESETS.find((p) => p.outcome === entry.outcome);
@@ -201,27 +203,28 @@ export function renderPipelineInsights(
   onSelectLead: (leadId: string) => void,
 ): void {
   const intel = compilePipelineIntelligence(leads);
+  const ui = getUiCopy();
 
   container.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:16px;">
       <div class="pipe-predict-strip">
         <div class="panel" style="padding:12px 14px;">
-          <div class="muted" style="font-size:11px; text-transform:uppercase;">Called vs Uncalled</div>
+          <div class="muted" style="font-size:11px; text-transform:uppercase;">${esc(ui.calledVsUncalled)}</div>
           <div class="mono" style="font-size:20px; font-weight:700; margin-top:2px;">${esc(intel.calledLeads)} <span class="muted" style="font-size:13px;">/ ${esc(intel.totalLeads)}</span></div>
           <div class="muted" style="font-size:11.5px;">${esc(intel.uncalledLeads)} leads still uncalled</div>
         </div>
         <div class="panel" style="padding:12px 14px;">
-          <div class="muted" style="font-size:11px; text-transform:uppercase;">Total Calls Logged</div>
+          <div class="muted" style="font-size:11px; text-transform:uppercase;">${esc(ui.totalCallsLogged)}</div>
           <div class="mono" style="font-size:20px; font-weight:700; margin-top:2px;">${esc(intel.totalCalls)}</div>
           <div class="muted" style="font-size:11.5px;">Across ${esc(intel.byCategory.length)} categories</div>
         </div>
         <div class="panel" style="padding:12px 14px;">
-          <div class="muted" style="font-size:11px; text-transform:uppercase;">PIC Connect Rate</div>
+          <div class="muted" style="font-size:11px; text-transform:uppercase;">${esc(ui.picConnectRate)}</div>
           <div class="mono" style="font-size:20px; font-weight:700; color:var(--accent); margin-top:2px;">${esc(intel.connectRatePct)}%</div>
           <div class="muted" style="font-size:11.5px;">Reached PIC / Info / Appt</div>
         </div>
         <div class="panel" style="padding:12px 14px;">
-          <div class="muted" style="font-size:11px; text-transform:uppercase;">Booked / Clients</div>
+          <div class="muted" style="font-size:11px; text-transform:uppercase;">${esc(ui.bookedClients)}</div>
           <div class="mono" style="font-size:20px; font-weight:700; color:var(--success); margin-top:2px;">${esc(intel.bookedCount)}</div>
           <div class="muted" style="font-size:11.5px;">Active appointments &amp; clients</div>
         </div>
@@ -230,8 +233,8 @@ export function renderPipelineInsights(
       <div class="capture-grid">
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">Auto-Categorized Calling Breakdown</h2>
-            <span class="muted" style="font-size:12px;">Who you called vs uncalled</span>
+            <h2 class="panel-title">${esc(ui.autoCategorizedTitle)}</h2>
+            <span class="muted" style="font-size:12px;">${esc(ui.calledVsUncalled)}</span>
           </div>
           <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
             ${
@@ -257,8 +260,8 @@ export function renderPipelineInsights(
 
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">Top Recurring Objections</h2>
-            <span class="muted" style="font-size:12px;">Auto-detected from call logs &amp; notes</span>
+            <h2 class="panel-title">${esc(ui.topRecurringObjections)}</h2>
+            <span class="muted" style="font-size:12px;">${esc(ui.autoCompiledHint)}</span>
           </div>
           <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
             ${
@@ -285,7 +288,7 @@ export function renderPipelineInsights(
 
       <section class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">Compiled Prospect Quotes &amp; Notes (${esc(intel.recentQuotes.length)})</h2>
+          <h2 class="panel-title">${esc(ui.compiledQuotesTitle)} (${esc(intel.recentQuotes.length)})</h2>
           <span class="muted" style="font-size:12px;">Click any entry to open that lead's Dossier</span>
         </div>
         <div class="panel-body" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px;">

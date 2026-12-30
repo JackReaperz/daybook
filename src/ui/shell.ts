@@ -5,6 +5,7 @@ import {
   getGlobalLanguage,
   isRunnerVisionOn,
 } from '../services/game-feel';
+import { getUiCopy } from '../services/i18n';
 import { isSoundEnabled } from '../services/tactile';
 import {
   formatTodayMalaysianDate,
@@ -32,6 +33,7 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
   const chips = getCockpitChips();
   const cockpitMode = getCockpitMode();
   const lang = getGlobalLanguage();
+  const ui = getUiCopy(lang);
   const runnerOn = isRunnerVisionOn();
   const todayLabel = formatTodayMalaysianDate();
 
@@ -49,20 +51,20 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
 
         <nav class="v4-dock-center" aria-label="Primary workspace navigation">
           <div class="v4-nav-dock">
-            ${renderDockBtn(opts.page, 'today', 'Today', 'dashboard')}
-            ${renderDockBtn(opts.page, 'scout', 'Scout', 'find')}
-            ${renderDockBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline', activeCount)}
-            ${renderDockBtn(opts.page, 'studio', 'Studio', 'templates')}
+            ${renderDockBtn(opts.page, 'today', ui.navToday, 'dashboard')}
+            ${renderDockBtn(opts.page, 'scout', ui.navScout, 'find')}
+            ${renderDockBtn(opts.page, 'pipeline', ui.navPipeline, 'pipeline', activeCount)}
+            ${renderDockBtn(opts.page, 'studio', ui.navStudio, 'templates')}
           </div>
         </nav>
 
         <div class="v4-dock-right">
           <div class="v4-quick-toggles hide-mobile" aria-label="Quick mode and language toggles">
-            <div class="mode-switch mode-switch-compact" title="Switch Rookie Simple vs Pro Cockpit">
-              <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie">Rookie</button>
-              <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro">Pro</button>
+            <div class="mode-switch mode-switch-compact" title="${escAttr(ui.cockpitMode)}">
+              <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie">${esc(ui.rookieShort)}</button>
+              <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro">${esc(ui.proShort)}</button>
             </div>
-            <div class="mode-switch mode-switch-compact" title="Script Language (EN / BM / Manglish)">
+            <div class="mode-switch mode-switch-compact" title="${escAttr(ui.appLanguage)}">
               <button type="button" class="mode-switch-btn ${lang === 'en' ? 'active' : ''}" data-global-lang="en">EN</button>
               <button type="button" class="mode-switch-btn ${lang === 'bm' ? 'active' : ''}" data-global-lang="bm">BM</button>
               <button type="button" class="mode-switch-btn ${lang === 'manglish' ? 'active' : ''}" data-global-lang="manglish">MY</button>
@@ -72,11 +74,11 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
           <div class="v4-util-capsule">
             <button type="button" class="v4-cmd-pill" id="top-cmd-k" title="Search leads or run command (Ctrl+K)">
               ${iconSvg('search', 14)}
-              <span>Jump...</span>
+              <span>${esc(ui.jumpSearch)}</span>
               <kbd>Ctrl K</kbd>
             </button>
             <button type="button" class="btn btn-primary btn-xs" id="top-add-lead" style="padding:6px 12px;">
-              ${iconSvg('plus', 14)} <span class="hide-mobile">Add</span>
+              ${iconSvg('plus', 14)} <span class="hide-mobile">${esc(ui.addBtn)}</span>
             </button>
             <button type="button" class="v4-icon-btn ${runnerOn ? 'active' : ''}" id="top-runner-btn" title="Runner Vision Focus Mode (dim distractions)">
               ${iconSvg('flame', 15)}
@@ -113,17 +115,17 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:8px;">
                   <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
-                    Surface Style
+                    ${esc(ui.surfaceStyle)}
                   </div>
                   <div class="mode-switch" style="width:100%;">
-                    <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-container-style="hairline" style="flex:1;">Hairline</button>
-                    <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-container-style="bento" style="flex:1;">Tactile</button>
-                    <button type="button" class="mode-switch-btn ${activeContainer === 'glass' ? 'active' : ''}" data-container-style="glass" style="flex:1;">Glass</button>
+                    <button type="button" class="mode-switch-btn ${activeContainer === 'hairline' ? 'active' : ''}" data-container-style="hairline" style="flex:1;">${esc(ui.surfaceHairline)}</button>
+                    <button type="button" class="mode-switch-btn ${activeContainer === 'bento' ? 'active' : ''}" data-container-style="bento" style="flex:1;">${esc(ui.surfaceTactile)}</button>
+                    <button type="button" class="mode-switch-btn ${activeContainer === 'glass' ? 'active' : ''}" data-container-style="glass" style="flex:1;">${esc(ui.surfaceGlass)}</button>
                   </div>
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:8px;">
                   <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
-                    Script Language &amp; Cockpit Mode
+                    ${esc(ui.appLanguage)}
                   </div>
                   <div class="mode-switch" style="width:100%; margin-bottom:6px;">
                     <button type="button" class="mode-switch-btn ${lang === 'en' ? 'active' : ''}" data-global-lang="en" style="flex:1;">EN</button>
@@ -131,13 +133,13 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
                     <button type="button" class="mode-switch-btn ${lang === 'manglish' ? 'active' : ''}" data-global-lang="manglish" style="flex:1;">Manglish</button>
                   </div>
                   <div class="mode-switch" style="width:100%;">
-                    <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie" style="flex:1;">Rookie Simple</button>
-                    <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro" style="flex:1;">Pro Cockpit</button>
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'rookie' ? 'active' : ''}" data-cockpit-mode="rookie" style="flex:1;">${esc(ui.rookieFull)}</button>
+                    <button type="button" class="mode-switch-btn ${cockpitMode === 'pro' ? 'active' : ''}" data-cockpit-mode="pro" style="flex:1;">${esc(ui.proFull)}</button>
                   </div>
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:8px;">
                   <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
-                    Cockpit Chips (Today)
+                    ${esc(ui.cockpitChips)}
                   </div>
                   <div style="display:flex; flex-direction:column; gap:4px; font-size:12px;">
                     ${renderChipToggle('workdayWatch', 'Workday Chronometer', chips.workdayWatch)}
@@ -162,10 +164,10 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
       </div>
 
       <nav class="v4-mobile-dock" style="grid-template-columns:repeat(4,minmax(0,1fr));" aria-label="Mobile navigation">
-        ${renderMobileBtn(opts.page, 'today', 'Today', 'dashboard')}
-        ${renderMobileBtn(opts.page, 'scout', 'Scout', 'find')}
-        ${renderMobileBtn(opts.page, 'pipeline', 'Pipeline', 'pipeline')}
-        ${renderMobileBtn(opts.page, 'studio', 'Studio', 'templates')}
+        ${renderMobileBtn(opts.page, 'today', ui.navToday, 'dashboard')}
+        ${renderMobileBtn(opts.page, 'scout', ui.navScout, 'find')}
+        ${renderMobileBtn(opts.page, 'pipeline', ui.navPipeline, 'pipeline')}
+        ${renderMobileBtn(opts.page, 'studio', ui.navStudio, 'templates')}
       </nav>
 
       <div class="modal-backdrop" id="modal-backdrop"></div>

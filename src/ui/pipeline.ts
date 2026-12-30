@@ -1,6 +1,7 @@
 import { CATEGORY_MAP, PIPELINE_STAGES, STAGE_MAP } from '../data';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { getLeadFnaSummaryBadges } from '../services/analytics';
+import { getUiCopy } from '../services/i18n';
 import { searchLeads } from '../services/leads';
 import { buildWhatsAppUrl, normalizeMyPhone } from '../services/phone';
 import type { Lead, LeadStage } from '../types';
@@ -57,18 +58,10 @@ export function sortPipelineLeads(
 ): Lead[] {
   const mult = dir === 'asc' ? 1 : -1;
   return [...leads].sort((a, b) => {
-    if (field === 'businessName') {
-      return a.businessName.localeCompare(b.businessName) * mult;
-    }
-    if (field === 'category') {
-      return CATEGORY_MAP[a.category].name.localeCompare(CATEGORY_MAP[b.category].name) * mult;
-    }
-    if (field === 'stage') {
-      return ((STAGE_ORDER.get(a.stage) ?? 99) - (STAGE_ORDER.get(b.stage) ?? 99)) * mult;
-    }
-    if (field === 'calls') {
-      return ((a.callCount ?? 0) - (b.callCount ?? 0)) * mult;
-    }
+    if (field === 'businessName') return a.businessName.localeCompare(b.businessName) * mult;
+    if (field === 'category') return CATEGORY_MAP[a.category].name.localeCompare(CATEGORY_MAP[b.category].name) * mult;
+    if (field === 'stage') return ((STAGE_ORDER.get(a.stage) ?? 99) - (STAGE_ORDER.get(b.stage) ?? 99)) * mult;
+    if (field === 'calls') return ((a.callCount ?? 0) - (b.callCount ?? 0)) * mult;
     if (field === 'follow_up') {
       const aTime = a.nextFollowUpAt ? Date.parse(a.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
       const bTime = b.nextFollowUpAt ? Date.parse(b.nextFollowUpAt) : Number.MAX_SAFE_INTEGER;
@@ -139,25 +132,26 @@ export function renderPipeline(
   }).length;
   const apptCount = leads.filter((l) => l.stage === 'appt').length;
 
+  const ui = getUiCopy();
   container.innerHTML = `
     <div class="pipe-predict-strip">
       <button type="button" class="pipe-predict-card ${missingPhoneCount > 0 ? 'warn' : ''}" id="predict-missing-phones">
         <div>
-          <div style="font-weight:700; font-size:13px;">${esc(missingPhoneCount)} Missing Phone</div>
+          <div style="font-weight:700; font-size:13px;">${esc(missingPhoneCount)} ${esc(ui.pipeMissingPhone)}</div>
           <div class="muted" style="font-size:11.5px;">Grab numbers fast via Maps</div>
         </div>
         <span class="mono" style="font-size:11px; color:var(--brass);">Enrich -></span>
       </button>
       <button type="button" class="pipe-predict-card" id="predict-landlines">
         <div>
-          <div style="font-weight:700; font-size:13px;">${esc(landlineCount)} Landline Only · ${esc(emailReadyCount)} Email</div>
+          <div style="font-weight:700; font-size:13px;">${esc(landlineCount)} ${esc(ui.pipeLandline)} · ${esc(emailReadyCount)} Email</div>
           <div class="muted" style="font-size:11.5px;">Call 10:30-11:45am or plant email seed</div>
         </div>
         <span class="mono" style="font-size:11px; color:var(--accent);">Filter -></span>
       </button>
       <button type="button" class="pipe-predict-card ${staleInfoCount > 0 ? 'warn' : ''}" id="predict-stale-fu">
         <div>
-          <div style="font-weight:700; font-size:13px;">${esc(staleInfoCount)} Need Follow-Up</div>
+          <div style="font-weight:700; font-size:13px;">${esc(staleInfoCount)} ${esc(ui.pipeNeedFollowUp)}</div>
           <div class="muted" style="font-size:11.5px;">Info sent 2+ days ago</div>
         </div>
         <span class="mono" style="font-size:11px; color:var(--brass);">Focus -></span>
@@ -177,23 +171,23 @@ export function renderPipeline(
           type="search"
           class="input search-input"
           id="pipe-search-input"
-          placeholder="Search business, PIC, phone, area..."
+          placeholder="${escAttr(ui.pipeSearchPlaceholder)}"
           value="${escAttr(state.searchQuery)}"
         />
         <select class="select" id="pipe-phone-filter" style="width:144px;">
-          <option value="all" ${state.phoneFilter === 'all' ? 'selected' : ''}>All Contacts</option>
-          <option value="has_phone" ${state.phoneFilter === 'has_phone' ? 'selected' : ''}>Phone Ready</option>
-          <option value="no_phone" ${state.phoneFilter === 'no_phone' ? 'selected' : ''}>Needs Phone</option>
-          <option value="landline" ${state.phoneFilter === 'landline' ? 'selected' : ''}>Landline Only</option>
-          <option value="has_email" ${state.phoneFilter === 'has_email' ? 'selected' : ''}>Has Email</option>
+          <option value="all" ${state.phoneFilter === 'all' ? 'selected' : ''}>${esc(ui.pipeAllContacts)}</option>
+          <option value="has_phone" ${state.phoneFilter === 'has_phone' ? 'selected' : ''}>${esc(ui.pipePhoneReady)}</option>
+          <option value="no_phone" ${state.phoneFilter === 'no_phone' ? 'selected' : ''}>${esc(ui.pipeNeedsPhone)}</option>
+          <option value="landline" ${state.phoneFilter === 'landline' ? 'selected' : ''}>${esc(ui.pipeLandlineOnly)}</option>
+          <option value="has_email" ${state.phoneFilter === 'has_email' ? 'selected' : ''}>${esc(ui.pipeHasEmail)}</option>
         </select>
 
         ${
           state.viewMode === 'table'
             ? `<div class="mode-switch hide-mobile" title="Group table rows">
-                <button type="button" class="mode-switch-btn ${state.groupBy === 'flat' ? 'active' : ''}" data-pipe-group="flat">Flat</button>
-                <button type="button" class="mode-switch-btn ${state.groupBy === 'area' ? 'active' : ''}" data-pipe-group="area">By Area</button>
-                <button type="button" class="mode-switch-btn ${state.groupBy === 'stage' ? 'active' : ''}" data-pipe-group="stage">By Stage</button>
+                <button type="button" class="mode-switch-btn ${state.groupBy === 'flat' ? 'active' : ''}" data-pipe-group="flat">${esc(ui.pipeFlat)}</button>
+                <button type="button" class="mode-switch-btn ${state.groupBy === 'area' ? 'active' : ''}" data-pipe-group="area">${esc(ui.pipeByArea)}</button>
+                <button type="button" class="mode-switch-btn ${state.groupBy === 'stage' ? 'active' : ''}" data-pipe-group="stage">${esc(ui.pipeByStage)}</button>
               </div>`
             : ''
         }
@@ -214,21 +208,21 @@ export function renderPipeline(
 
         <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
           <div class="mode-switch">
-            <button type="button" class="mode-switch-btn ${state.viewMode === 'table' ? 'active' : ''}" data-pipe-view="table">Table</button>
-            <button type="button" class="mode-switch-btn hide-mobile ${state.viewMode === 'board' ? 'active' : ''}" data-pipe-view="board">Board</button>
-            <button type="button" class="mode-switch-btn ${state.viewMode === 'insights' ? 'active' : ''}" data-pipe-view="insights">Insights</button>
+            <button type="button" class="mode-switch-btn ${state.viewMode === 'table' ? 'active' : ''}" data-pipe-view="table">${esc(ui.pipeTable)}</button>
+            <button type="button" class="mode-switch-btn hide-mobile ${state.viewMode === 'board' ? 'active' : ''}" data-pipe-view="board">${esc(ui.pipeBoard)}</button>
+            <button type="button" class="mode-switch-btn ${state.viewMode === 'insights' ? 'active' : ''}" data-pipe-view="insights">${esc(ui.pipeInsights)}</button>
           </div>
           <button class="btn btn-secondary btn-sm" id="pipe-triage-btn" title="Quickly grab missing phone numbers from Google Maps">
-            ${iconSvg('copy', 14)} Missing Phones
+            ${iconSvg('copy', 14)} ${esc(ui.missingPhones)}
           </button>
           <button class="btn btn-secondary btn-sm" id="pipe-csv-import">
-            ${iconSvg('csv', 14)} Import
+            ${iconSvg('csv', 14)} ${esc(ui.pipeImport)}
           </button>
           <button class="btn btn-secondary btn-sm" id="pipe-csv-export">
             ${iconSvg('download', 14)} CSV
           </button>
           <button class="btn btn-primary btn-sm" id="pipe-add-lead">
-            ${iconSvg('plus', 14)} Add Lead
+            ${iconSvg('plus', 14)} ${esc(ui.pipeAddLead)}
           </button>
         </div>
       </div>
@@ -287,10 +281,11 @@ function renderDesktopTable(
   state: PipelineState,
   allVisibleChecked: boolean,
 ): string {
+  const ui = getUiCopy();
   if (leads.length === 0) {
     return `
       <div class="desktop-table-only empty-state">
-        <p><strong>No matching leads.</strong></p>
+        <p><strong>${esc(ui.noMatchingLeads)}</strong></p>
         <p class="muted">Adjust your search or filter, or add/import leads.</p>
       </div>
     `;
@@ -304,13 +299,13 @@ function renderDesktopTable(
         <thead>
           <tr>
             <th style="width:36px;"><input type="checkbox" id="pipe-check-all" ${allVisibleChecked ? 'checked' : ''} aria-label="Select all" /></th>
-            ${renderSortTh('Business', 'businessName', state.sortField, state.sortDir)}
-            ${renderSortTh('Category', 'category', state.sortField, state.sortDir)}
-            <th>Phone</th>
-            ${renderSortTh('Stage', 'stage', state.sortField, state.sortDir)}
-            ${renderSortTh('Follow-Up', 'follow_up', state.sortField, state.sortDir)}
-            ${renderSortTh('Calls', 'calls', state.sortField, state.sortDir)}
-            <th>Actions</th>
+            ${renderSortTh(ui.colBusiness, 'businessName', state.sortField, state.sortDir)}
+            ${renderSortTh(ui.colCategory, 'category', state.sortField, state.sortDir)}
+            <th>${esc(ui.colPhone)}</th>
+            ${renderSortTh(ui.colStage, 'stage', state.sortField, state.sortDir)}
+            ${renderSortTh(ui.colFollowUp, 'follow_up', state.sortField, state.sortDir)}
+            ${renderSortTh(ui.colCalls, 'calls', state.sortField, state.sortDir)}
+            <th>${esc(ui.colActions)}</th>
           </tr>
         </thead>
         <tbody>

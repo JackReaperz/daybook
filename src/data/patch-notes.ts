@@ -10,6 +10,17 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '6.2.0',
+    date: '2026-12-30',
+    title: 'Full-App EN / BM / Manglish UI Translation',
+    added: [
+      'Full-Website Language Toggle (EN | BM | MY): Toggling EN, BM, or MY on the Top Dock or Settings now translates the entire Daybook interface (navigation, greetings, Rookie & Pro dashboards, Scout map HUD, Capture workbench, Pipeline headers/filters, Full-Page Lead Dossier, Insights, Fact-Find, Studio, and Settings) alongside all call & WhatsApp scripts.',
+      'Natural Everyday Malaysian Copy: Hand-crafted Bahasa Malaysia and grounded Malaysian Manglish dictionaries with zero robotic phrasing and zero em dashes.',
+    ],
+    underTheHood:
+      'Added src/services/i18n.ts dictionary engine and Wave 12 i18n unit tests (64/64 passing).',
+  },
+  {
     version: '6.1.0',
     date: '2026-12-30',
     title: 'Full-Page Lead Dossier, Call & Objection Insights, True Rookie Mode & Scout Fixes',

@@ -1,5 +1,15 @@
 # Daybook - Patch Notes
 
+## Patch v6.2.0 (2026-12-30) - "Full-App EN / BM / Manglish UI Translation"
+
+### New & Improved
+- **Full-Website Language Toggle (`EN` | `BM` | `MY`):** Switching language on the Top Dock or in Settings now translates the entire Daybook interface (Top Dock, Rookie & Pro Dashboards, Scout HUD, Capture Workbench, Pipeline, Full-Page Lead Dossier, Insights, Drawer & Fact-Find, Studio, and Settings) in sync with all call and WhatsApp scripts.
+- **Natural Malaysian Copy:** Crafted everyday Bahasa Malaysia and grounded Manglish labels with zero robotic translation and zero em dashes.
+
+*Under the Hood:* Added `src/services/i18n.ts` and `src/__tests__/wave12-i18n.test.ts`.
+
+---
+
 ## Patch v6.1.0 (2026-12-30) - "Full-Page Lead Dossier, Call & Objection Insights, True Rookie Mode & Scout Fixes"
 
 ### New & Improved
