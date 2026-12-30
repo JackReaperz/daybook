@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import { BUSINESS_CATEGORIES } from '../data/categories';
@@ -6,8 +8,10 @@ import { PIPELINE_STAGES } from '../data/stages';
 import { esc, escAttr, safeUrl } from '../html-utils';
 import { BackupBundleSchema, CategoryKeySchema, LeadStageSchema } from '../schemas';
 import { exportLeadsToCsv, mapCsvRowsToLeads, sanitizeCsvCell } from '../services/csv';
+import { isNewerVersion } from '../services/updater';
 import type { Lead } from '../types';
 import { buildCalendarMonthCells } from '../ui/calendar';
+import { APP_VERSION } from '../version';
 
 describe('Security Fuzz & Schema-Sync Contract Tests', () => {
   it('neutralizes CSV formula injection payloads on export', () => {
@@ -119,5 +123,17 @@ describe('Security Fuzz & Schema-Sync Contract Tests', () => {
     });
     expect(bundle.uiPrefs?.themePreset).toBe('icon-teal');
     expect(bundle.uiPrefs?.containerStyle).toBe('hairline');
+  });
+
+  it('compares semver updates accurately and keeps public/version.json synced with APP_VERSION', () => {
+    expect(isNewerVersion('5.2.1', '5.2.0')).toBe(true);
+    expect(isNewerVersion('6.0.0', '5.9.9')).toBe(true);
+    expect(isNewerVersion('5.2.0', '5.2.0')).toBe(false);
+    expect(isNewerVersion('5.1.9', '5.2.0')).toBe(false);
+
+    const verJson = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'public/version.json'), 'utf8'),
+    ) as { version: string };
+    expect(verJson.version).toBe(APP_VERSION);
   });
 });

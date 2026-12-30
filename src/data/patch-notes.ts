@@ -10,6 +10,17 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '5.2.0',
+    date: '2026-12-30',
+    title: 'Auto-Update Detector, Force Refresh & Daybook Repo Migration',
+    added: [
+      'Auto-Update Detector & Force Refresh Banner: Daybook now checks public/version.json on launch, every 5 minutes, and whenever you return to the tab. When a new release is live, a floating "Update Ready -> Refresh Now" banner clears stale SW/HTTP caches and reloads cleanly while keeping 100% of your local IndexedDB leads safe.',
+      'On-Demand Force Refresh: Available inside Patch Notes (click v5.2.0 top-left) and via Ctrl+K -> "Check for App Update / Force Refresh".',
+    ],
+    underTheHood:
+      'Added src/services/updater.ts, public/version.json (excluded from SW cache), and migrated repository to JackReaperz/daybook.',
+  },
+  {
     version: '5.1.0',
     date: '2026-12-30',
     title: 'Daybook Rebrand & 12 Open-Source Dark/Light Palettes',

@@ -8,6 +8,7 @@ import {
 } from '../services/leads';
 import { formatWhatsAppScorecard } from '../services/reports';
 import { animatePopIn, celebrateMilestone, playClickTick } from '../services/tactile';
+import { checkForAppUpdate, forceRefreshApp } from '../services/updater';
 import type { AdvisorSettings, Lead, ScriptTemplate } from '../types';
 import { openCommandPalette } from './command-palette';
 import { openAddLeadModal, openCsvImportModal } from './modals';
@@ -132,6 +133,19 @@ export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
       { id: 'cmd-triage', label: 'Find Missing Phones', meta: 'Action', run: () => launchTriageOverlay(ctx) },
       { id: 'cmd-route', label: "Today's Field Route (Waze / Maps)", meta: 'Action', run: () => launchRouteOverlay(ctx) },
       { id: 'cmd-tour', label: 'Take 30-Second Guided Tour', meta: 'Help', run: () => startGuidedTour() },
+      {
+        id: 'cmd-check-update',
+        label: 'Check for App Update / Force Refresh',
+        meta: 'System',
+        run: () => {
+          void checkForAppUpdate().then(({ hasUpdate, remoteVersion }) => {
+            if (!hasUpdate) {
+              showToast(`Up to date (v${remoteVersion || 'latest'}) - forcing fresh reload...`);
+              void forceRefreshApp();
+            }
+          });
+        },
+      },
       { id: 'cmd-add', label: 'Add New Lead Manually', meta: 'Action', run: () => launchAddLeadOverlay(ctx) },
       {
         id: 'cmd-wa-score',

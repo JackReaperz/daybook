@@ -1,6 +1,7 @@
 import { BUSINESS_CATEGORIES } from '../data';
 import { PATCH_NOTES } from '../data/patch-notes';
 import { esc, escAttr } from '../html-utils';
+import { forceRefreshApp } from '../services/updater';
 import { APP_VERSION } from '../version';
 import {
   CSV_TARGET_FIELDS,
@@ -244,12 +245,17 @@ export function openPatchNotesModal(backdrop: HTMLElement): void {
     <div class="modal-card">
       <div class="panel-head">
         <div>
-          <h2 class="panel-title">Lead Machine Patch Notes</h2>
+          <h2 class="panel-title">Daybook Patch Notes</h2>
           <div class="muted">Running v${esc(APP_VERSION)}</div>
         </div>
-        <button class="btn btn-secondary btn-icon" id="pn-close" aria-label="Close">
-          ${iconSvg('close', 16)}
-        </button>
+        <div class="row-actions">
+          <button type="button" class="btn btn-secondary btn-xs" id="pn-force-refresh" title="Clear cache and load latest build">
+            ${iconSvg('reset', 12)} Force Refresh
+          </button>
+          <button class="btn btn-secondary btn-icon" id="pn-close" aria-label="Close">
+            ${iconSvg('close', 16)}
+          </button>
+        </div>
       </div>
       <div class="panel-body" style="display:flex; flex-direction:column; gap:18px;">
         ${PATCH_NOTES.map(
@@ -294,6 +300,10 @@ export function openPatchNotesModal(backdrop: HTMLElement): void {
       </div>
     </div>
   `;
+
+  backdrop.querySelector('#pn-force-refresh')?.addEventListener('click', () => {
+    void forceRefreshApp();
+  });
 
   backdrop.querySelector('#pn-close')?.addEventListener('click', () => {
     backdrop.classList.remove('open');

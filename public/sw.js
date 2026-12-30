@@ -27,6 +27,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('version.json')) return;
 
   // Network-first for HTML navigation so users never get stuck on stale builds
   if (request.mode === 'navigate' || url.pathname.endsWith('.html')) {

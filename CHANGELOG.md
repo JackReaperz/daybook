@@ -1,4 +1,13 @@
-# Lead Machine v3 - Patch Notes
+# Daybook - Patch Notes
+
+## Patch v5.2.0 (2026-12-30) - "Auto-Update Detector, Force Refresh & Daybook Repo Migration"
+
+### New & Improved
+- **Auto-Update Detector & Force Refresh:** Automatically polls `version.json` (bypassing SW/CDN caches) on boot, every 5 minutes, and on tab focus. When a newer build is deployed, displays an **Update Ready -> Refresh Now** banner that clears stale service worker caches and reloads cleanly while preserving 100% of local IndexedDB leads and settings.
+- **1-Click Force Refresh:** Accessible from the Patch Notes modal and `Ctrl+K`.
+- **Renamed Repository to `daybook`:** Cleanly migrated GitHub repo and Pages deployment to `JackReaperz/daybook`.
+
+---
 
 ## Patch v5.1.0 (2026-12-30) - "Daybook Rebrand & 12 Open-Source Dark/Light Palettes"
 
