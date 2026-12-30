@@ -22,7 +22,7 @@ describe('Wave 12 v6.2 Full-App EN / BM / Manglish i18n', () => {
     expect(t('navToday', 'bm')).toBe('Hari Ini');
     expect(t('navPipeline', 'bm')).toBe('Senarai');
     expect(t('backToPipeline', 'bm')).toBe('Kembali ke Senarai');
-    expect(t('jumpSearch', 'manglish')).toBe('Cari cepat...');
+    expect(t('jumpSearch', 'manglish')).toBe('Cari...');
     expect(t('searchArea', 'bm')).toBe('Cari Kawasan Ini');
   });
 });

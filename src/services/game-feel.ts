@@ -32,7 +32,6 @@ export type RigState = 'overdue' | 'hot' | 'ready' | 'stale' | 'dead';
 
 const WORKDAY_KEY = 'lm_workday_cfg';
 const CHIPS_KEY = 'lm_cockpit_chips';
-const RUNNER_KEY = 'lm_runner_vision';
 const LANG_KEY = 'lm_global_lang';
 const MODE_KEY = 'lm_cockpit_mode';
 
@@ -140,22 +139,6 @@ export function toggleCockpitChip(key: keyof CockpitChips): CockpitChips {
   return next;
 }
 
-export function isRunnerVisionOn(): boolean {
-  if (typeof localStorage === 'undefined') return false;
-  return localStorage.getItem(RUNNER_KEY) === 'on';
-}
-
-export function toggleRunnerVision(): boolean {
-  const next = !isRunnerVisionOn();
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(RUNNER_KEY, next ? 'on' : 'off');
-  }
-  if (typeof document !== 'undefined') {
-    document.documentElement.dataset.runner = next ? 'on' : 'off';
-  }
-  return next;
-}
-
 /** Dead Space RIG Spine: binds urgency state directly to the lead object */
 export function getLeadRigState(lead: Lead, nowMs = Date.now()): RigState {
   if (lead.stage === 'dead' || lead.doNotCall) return 'dead';
@@ -200,10 +183,6 @@ export function setCockpitMode(mode: CockpitMode): CockpitMode {
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(MODE_KEY, mode);
     localStorage.setItem(CHIPS_KEY, JSON.stringify(mode === 'rookie' ? ROOKIE_CHIPS : DEFAULT_CHIPS));
-    if (mode === 'rookie') {
-      localStorage.setItem(RUNNER_KEY, 'off');
-      if (typeof document !== 'undefined') document.documentElement.dataset.runner = 'off';
-    }
   }
   return mode;
 }

@@ -5,12 +5,10 @@ import {
   getCockpitMode,
   getGlobalLanguage,
   getWorkdayConfig,
-  isRunnerVisionOn,
   saveWorkdayConfig,
   setCockpitMode,
   setGlobalLanguage,
   toggleCockpitChip,
-  toggleRunnerVision,
   type CockpitChips,
   type CockpitMode,
 } from '../services/game-feel';
@@ -62,7 +60,6 @@ export function renderSettings(
   const lang = getGlobalLanguage();
   const ui = getUiCopy(lang);
   const soundOn = isSoundEnabled();
-  const runnerOn = isRunnerVisionOn();
   const pad = (n: number) => String(n).padStart(2, '0');
 
   container.innerHTML = `
@@ -172,12 +169,9 @@ export function renderSettings(
 
               <div class="row-actions">
                 <button type="button" class="btn btn-secondary btn-xs" id="set-toggle-sound">
-                  ${iconSvg(soundOn ? 'soundOn' : 'soundOff', 13)} Tactile Audio: ${soundOn ? 'ON' : 'Muted'}
+                  ${iconSvg(soundOn ? 'soundOn' : 'soundOff', 13)} Outcome Audio: ${soundOn ? 'ON' : 'Muted'}
                 </button>
-                <button type="button" class="btn btn-secondary btn-xs" id="set-test-sound">Test Click</button>
-                <button type="button" class="btn btn-secondary btn-xs" id="set-toggle-runner">
-                  ${iconSvg('flame', 13)} Runner Vision: ${runnerOn ? 'ON' : 'OFF'}
-                </button>
+                <button type="button" class="btn btn-secondary btn-xs" id="set-test-sound">Test Chime</button>
               </div>
 
               <div style="border-top:1px solid var(--border); padding-top:10px;">
@@ -363,11 +357,6 @@ function bindSettingsEvents(
     showToast(next ? 'Tactile audio ON' : 'Tactile audio muted');
   });
   container.querySelector('#set-test-sound')?.addEventListener('click', () => playClickTick());
-  container.querySelector('#set-toggle-runner')?.addEventListener('click', () => {
-    const on = toggleRunnerVision();
-    renderSettings(container, settings, leadCount, handlers);
-    showToast(on ? 'Runner Vision ON' : 'Runner Vision OFF');
-  });
 
   container.querySelectorAll<HTMLInputElement>('[data-set-chip]').forEach((cb) => {
     cb.addEventListener('change', () => {

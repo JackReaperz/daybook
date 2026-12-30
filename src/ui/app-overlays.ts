@@ -1,4 +1,5 @@
 import { db } from '../db';
+import { getGlobalLanguage } from '../services/game-feel';
 import {
   addLeadWithDedupe,
   bulkImportLeads,
@@ -126,17 +127,18 @@ export function launchCsvImportOverlay(ctx: OverlayContext): void {
 export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
   const backdrop = getBackdrop(ctx.root);
   if (!backdrop) return;
+  const isBm = getGlobalLanguage() === 'bm';
   openCommandPalette(
     backdrop,
     [
-      { id: 'cmd-sprint', label: 'Start 10-Call Sprint', meta: 'Action', run: () => launchSprintOverlay(ctx) },
-      { id: 'cmd-triage', label: 'Find Missing Phones', meta: 'Action', run: () => launchTriageOverlay(ctx) },
-      { id: 'cmd-route', label: "Today's Field Route (Waze / Maps)", meta: 'Action', run: () => launchRouteOverlay(ctx) },
-      { id: 'cmd-tour', label: 'Take 30-Second Guided Tour', meta: 'Help', run: () => startGuidedTour() },
+      { id: 'cmd-sprint', label: isBm ? 'Mula Pecutan 10 Panggilan' : 'Start 10-Call Sprint', meta: isBm ? 'Tindakan' : 'Action', run: () => launchSprintOverlay(ctx) },
+      { id: 'cmd-triage', label: isBm ? 'Cari Nombor Telefon Kosong' : 'Find Missing Phones', meta: isBm ? 'Tindakan' : 'Action', run: () => launchTriageOverlay(ctx) },
+      { id: 'cmd-route', label: isBm ? 'Laluan Lawatan Hari Ini (Waze / Maps)' : "Today's Field Route (Waze / Maps)", meta: isBm ? 'Tindakan' : 'Action', run: () => launchRouteOverlay(ctx) },
+      { id: 'cmd-tour', label: isBm ? 'Panduan Ringkas 30 Saat' : 'Take 30-Second Guided Tour', meta: isBm ? 'Bantuan' : 'Help', run: () => startGuidedTour() },
       {
         id: 'cmd-check-update',
-        label: 'Check for App Update / Force Refresh',
-        meta: 'System',
+        label: isBm ? 'Semak Kemas Kini / Muat Semula' : 'Check for App Update / Force Refresh',
+        meta: isBm ? 'Sistem' : 'System',
         run: () => {
           void checkForAppUpdate().then(({ hasUpdate, remoteVersion }) => {
             if (!hasUpdate) {
@@ -146,21 +148,22 @@ export function launchCommandPaletteOverlay(ctx: OverlayContext): void {
           });
         },
       },
-      { id: 'cmd-add', label: 'Add New Lead Manually', meta: 'Action', run: () => launchAddLeadOverlay(ctx) },
+      { id: 'cmd-add', label: isBm ? 'Tambah Prospek Secara Manual' : 'Add New Lead Manually', meta: isBm ? 'Tindakan' : 'Action', run: () => launchAddLeadOverlay(ctx) },
       {
         id: 'cmd-wa-score',
-        label: 'Copy WhatsApp Activity Scorecard',
-        meta: 'Leader Report',
+        label: isBm ? 'Salin Kad Skor Aktiviti WhatsApp' : 'Copy WhatsApp Activity Scorecard',
+        meta: isBm ? 'Laporan' : 'Leader Report',
         run: () => {
           navigator.clipboard?.writeText(formatWhatsAppScorecard(ctx.leads, ctx.settings));
-          showToast('WhatsApp Scorecard copied');
+          showToast(isBm ? 'Kad skor WhatsApp disalin' : 'WhatsApp Scorecard copied');
         },
       },
-      { id: 'cmd-nav-today', label: 'Go to Today (Morning Briefing)', meta: 'Workspace', run: () => ctx.onNavigate('today') },
-      { id: 'cmd-nav-scout', label: 'Go to Scout (Map HUD & Capture)', meta: 'Workspace', run: () => ctx.onNavigate('scout') },
-      { id: 'cmd-nav-pipe', label: 'Go to Pipeline (Table & Board)', meta: 'Workspace', run: () => ctx.onNavigate('pipeline') },
-      { id: 'cmd-nav-studio', label: 'Go to Studio (Playbooks · Dojo · Momentum)', meta: 'Workspace', run: () => ctx.onNavigate('studio') },
-      { id: 'cmd-nav-settings', label: 'Go to Advisor Settings', meta: 'System', run: () => ctx.onNavigate('settings') },
+      { id: 'cmd-nav-today', label: isBm ? 'Ke Hari Ini (Taklimat Pagi)' : 'Go to Today (Morning Briefing)', meta: isBm ? 'Ruang Kerja' : 'Workspace', run: () => ctx.onNavigate('today') },
+      { id: 'cmd-nav-schedule', label: isBm ? 'Ke Jadual Penuh' : 'Go to Full Schedule', meta: isBm ? 'Ruang Kerja' : 'Workspace', run: () => ctx.onNavigate('schedule') },
+      { id: 'cmd-nav-scout', label: isBm ? 'Ke Cari Prospek (Peta & Rekod)' : 'Go to Scout (Map HUD & Capture)', meta: isBm ? 'Ruang Kerja' : 'Workspace', run: () => ctx.onNavigate('scout') },
+      { id: 'cmd-nav-pipe', label: isBm ? 'Ke Senarai (Jadual · Papan · Analisis)' : 'Go to Pipeline (Table · Board · Insights)', meta: isBm ? 'Ruang Kerja' : 'Workspace', run: () => ctx.onNavigate('pipeline') },
+      { id: 'cmd-nav-studio', label: isBm ? 'Ke Studio Latihan (Skrip · Dojo · Momentum)' : 'Go to Studio (Playbooks · Dojo · Momentum)', meta: isBm ? 'Ruang Kerja' : 'Workspace', run: () => ctx.onNavigate('studio') },
+      { id: 'cmd-nav-settings', label: isBm ? 'Ke Tetapan Perunding' : 'Go to Advisor Settings', meta: isBm ? 'Sistem' : 'System', run: () => ctx.onNavigate('settings') },
     ],
     ctx.leads,
     ctx.onSelectLead,

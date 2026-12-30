@@ -1,4 +1,5 @@
 import { esc, escAttr } from '../html-utils';
+import { getGlobalLanguage } from '../services/game-feel';
 import { searchLeads } from '../services/leads';
 import type { Lead } from '../types';
 import { iconSvg } from './icons';
@@ -47,6 +48,17 @@ export function openCommandPalette(
   const render = () => {
     const items = getFiltered();
     if (activeIdx >= items.length) activeIdx = Math.max(0, items.length - 1);
+    const lang = getGlobalLanguage();
+    const placeholder =
+      lang === 'bm'
+        ? 'Taip arahan atau cari prospek... (Esc untuk tutup)'
+        : lang === 'manglish'
+          ? 'Type command or search any lead... (Esc to close)'
+          : 'Type a command or search any lead... (Esc to close)';
+    const emptyText =
+      lang === 'bm'
+        ? 'Tiada arahan atau prospek sepadan.'
+        : 'No matching commands or leads.';
 
     backdrop.classList.add('open');
     backdrop.innerHTML = `
@@ -56,7 +68,7 @@ export function openCommandPalette(
           <input
             class="input"
             id="cmd-input"
-            placeholder="Type a command or search any lead... (Esc to close)"
+            placeholder="${escAttr(placeholder)}"
             value="${escAttr(query)}"
             style="border:none; background:transparent; padding:4px;"
           />
@@ -64,7 +76,7 @@ export function openCommandPalette(
         <div style="max-height:360px; overflow-y:auto; padding:8px;">
           ${
             items.length === 0
-              ? `<div class="empty-state" style="padding:24px;"><p class="muted">No matching commands or leads.</p></div>`
+              ? `<div class="empty-state" style="padding:24px;"><p class="muted">${esc(emptyText)}</p></div>`
               : items
                   .map(
                     (item, idx) => `

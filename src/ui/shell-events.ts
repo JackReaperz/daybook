@@ -8,7 +8,6 @@ import {
   setCockpitMode,
   setGlobalLanguage,
   toggleCockpitChip,
-  toggleRunnerVision,
   type CockpitChips,
   type CockpitMode,
 } from '../services/game-feel';
@@ -47,13 +46,6 @@ export function bindAppShellEvents(h: ShellEventHandlers): void {
       const target = btn.dataset.nav as PageKey | undefined;
       if (target) h.onNavigate(target);
     });
-  });
-
-  const runnerBtn = h.root.querySelector<HTMLButtonElement>('#top-runner-btn');
-  runnerBtn?.addEventListener('click', () => {
-    const on = toggleRunnerVision();
-    runnerBtn.classList.toggle('active', on);
-    showToast(on ? 'Runner Vision ON - distractions dimmed' : 'Runner Vision OFF');
   });
 
   const soundBtn = h.root.querySelector<HTMLButtonElement>('#top-sound');

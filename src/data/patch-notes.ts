@@ -10,6 +10,21 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '6.4.1',
+    date: '2026-12-30',
+    title: 'Harmonized Studio Themes, BM Command Palette, First-Win Momentum & Runner Removal',
+    added: [
+      'Day-1 First-Win Quest & Permanent Competence Milestones: Replaced the demoralizing zero-state in Momentum with an encouraging First-Win Quest plus 5 permanent milestones (First Call, First PIC, First 3/3 Fact-Find, First JPOS Quote Sent, First Appt Booked) that never reset.',
+      'True Theme-Harmonized Studio Colors: Overrode Studio CSS accent & CTA variables per module (Playbooks Amber, Frameworks Indigo, Dojo Rose, Momentum Emerald) so inner buttons, timers, and tabs harmonize cleanly instead of fighting your theme.',
+    ],
+    fixed: [
+      'Removed Runner Vision completely (code, settings toggle, and shell bindings) since Rookie Simple replaces it cleanly.',
+      'Fixed Manglish search pill wrapping ("Cari...") and added BM translations for Command Palette (Ctrl+K), Momentum, and Roleplay Dojo headers.',
+    ],
+    underTheHood:
+      'All 68 unit & integration tests passing with zero hygiene violations.',
+  },
+  {
     version: '6.4.0',
     date: '2026-12-30',
     title: 'Compact Top Dock, Schedule Modal Fix, Studio Learning Themes & JPOS Handoff',

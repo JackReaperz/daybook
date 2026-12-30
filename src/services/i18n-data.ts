@@ -168,7 +168,7 @@ export const MANGLISH_COPY: UiCopy = {
   navPipeline: 'Pipeline',
   navStudio: 'Studio',
   navSettings: 'Settings',
-  jumpSearch: 'Cari cepat...',
+  jumpSearch: 'Cari...',
   addBtn: 'Add',
   rookieShort: 'Rookie',
   proShort: 'Pro',

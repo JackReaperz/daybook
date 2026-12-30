@@ -5,6 +5,7 @@ import {
   type RoleplayChannel,
 } from '../data/roleplay';
 import { esc, escAttr } from '../html-utils';
+import { getGlobalLanguage } from '../services/game-feel';
 import { iconSvg } from './icons';
 import { showToast } from './toast';
 
@@ -94,16 +95,17 @@ export function renderRoleplayDojo(body: HTMLElement): void {
   selectedScenarioId = scenario.id;
   const debrief = computeRoleplayDebrief(scenario.title, selfScores, buddyScores);
   const scoredCount = Object.keys(selfScores).length + Object.keys(buddyScores).length;
+  const isBm = getGlobalLanguage() === 'bm';
 
   body.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:16px;">
       <section class="dojo-hero">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
           <div>
-            <div class="dossier-kicker">Standalone Practice Deck · Step Away From The Dialer</div>
-            <h2 class="serif-title" style="font-size:21px; margin:3px 0 4px;">15-Minute Buddy Roleplay Dojo</h2>
+            <div class="dossier-kicker">${isBm ? 'Ruang Latihan Berasingan · Rehat Sebentar Dari Panggilan' : 'Standalone Practice Deck · Step Away From The Dialer'}</div>
+            <h2 class="serif-title" style="font-size:21px; margin:3px 0 4px;">${isBm ? 'Dojo Roleplay Berpasangan (15 Minit)' : '15-Minute Buddy Roleplay Dojo'}</h2>
             <div class="muted" style="font-size:13px;">
-              Practice face-to-face meetings, walk-ins, cold calls, and closing stalls with a partner. Score Self &amp; Buddy (1-5), then swap roles.
+              ${isBm ? 'Latih pertemuan bersemuka, walk-in, panggilan sejuk, dan bantahan penutupan bersama rakan. Beri skor 1-5 dan tukar peranan.' : 'Practice face-to-face meetings, walk-ins, cold calls, and closing stalls with a partner. Score Self & Buddy (1-5), then swap roles.'}
             </div>
           </div>
           <div class="mode-switch">

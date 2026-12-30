@@ -34,7 +34,7 @@ import {
   getContainerStyle,
   getThemePreset,
 } from './services/theme';
-import { isRunnerVisionOn, setGlobalLanguage } from './services/game-feel';
+import { setGlobalLanguage } from './services/game-feel';
 import { deleteScheduleEvent, listScheduleEvents, saveScheduleEvent } from './services/schedule';
 import type { AdvisorSettings, Lead, LeadStage, ScheduleEvent, ScriptTemplate } from './types';
 import {
@@ -151,7 +151,6 @@ export class LeadMachineApp {
 
   private applyTheme(): void {
     applyAppearance(getThemePreset(this.settings.theme), getContainerStyle());
-    document.documentElement.dataset.runner = isRunnerVisionOn() ? 'on' : 'off';
   }
 
   private rerenderAll(): void {

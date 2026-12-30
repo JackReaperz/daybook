@@ -7,6 +7,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { esc, escAttr } from '../html-utils';
+import { getGlobalLanguage } from '../services/game-feel';
 import {
   buildDailyActivitySeries,
   computeActivityMetrics,
@@ -40,47 +41,94 @@ export function renderMomentumPage(
   const longestStreak = computeLongestStreak(leads);
   const totalAllTimeCalls = leads.reduce((sum, l) => sum + (l.callLog?.length ?? l.callCount ?? 0), 0);
   const closedClients = leads.filter((l) => l.stage === 'client').length;
+  const picsTotal = leads.filter((l) => ['pic', 'info', 'follow', 'appt', 'client'].includes(l.stage)).length;
+  const fnaReadyTotal = leads.filter((l) => l.fna?.gapAgreed && l.fna?.budgetCleared && l.fna?.decisionMakerAligned).length;
+  const jposSentTotal = leads.filter((l) => l.fna?.jposSent).length;
   const heatmap90 = buildDailyActivitySeries(leads, 84, settings.dailyCallGoal);
   const last7 = buildDailyActivitySeries(leads, 7, settings.dailyCallGoal);
+  const isBm = getGlobalLanguage() === 'bm';
+
+  const milestones = [
+    { label: isBm ? 'Panggilan Pertama' : 'First Call Logged', done: totalAllTimeCalls >= 1 },
+    { label: isBm ? 'Capai PIC Pertama' : 'First PIC Reached', done: picsTotal >= 1 },
+    { label: isBm ? 'Fact-Find 3/3 Pertama' : 'First 3/3 Fact-Find', done: fnaReadyTotal >= 1 },
+    { label: isBm ? 'Sebut Harga JPOS Dihantar' : 'First JPOS Quote Sent', done: jposSentTotal >= 1 },
+    { label: isBm ? 'Temujanji Pertama' : 'First Appt Booked', done: metrics.totalAppts >= 1 },
+  ];
+  const unlockedCount = milestones.filter((m) => m.done).length;
 
   container.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:16px;">
       <section class="focus-hero" style="margin-bottom:0;">
-        <div class="focus-eyebrow">Proof of Work · Consistency Evidence</div>
+        <div class="focus-eyebrow">${isBm ? 'Bukti Usaha · Pencapaian Konsisten' : 'Proof of Work · Consistency Evidence'}</div>
         <div class="focus-main">
           <div>
             <div class="focus-title">
-              ${esc(metrics.streakDays)}-Day Active Streak · ${esc(totalAllTimeCalls)} Total Calls Stacked
+              ${
+                totalAllTimeCalls === 0
+                  ? (isBm
+                      ? 'Misi Hari Pertama: Buat 1 Panggilan Hari Ini Untuk Nyalakan Petak #1'
+                      : 'Day-1 Warmup Quest: Log 1 Call Today to Light Up Tile #1')
+                  : isBm
+                    ? `Rantaian ${esc(metrics.streakDays)} Hari · ${esc(totalAllTimeCalls)} Jumlah Panggilan`
+                    : `${esc(metrics.streakDays)}-Day Active Streak · ${esc(totalAllTimeCalls)} Total Calls Stacked`
+              }
             </div>
             <div class="muted">
-              Every square below is undeniable proof you showed up. Sundays are automatically protected so rest never breaks your chain.
+              ${
+                totalAllTimeCalls === 0
+                  ? (isBm
+                      ? 'Jangan risau lihat petak kosong. Satu panggilan pertama hari ini sudah cukup untuk mulakan momentum anda.'
+                      : 'Ignore the empty grid. One quick call today lights up your first square and unlocks your first permanent milestone.')
+                  : (isBm
+                      ? 'Setiap petak di bawah ialah bukti nyata anda bertindak. Hari Ahad dilindungi automatik supaya rehat tidak memutus rantaian.'
+                      : 'Every square below is undeniable proof you showed up. Sundays are automatically protected so rest never breaks your chain.')
+              }
             </div>
           </div>
           <div class="row-actions">
-            <button class="btn btn-primary btn-sm" id="mom-sprint">${iconSvg('phone', 14)} Start 10-Call Sprint</button>
-            <button class="btn btn-secondary btn-sm" id="mom-copy-wa">${iconSvg('copy', 14)} Copy WA Scorecard</button>
+            <button class="btn btn-primary btn-sm" id="mom-sprint">${iconSvg('phone', 14)} ${isBm ? 'Mula Pecutan 10 Panggilan' : 'Start 10-Call Sprint'}</button>
+            <button class="btn btn-secondary btn-sm" id="mom-copy-wa">${iconSvg('copy', 14)} ${isBm ? 'Salin Kad Skor WA' : 'Copy WA Scorecard'}</button>
           </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">${isBm ? 'Pencapaian Kekal (Tidak Pernah Reset)' : 'Permanent Competence Milestones (Never Reset)'}</h2>
+          <span class="badge mono" style="color:var(--accent);">${esc(unlockedCount)} / ${esc(milestones.length)}</span>
+        </div>
+        <div class="panel-body" style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${milestones
+            .map(
+              (m) => `
+              <span class="badge" style="padding:6px 10px; font-size:12px; ${m.done ? 'background:var(--accent-soft); color:var(--accent); border-color:var(--accent); font-weight:700;' : 'opacity:0.65;'}">
+                ${m.done ? '✓ ' : '○ '}${esc(m.label)}
+              </span>
+            `,
+            )
+            .join('')}
         </div>
       </section>
 
       <div class="kpi-grid" style="margin-bottom:0;">
         <div class="kpi-card">
-          <div class="kpi-label">Active Streak</div>
+          <div class="kpi-label">${isBm ? 'Rantaian Aktif' : 'Active Streak'}</div>
           <div class="kpi-value" style="color:var(--accent);">${esc(metrics.streakDays)}d</div>
-          <div class="kpi-sub">Best streak: ${esc(longestStreak)}d</div>
+          <div class="kpi-sub">${isBm ? 'Rekod terbaik:' : 'Best streak:'} ${esc(longestStreak)}d</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Calls (Last 7 Days)</div>
+          <div class="kpi-label">${isBm ? 'Panggilan (7 Hari)' : 'Calls (Last 7 Days)'}</div>
           <div class="kpi-value">${esc(metrics.callsThisWeek)}</div>
-          <div class="kpi-sub">Daily target: ${esc(settings.dailyCallGoal)}/day</div>
+          <div class="kpi-sub">${isBm ? 'Sasaran harian:' : 'Daily target:'} ${esc(settings.dailyCallGoal)}/day</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Call -> PIC Ratio</div>
+          <div class="kpi-label">${isBm ? 'Nisbah Capai PIC' : 'Call -> PIC Ratio'}</div>
           <div class="kpi-value">${esc(metrics.callToPicPct)}%</div>
-          <div class="kpi-sub">${esc(metrics.picsReachedWeek)} PICs reached (7d)</div>
+          <div class="kpi-sub">${esc(metrics.picsReachedWeek)} ${isBm ? 'PIC dicapai (7h)' : 'PICs reached (7d)'}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Appointments &amp; Clients</div>
+          <div class="kpi-label">${isBm ? 'Temujanji & Klien' : 'Appointments & Clients'}</div>
           <div class="kpi-value" style="color:var(--success);">${esc(metrics.totalAppts)} / ${esc(closedClients)}</div>
           <div class="kpi-sub">PIC -> Appt: ${esc(metrics.picToApptPct)}%</div>
         </div>
@@ -89,8 +137,8 @@ export function renderMomentumPage(
       <div class="dash-grid">
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">84-Day Proof-of-Work Heatmap</h2>
-            <span class="muted">Hover any day to inspect</span>
+            <h2 class="panel-title">${isBm ? 'Peta Bukti Usaha 84 Hari' : '84-Day Proof-of-Work Heatmap'}</h2>
+            <span class="muted">${isBm ? 'Sentuh mana-mana petak untuk semak' : 'Hover any day to inspect'}</span>
           </div>
           <div class="panel-body">
             <div class="heatmap-grid">

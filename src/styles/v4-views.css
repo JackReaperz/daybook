@@ -666,36 +666,60 @@
   cursor: pointer;
 }
 
-/* v6.4 Studio Learning Space Distinct Color Identities & JPOS Handoff */
+/* v6.4.1 Studio Learning Space: Theme-Harmonized Per-Module Accent Override */
 .studio-learning-zone {
-  padding: 16px;
+  padding: 18px;
   border-radius: var(--card-radius);
   border: 1px solid var(--studio-tint-border, var(--border));
-  background: linear-gradient(180deg, var(--studio-tint-bg, transparent) 0%, transparent 260px);
+  background: linear-gradient(180deg, var(--studio-tint-bg, transparent) 0%, transparent 320px);
 }
 
 .studio-learning-zone[data-studio-module='playbooks'] {
-  --studio-accent: #d97706;
-  --studio-tint-bg: rgba(217, 119, 6, 0.08);
-  --studio-tint-border: rgba(217, 119, 6, 0.28);
+  --studio-accent: #c27803;
+  --accent: #d97706;
+  --cta-bg: #c27803;
+  --cta-hover: #a16207;
+  --cta-text: #ffffff;
+  --accent-soft: rgba(217, 119, 6, 0.14);
+  --studio-tint-bg: rgba(217, 119, 6, 0.07);
+  --studio-tint-border: rgba(217, 119, 6, 0.24);
 }
 
 .studio-learning-zone[data-studio-module='frameworks'] {
-  --studio-accent: #6366f1;
-  --studio-tint-bg: rgba(99, 102, 241, 0.08);
-  --studio-tint-border: rgba(99, 102, 241, 0.28);
+  --studio-accent: #4f46e5;
+  --accent: #6366f1;
+  --cta-bg: #4f46e5;
+  --cta-hover: #4338ca;
+  --cta-text: #ffffff;
+  --accent-soft: rgba(99, 102, 241, 0.14);
+  --studio-tint-bg: rgba(99, 102, 241, 0.07);
+  --studio-tint-border: rgba(99, 102, 241, 0.24);
 }
 
 .studio-learning-zone[data-studio-module='roleplay'] {
-  --studio-accent: #e11d48;
-  --studio-tint-bg: rgba(225, 29, 72, 0.08);
-  --studio-tint-border: rgba(225, 29, 72, 0.28);
+  --studio-accent: #be123c;
+  --accent: #e11d48;
+  --cta-bg: #be123c;
+  --cta-hover: #9f1239;
+  --cta-text: #ffffff;
+  --accent-soft: rgba(225, 29, 72, 0.14);
+  --studio-tint-bg: rgba(225, 29, 72, 0.07);
+  --studio-tint-border: rgba(225, 29, 72, 0.24);
 }
 
 .studio-learning-zone[data-studio-module='momentum'] {
-  --studio-accent: #059669;
-  --studio-tint-bg: rgba(5, 150, 105, 0.08);
-  --studio-tint-border: rgba(5, 150, 105, 0.28);
+  --studio-accent: #047857;
+  --accent: #10b981;
+  --cta-bg: #047857;
+  --cta-hover: #065f46;
+  --cta-text: #ffffff;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --studio-tint-bg: rgba(16, 185, 129, 0.07);
+  --studio-tint-border: rgba(16, 185, 129, 0.24);
+}
+
+.studio-learning-zone .dojo-hero {
+  border-top: 3px solid var(--studio-accent);
 }
 
 .studio-learning-banner {

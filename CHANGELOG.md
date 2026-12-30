@@ -1,5 +1,17 @@
 # Daybook - Patch Notes
 
+## Patch v6.4.1 (2026-12-30) - "Harmonized Studio Themes, BM Command Palette, First-Win Momentum & Runner Removal"
+
+### New & Improved
+- **Theme-Harmonized Studio Accents:** Studio now shifts `--accent`, `--cta-bg`, and soft surface tint per module (Playbooks Amber, Frameworks Indigo, Roleplay Rose, Momentum Emerald) so every inner button, timer, and tab matches harmoniously.
+- **Momentum First-Win Quest & Permanent Competence Milestones:** Replaces the empty zero-state with a Day-1 Warmup Quest and 5 permanent milestones that never reset even if a streak breaks.
+
+### Fixed
+- **Removed Runner Vision:** Trimmed Runner Vision completely from `game-feel.ts`, `settings.ts`, `shell-events.ts`, and `app.ts`.
+- **Search Pill Wrap & Deeper BM Translation:** Fixed `"Cari..."` pill wrapping and translated the `Ctrl+K` Command Palette, Momentum page, and Roleplay Dojo headers into BM.
+
+---
+
 ## Patch v6.4.0 (2026-12-30) - "Compact Top Dock, Schedule Modal Fix, Studio Learning Themes & JPOS Handoff"
 
 ### New & Improved
