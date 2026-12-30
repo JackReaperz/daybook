@@ -10,6 +10,22 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '3.6.0',
+    date: '2026-12-30',
+    title: 'Editorial SaaS Craft (Attio & Linear Design System)',
+    added: [
+      'True Neutral Light & Obsidian Dark Palettes: Replaced the neon-cyan-on-navy dark theme with Linear/Raycast-grade neutral obsidian (#09090b / #111113) and crisp paper-white light surfaces with alpha hairline borders and monochrome primary CTAs.',
+      'Recessed Segmented Controls: Every tab bar (Find Leads, Playbooks, Lead Drawer) now uses Attio/Linear recessed tracks with elevated floating active tabs.',
+      'Flat Hairline KPI Metric Strip: Replaced 4 clunky separate dashboard boxes with 1 unified hairline-divided metric strip using tabular numerals.',
+      'Topbar Command Search Pill: Replaced the small Ctrl+K button with a recessed search-bar trigger ("Search leads or jump... Ctrl K") and frosted-glass topbar.',
+    ],
+    qol: [
+      'Sentence-Case Visual Hierarchy: Removed noisy ALL-CAPS micro-labels across section headers and tables in favor of calm medium-weight typography, tighter heading tracking, and crisp focus rings.',
+    ],
+    underTheHood:
+      'Full ground-up CSS token overhaul in src/style.css modeled after Attio, Linear, and Folk CRM standards.',
+  },
+  {
     version: '3.5.0',
     date: '2026-12-30',
     title: 'Warm Market, 1-Tap Fact-Find, Referrals & Buddy Roleplay Dojo',

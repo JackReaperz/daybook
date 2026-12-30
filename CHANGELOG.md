@@ -1,5 +1,20 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v3.6.0 (2026-12-30) - "Editorial SaaS Craft (Attio & Linear Design System)"
+
+### New & Improved
+- **True Neutral Light & Obsidian Dark Palettes:** Replaced the developer-template navy + neon cyan theme with Linear/Raycast-grade neutral obsidian (`#09090b` / `#111113`) in Dark mode and crisp `#fafafa` / `#ffffff` surfaces in Light mode, paired with alpha hairline borders and high-contrast monochrome primary buttons.
+- **Recessed Segmented Controls:** All workspace and drawer tab bars now use recessed tracks with elevated floating active pills (Attio / Linear style).
+- **Flat Hairline Metric Strip:** Replaced 4 separate boxed KPI cards on Dashboard with 1 unified surface divided by 1px vertical hairlines and `tabular-nums` alignment.
+- **Topbar Command Search Pill & Frosted Glass:** Added a recessed `Search leads or jump...  Ctrl K` pill in a translucent blurred topbar.
+
+### Quality of Life
+- **Calm Sentence-Case Typography:** Removed ALL-CAPS label clutter across tables and sections, tightened heading letter-spacing, and added refined keyboard focus rings.
+
+*Under the Hood:* Ground-up CSS token and surface hierarchy rewrite in `src/style.css`.
+
+---
+
 ## Patch v3.5.0 (2026-12-30) - "Warm Market, 1-Tap Fact-Find, Referrals & Buddy Roleplay Dojo"
 
 ### New & Improved

@@ -73,8 +73,10 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
             </button>
           </div>
           <div class="topbar-actions">
-            <button class="btn btn-secondary btn-sm hide-mobile" id="top-cmd-k" title="Command Palette (Ctrl+K)">
-              ${iconSvg('search', 14)} Ctrl+K
+            <button class="cmd-trigger" id="top-cmd-k" title="Search leads or run command (Ctrl+K)">
+              ${iconSvg('search', 14)}
+              <span>Search leads or jump...</span>
+              <span class="cmd-kbd">Ctrl K</span>
             </button>
             <button class="btn btn-secondary btn-sm" id="top-export-json" title="Backup all leads & scripts to a file for phone transfer">
               ${iconSvg('download', 14)} <span class="hide-mobile">Backup</span>
