@@ -10,6 +10,15 @@ export interface PatchNoteRelease {
 
 export const PATCH_NOTES: PatchNoteRelease[] = [
   {
+    version: '5.1.0',
+    date: '2026-12-30',
+    title: 'Daybook Rebrand & 12 Open-Source Dark/Light Palettes',
+    added: [
+      'Daybook Brand Identity: Renamed the visible app header (DB), browser tab title, and PWA manifest to Daybook for a clean, discreet daily planner look on any office screen.',
+      '12 Beloved Open-Source Palettes (7 Dark + 5 Light): Added Flexoki Dark & Paper (Obsidian), Catppuccin Mocha & Latte, Rosé Pine & Dawn, Kanagawa Wave, Nord Polar, Everforest Dark & Light, Icon Legacy Teal, and Swiss Crisp - each with live 3-color preview swatches in the Palette menu.',
+    ],
+  },
+  {
     version: '5.0.1',
     date: '2026-12-30',
     title: 'Red-Team Hardening, Bundle Code-Splitting & Automated Security Tests',

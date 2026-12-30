@@ -1,8 +1,15 @@
 export type ThemePreset =
   | 'icon-teal'
-  | 'obsidian-brass'
-  | 'midnight-slate'
-  | 'warm-paper'
+  | 'flexoki-dark'
+  | 'catppuccin-mocha'
+  | 'rose-pine'
+  | 'kanagawa-wave'
+  | 'nord-polar'
+  | 'everforest-dark'
+  | 'flexoki-light'
+  | 'catppuccin-latte'
+  | 'rose-pine-dawn'
+  | 'everforest-light'
   | 'swiss-crisp';
 
 export type ContainerStyle = 'hairline' | 'bento';
@@ -11,15 +18,24 @@ export interface ThemeOption {
   id: ThemePreset;
   label: string;
   mode: 'dark' | 'light';
-  swatch: string;
+  swatches: [string, string, string];
 }
 
 export const THEME_OPTIONS: ThemeOption[] = [
-  { id: 'icon-teal', label: 'Icon Legacy Teal', mode: 'dark', swatch: '#00A9B5' },
-  { id: 'obsidian-brass', label: 'Obsidian Brass', mode: 'dark', swatch: '#E5A93C' },
-  { id: 'midnight-slate', label: 'Midnight Slate', mode: 'dark', swatch: '#60A5FA' },
-  { id: 'warm-paper', label: 'Warm Paper', mode: 'light', swatch: '#0D4A43' },
-  { id: 'swiss-crisp', label: 'Swiss Crisp', mode: 'light', swatch: '#18181B' },
+  // 7 Dark Palettes
+  { id: 'flexoki-dark', label: 'Flexoki Dark', mode: 'dark', swatches: ['#100F0F', '#3AA99F', '#D0A215'] },
+  { id: 'catppuccin-mocha', label: 'Catppuccin Mocha', mode: 'dark', swatches: ['#1E1E2E', '#CBA6F7', '#FAB387'] },
+  { id: 'rose-pine', label: 'Rosé Pine', mode: 'dark', swatches: ['#191724', '#9CCFD8', '#F6C177'] },
+  { id: 'kanagawa-wave', label: 'Kanagawa Wave', mode: 'dark', swatches: ['#1F1F28', '#7E9CD8', '#E6C384'] },
+  { id: 'nord-polar', label: 'Nord Polar', mode: 'dark', swatches: ['#2E3440', '#88C0D0', '#EBCB8B'] },
+  { id: 'everforest-dark', label: 'Everforest Dark', mode: 'dark', swatches: ['#2D353B', '#A7C080', '#DBBC7F'] },
+  { id: 'icon-teal', label: 'Icon Legacy Teal', mode: 'dark', swatches: ['#071418', '#00A9B5', '#F5A623'] },
+  // 5 Light Palettes
+  { id: 'flexoki-light', label: 'Flexoki Paper', mode: 'light', swatches: ['#FFFCF0', '#24837B', '#AD8301'] },
+  { id: 'catppuccin-latte', label: 'Catppuccin Latte', mode: 'light', swatches: ['#EFF1F5', '#1E66F5', '#FE640B'] },
+  { id: 'rose-pine-dawn', label: 'Rosé Pine Dawn', mode: 'light', swatches: ['#FAF4ED', '#286983', '#EA9D34'] },
+  { id: 'everforest-light', label: 'Everforest Light', mode: 'light', swatches: ['#FDF6E3', '#8DA101', '#DFA000'] },
+  { id: 'swiss-crisp', label: 'Swiss Crisp', mode: 'light', swatches: ['#F6F7F8', '#0F172A', '#C26D1F'] },
 ];
 
 const PRESET_KEY = 'lm_theme_preset';
@@ -27,11 +43,11 @@ const CONTAINER_KEY = 'lm_container_style';
 
 export function getThemePreset(fallbackMode: 'light' | 'dark' = 'dark'): ThemePreset {
   if (typeof localStorage === 'undefined') {
-    return fallbackMode === 'dark' ? 'icon-teal' : 'warm-paper';
+    return fallbackMode === 'dark' ? 'flexoki-dark' : 'flexoki-light';
   }
   const saved = localStorage.getItem(PRESET_KEY) as ThemePreset | null;
   if (saved && THEME_OPTIONS.some((t) => t.id === saved)) return saved;
-  return fallbackMode === 'dark' ? 'icon-teal' : 'warm-paper';
+  return fallbackMode === 'dark' ? 'flexoki-dark' : 'flexoki-light';
 }
 
 export function setThemePreset(preset: ThemePreset): ThemeOption {

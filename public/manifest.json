@@ -1,17 +1,16 @@
 {
-  "name": "Lead Machine v3",
-  "short_name": "Lead Machine",
-  "description": "Offline-first Takaful prospecting cockpit for Malaysian advisors.",
+  "name": "Daybook",
+  "short_name": "Daybook",
+  "description": "Offline-first daily field cockpit, calendar, and playbook studio.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f4c5c",
+  "background_color": "#071418",
+  "theme_color": "#071418",
   "icons": [
     {
       "src": "./icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }

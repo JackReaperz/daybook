@@ -1,5 +1,13 @@
 # Lead Machine v3 - Patch Notes
 
+## Patch v5.1.0 (2026-12-30) - "Daybook Rebrand & 12 Open-Source Dark/Light Palettes"
+
+### New & Improved
+- **Daybook Rebrand:** Updated the visible app brand (`DB · Daybook`), browser title, and PWA manifest to **Daybook** for a discreet, sellable daily planner identity.
+- **12 Open-Source Dark & Light Palettes:** Expanded the Palette Picker into grouped **Dark (7)** and **Light (5)** palettes featuring **Flexoki**, **Catppuccin**, **Rosé Pine**, **Kanagawa Wave**, **Nord Polar**, **Everforest**, **Icon Legacy Teal**, and **Swiss Crisp**, each with live 3-color swatches.
+
+---
+
 ## Patch v5.0.1 (2026-12-30) - "Red-Team Hardening, Bundle Code-Splitting & Automated Security Tests"
 
 ### Fixed

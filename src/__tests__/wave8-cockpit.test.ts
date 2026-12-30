@@ -5,10 +5,10 @@ import type { Lead } from '../types';
 import { groupLeadsByCalendarDay, toDayKey } from '../ui/calendar';
 
 describe('Wave 8 - Themes, Categories, Calendar & Cold Email', () => {
-  it('exposes 5 curated theme presets covering both dark and light modes', () => {
-    expect(THEME_OPTIONS).toHaveLength(5);
-    expect(THEME_OPTIONS.some((t) => t.mode === 'dark')).toBe(true);
-    expect(THEME_OPTIONS.some((t) => t.mode === 'light')).toBe(true);
+  it('exposes 12 curated open-source theme presets covering both dark and light modes', () => {
+    expect(THEME_OPTIONS).toHaveLength(12);
+    expect(THEME_OPTIONS.filter((t) => t.mode === 'dark')).toHaveLength(7);
+    expect(THEME_OPTIONS.filter((t) => t.mode === 'light')).toHaveLength(5);
   });
 
   it('includes 23 Malaysian business categories with OSM tags for high-density niches', () => {

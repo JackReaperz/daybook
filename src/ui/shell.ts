@@ -33,8 +33,8 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
       <header class="v4-dock-bar">
         <div class="v4-dock-left">
           <button type="button" class="v4-brand-pill" id="top-version-btn" title="View patch notes">
-            <span class="v4-brand-mark">LM</span>
-            <span class="v4-brand-name">Lead Machine</span>
+            <span class="v4-brand-mark">DB</span>
+            <span class="v4-brand-name">Daybook</span>
             <span class="v4-brand-ver">v${esc(APP_VERSION)}</span>
           </button>
           <span class="v4-date-chip hide-mobile" title="Today's date">${esc(todayLabel)}</span>
@@ -75,20 +75,22 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
               <button type="button" class="v4-icon-btn" id="top-theme-btn" title="Theme, Container & Cockpit Plug-In Chips">
                 ${iconSvg('palette', 15)}
               </button>
-              <div class="v4-theme-popover" id="theme-popover" role="menu">
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">
-                  Color Theme
+              <div class="v4-theme-popover" id="theme-popover" role="menu" style="width:276px; max-height:80vh; overflow-y:auto;">
+                <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">
+                  Dark Palettes (7)
                 </div>
-                <div style="display:flex; flex-direction:column; gap:3px;">
-                  ${THEME_OPTIONS.map(
-                    (opt) => `
-                    <button type="button" class="v4-theme-opt ${opt.id === activePreset ? 'active' : ''}" data-theme-preset="${escAttr(opt.id)}">
-                      <span class="v4-theme-swatch" style="background:${escAttr(opt.swatch)};"></span>
-                      <span>${esc(opt.label)}</span>
-                      <span class="muted" style="margin-left:auto; font-size:10.5px;">${esc(opt.mode)}</span>
-                    </button>
-                  `,
-                  ).join('')}
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                  ${THEME_OPTIONS.filter((o) => o.mode === 'dark')
+                    .map((opt) => renderThemeOptionRow(opt, activePreset))
+                    .join('')}
+                </div>
+                <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-top:4px;">
+                  Light Palettes (5)
+                </div>
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                  ${THEME_OPTIONS.filter((o) => o.mode === 'light')
+                    .map((opt) => renderThemeOptionRow(opt, activePreset))
+                    .join('')}
                 </div>
                 <div style="border-top:1px solid var(--border); padding-top:8px;">
                   <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:6px;">
@@ -136,6 +138,22 @@ export function renderAppShellHtml(opts: ShellRenderOptions): string {
       <input type="file" id="json-import-input" accept=".json,application/json" style="display:none;" />
       <input type="file" id="pack-import-input" accept=".json,application/json" style="display:none;" />
     </div>
+  `;
+}
+
+function renderThemeOptionRow(
+  opt: (typeof THEME_OPTIONS)[number],
+  activePreset: string,
+): string {
+  return `
+    <button type="button" class="v4-theme-opt ${opt.id === activePreset ? 'active' : ''}" data-theme-preset="${escAttr(opt.id)}">
+      <span style="display:inline-flex; gap:3px;">
+        ${opt.swatches
+          .map((hex) => `<span class="v4-theme-swatch" style="background:${escAttr(hex)}; width:11px; height:11px;"></span>`)
+          .join('')}
+      </span>
+      <span>${esc(opt.label)}</span>
+    </button>
   `;
 }
 
